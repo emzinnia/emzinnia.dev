@@ -65,67 +65,58 @@
 		width: 100%;
 		height: 100%;
 		min-height: inherit;
-		padding: clamp(0.7rem, 3vw, 1rem);
-		border: 0.1875rem solid var(--liver-brown-900);
+		padding: clamp(0.45rem, 2vw, 0.8rem);
+		border: 0;
 		border-radius: inherit;
-		background: color-mix(
-			in srgb,
-			var(--component-library-bg, var(--transit-yellow-900)) 34%,
-			var(--card-bg)
-		);
+		background: transparent;
 		color: #000;
 		font-family: var(--font-pixel), var(--font-sans);
 		line-height: 1;
 		text-align: center;
 		cursor: pointer;
-		transition:
-			transform 180ms ease,
-			box-shadow 180ms ease;
+		transition: transform 180ms ease;
 	}
 
 	.component-library-block__ticket {
 		position: relative;
 		display: grid;
-		grid-template-rows: auto auto auto auto;
+		grid-template-rows: auto auto auto auto auto;
 		align-items: center;
 		justify-items: center;
-		width: min(100%, 10.75rem);
-		min-height: min(100%, 10rem);
-		padding: clamp(1rem, 4vw, 1.25rem) clamp(0.9rem, 4vw, 1.15rem);
+		width: min(100%, 12.25rem);
+		min-height: min(100%, 9.75rem);
+		padding: clamp(0.9rem, 3.2vw, 1.1rem) clamp(1.1rem, 4vw, 1.35rem);
 		border: 0.25rem solid #000;
-		border-radius: 0.7rem;
-		background: color-mix(
-			in srgb,
-			var(--component-library-bg, var(--transit-yellow-900)) 82%,
-			#ffd400
-		);
+		border-radius: 0.45rem;
+		background: var(--component-library-bg, var(--transit-yellow-900));
 		box-shadow: 0.35rem 0.35rem 0 #000;
 		text-transform: none;
+		transition: box-shadow 180ms ease;
 	}
 
 	.component-library-block__ticket::before,
 	.component-library-block__ticket::after {
 		position: absolute;
 		top: 50%;
-		width: 1.1rem;
-		height: 1.1rem;
+		z-index: 1;
+		box-sizing: border-box;
+		width: 1.45rem;
+		height: 1.45rem;
 		border: 0.25rem solid #000;
 		border-radius: 999rem;
-		background: color-mix(
-			in srgb,
-			var(--component-library-bg, var(--transit-yellow-900)) 34%,
-			var(--card-bg)
-		);
+		background: var(--page-bg);
 		content: '';
 		transform: translateY(-50%);
 	}
 
 	.component-library-block__ticket::before {
-		left: -0.8rem;
+		left: -0.725rem;
+		clip-path: inset(0 0 0 50%);
 	}
 
 	.component-library-block__ticket::after {
-		right: -0.8rem;
+		right: -0.725rem;
+		clip-path: inset(0 50% 0 0);
 	}
 
 	.component-library-block__entry {
@@ -141,8 +132,25 @@
 
 	.component-library-block__divider {
 		width: 100%;
-		margin: 0.65rem 0 0.55rem;
+		margin: 0.55rem 0 0.45rem;
 		border-top: 0.1875rem dashed #000;
+	}
+
+	.component-library-block__divider::before,
+	.component-library-block__divider::after {
+		position: absolute;
+		top: 0.75rem;
+		bottom: 0.75rem;
+		border-left: 0.14rem dashed #000;
+		content: '';
+	}
+
+	.component-library-block__divider::before {
+		left: 1.05rem;
+	}
+
+	.component-library-block__divider::after {
+		right: 1.05rem;
 	}
 
 	.component-library-block__to {
@@ -161,7 +169,10 @@
 
 	.component-library-block:hover {
 		transform: scale(1.02);
-		box-shadow: 0 0.75rem 1.75rem rgb(0 0 0 / 0.12);
+	}
+
+	.component-library-block:hover .component-library-block__ticket {
+		box-shadow: 0.28rem 0.28rem 0 #000;
 	}
 
 	.component-library-block:focus-visible {
@@ -175,6 +186,10 @@
 
 	@media (prefers-reduced-motion: reduce) {
 		.component-library-block {
+			transition: none;
+		}
+
+		.component-library-block__ticket {
 			transition: none;
 		}
 
