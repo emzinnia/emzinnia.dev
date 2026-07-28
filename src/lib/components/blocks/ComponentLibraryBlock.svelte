@@ -100,23 +100,25 @@
 		top: 50%;
 		z-index: 1;
 		box-sizing: border-box;
-		width: 1.45rem;
+		width: 0.95rem;
 		height: 1.45rem;
 		border: 0.25rem solid #000;
-		border-radius: 999rem;
 		background: var(--page-bg);
 		content: '';
 		transform: translateY(-50%);
 	}
 
 	.component-library-block__ticket::before {
-		left: -0.725rem;
-		clip-path: inset(0 0 0 50%);
+		left: -0.25rem;
+		border-left: 0;
+		border-radius: 0 999rem 999rem 0;
 	}
 
 	.component-library-block__ticket::after {
-		right: -0.725rem;
-		clip-path: inset(0 50% 0 0);
+		right: -0.25rem;
+		border-right: 0;
+		background: #000;
+		border-radius: 999rem 0 0 999rem;
 	}
 
 	.component-library-block__entry {

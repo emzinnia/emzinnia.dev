@@ -2,6 +2,7 @@ export const ACHIEVEMENT_DEFINITIONS = {
 	'achievement-unlocker': { name: 'Achievement Unlocker' },
 	'boogie-all-night-long': { name: 'Boogie All Night Long' },
 	'doodle-artist': { name: 'Doodle Artist' },
+	'houston-we-have-liftoff': { name: 'Houston, We Have Liftoff' },
 	'sticky-icky': { name: 'Sticky Icky' },
 	'pokemon-professor': { name: 'Pokemon Professor' }
 } as const;

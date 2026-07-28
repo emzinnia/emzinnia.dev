@@ -3,6 +3,8 @@
 	import houstonDayPlate from '$lib/images/photos/houston-day.jpg';
 	import houstonNightPlate from '$lib/images/photos/houston-night.png';
 	import { theme } from '$lib/stores';
+	import { achievementsStore } from '$lib/stores/achievementsStore.svelte';
+	import { onDestroy } from 'svelte';
 	import * as THREE from 'three';
 	import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
@@ -13,14 +15,91 @@
 	type RocketAnimation = {
 		basePosition: THREE.Vector3;
 		group: THREE.Group;
+		launchStartedAt: number | null;
+	};
+
+	type RocketStageController = {
+		launch: () => void;
 	};
 
 	let { class: className }: HoustonBlockProps = $props();
 	let hasScene = $state(false);
 	let loadFailed = $state(false);
+	let countdown = $state<number | null>(null);
+	let hasLiftedOff = $state(false);
+	let isLaunching = $state(false);
+	let liftoffNoteVisible = $state(false);
+	let liftoffNoteX = $state(160);
+	let liftoffNoteY = $state(160);
 	let isDark = $derived($theme === 'dark');
+	let canPressRocket = $derived(hasScene && !loadFailed && !hasLiftedOff && !isLaunching);
 
 	const rocketModel = asset('/simple_rocket.glb');
+	const liftoffAchievementId = 'houston-we-have-liftoff';
+	let rocketStageController: RocketStageController | null = null;
+	let countdownTimer: ReturnType<typeof globalThis.setTimeout> | undefined;
+
+	function updateLiftoffNote(event: PointerEvent) {
+		if (!canPressRocket) return;
+
+		liftoffNoteX = event.clientX;
+		liftoffNoteY = event.clientY;
+		liftoffNoteVisible = true;
+	}
+
+	function hideLiftoffNote() {
+		liftoffNoteVisible = false;
+	}
+
+	function cancelCountdownTimer() {
+		if (countdownTimer === undefined) return;
+
+		globalThis.clearTimeout(countdownTimer);
+		countdownTimer = undefined;
+	}
+
+	function completeCountdown() {
+		countdown = 0;
+		rocketStageController?.launch();
+
+		countdownTimer = globalThis.setTimeout(() => {
+			countdown = null;
+			hasLiftedOff = true;
+			isLaunching = false;
+			countdownTimer = undefined;
+		}, 620);
+	}
+
+	function tickCountdown(nextCount: number) {
+		countdown = nextCount;
+
+		if (nextCount <= 0) {
+			completeCountdown();
+			return;
+		}
+
+		countdownTimer = globalThis.setTimeout(() => {
+			tickCountdown(nextCount - 1);
+		}, 760);
+	}
+
+	function startLiftoff() {
+		if (!canPressRocket) return;
+
+		hideLiftoffNote();
+		cancelCountdownTimer();
+		isLaunching = true;
+
+		achievementsStore.unlock(liftoffAchievementId, {
+			animateIfPriorUnlocks: true
+		});
+
+		tickCountdown(5);
+	}
+
+	onDestroy(() => {
+		cancelCountdownTimer();
+	});
 
 	function addUnique<T>(items: T[], item: T) {
 		if (!items.includes(item)) items.push(item);
@@ -162,7 +241,8 @@
 
 				animatedRockets.push({
 					basePosition: group.position.clone(),
-					group
+					group,
+					launchStartedAt: null
 				});
 
 				hasScene = true;
@@ -179,6 +259,19 @@
 			lastTime = time;
 
 			for (const rocket of animatedRockets) {
+				if (rocket.launchStartedAt !== null) {
+					const progress = Math.min((time - rocket.launchStartedAt) / 1900, 1);
+					const lift = progress * progress;
+
+					rocket.group.position.x = rocket.basePosition.x + lift * 4.9;
+					rocket.group.position.y = rocket.basePosition.y + lift * 6.6;
+					rocket.group.position.z = rocket.basePosition.z - lift * 2.2;
+					rocket.group.rotation.y += 1.1 * delta;
+					rocket.group.rotation.z = -0.38 - lift * 0.9;
+					rocket.group.scale.setScalar(1 - lift * 0.22);
+					continue;
+				}
+
 				rocket.group.position.y = rocket.basePosition.y + Math.sin(seconds * 0.82) * 0.12;
 				rocket.group.rotation.y += 0.34 * delta;
 				rocket.group.rotation.z = -0.32 + Math.sin(seconds * 0.62) * 0.035;
@@ -190,9 +283,20 @@
 
 		frame = requestAnimationFrame(render);
 
+		const controller = {
+			launch: () => {
+				const startedAt = performance.now();
+				for (const rocket of animatedRockets) {
+					rocket.launchStartedAt = startedAt;
+				}
+			}
+		};
+		rocketStageController = controller;
+
 		return () => {
 			disposed = true;
 			cancelAnimationFrame(frame);
+			if (rocketStageController === controller) rocketStageController = null;
 			resizeObserver.disconnect();
 			disposeObject(root);
 			if (sourceModel) disposeObject(sourceModel);
@@ -227,11 +331,49 @@
 
 	<div class="houston-block__scrim" aria-hidden="true"></div>
 
+	<button
+		type="button"
+		class="houston-block__rocket-trigger"
+		aria-label="Press rocket for liftoff"
+		disabled={!canPressRocket}
+		data-testid="houston-liftoff-trigger"
+		onclick={startLiftoff}
+		onpointerenter={updateLiftoffNote}
+		onpointermove={updateLiftoffNote}
+		onpointerleave={hideLiftoffNote}
+		onfocus={() => (canPressRocket ? (liftoffNoteVisible = true) : undefined)}
+		onblur={hideLiftoffNote}
+	></button>
+
+	{#if countdown !== null}
+		<div
+			class="houston-block__countdown"
+			data-testid="houston-liftoff-countdown"
+			aria-live="polite"
+		>
+			<span>Mission control</span>
+			<strong>{countdown}</strong>
+		</div>
+	{/if}
+
 	<div class="houston-block__label">
 		<span class="font-serif text-xl text-white drop-shadow-lg">From</span>
 		<span class="font-serif text-lg text-white/90 drop-shadow-lg">Houston, TX</span>
 	</div>
 </div>
+
+<span
+	class={[
+		'houston-block__liftoff-note',
+		liftoffNoteVisible && 'houston-block__liftoff-note--visible'
+	]}
+	style:--note-x={`${liftoffNoteX}px`}
+	style:--note-y={`${liftoffNoteY}px`}
+	aria-hidden="true"
+	data-testid="houston-liftoff-note"
+>
+	PRESS FOR LIFTOFF
+</span>
 
 <style>
 	.houston-block {
@@ -308,6 +450,89 @@
 		justify-content: space-between;
 		padding: 1.25rem;
 		pointer-events: none;
+	}
+
+	.houston-block__rocket-trigger {
+		position: absolute;
+		z-index: 40;
+		top: 9%;
+		right: 4%;
+		width: min(48%, 12rem);
+		height: 78%;
+		padding: 0;
+		background: transparent;
+		border: 0;
+		border-radius: 999px;
+		cursor: pointer;
+		touch-action: manipulation;
+	}
+
+	.houston-block__rocket-trigger:disabled {
+		cursor: default;
+		pointer-events: none;
+	}
+
+	.houston-block__rocket-trigger:focus-visible {
+		outline: 0.18rem solid color-mix(in srgb, white 86%, var(--transit-yellow-500));
+		outline-offset: -0.25rem;
+	}
+
+	.houston-block__countdown {
+		position: absolute;
+		inset: 0;
+		z-index: 35;
+		display: grid;
+		place-content: center;
+		justify-items: center;
+		gap: 0.35rem;
+		color: white;
+		text-align: center;
+		text-shadow: 0 0.15rem 0.8rem rgb(0 0 0 / 0.72);
+		pointer-events: none;
+	}
+
+	.houston-block__countdown span {
+		font-family: var(--font-sans);
+		font-size: 0.68rem;
+		font-weight: 850;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+	}
+
+	.houston-block__countdown strong {
+		font-family: var(--font-sans);
+		font-size: clamp(4.6rem, 20vw, 8rem);
+		line-height: 0.9;
+	}
+
+	.houston-block__liftoff-note {
+		position: fixed;
+		z-index: 2147483647;
+		top: var(--note-y, 50%);
+		left: var(--note-x, 50%);
+		padding: 0.45rem 0.68rem;
+		color: var(--text-primary);
+		font-family: var(--font-sans);
+		font-size: 0.72rem;
+		font-weight: 850;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		white-space: nowrap;
+		background: var(--card-bg);
+		border: 1px solid color-mix(in srgb, var(--transit-yellow-500) 58%, var(--border-color));
+		border-radius: 999px;
+		box-shadow: 0 0.8rem 1.8rem color-mix(in srgb, var(--caroline-blue-500) 22%, transparent);
+		opacity: 0;
+		pointer-events: none;
+		transform: translate(0.85rem, 0.85rem) scale(0.96);
+		transition:
+			opacity 120ms ease,
+			transform 120ms ease;
+	}
+
+	.houston-block__liftoff-note--visible {
+		opacity: 1;
+		transform: translate(0.85rem, 0.85rem) scale(1);
 	}
 
 	@media (min-width: 48rem) {
