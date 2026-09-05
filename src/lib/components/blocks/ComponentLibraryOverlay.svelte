@@ -1,24 +1,36 @@
 <script lang="ts">
-	import { tick } from 'svelte';
-	import DesignSystemBrowser from '$lib/components/blocks/devtools/DesignSystemBrowser.svelte';
-	import {
-		getHeaderAwareGridRect,
-		scrollGridBelowHeader
-	} from '$lib/layout/siteHeader';
-	import {
-		componentLibraryStore,
-		type LayoutRect
-	} from '$lib/stores/componentLibraryStore.svelte';
+	import { onDestroy, tick, type Component } from 'svelte';
+	import type { Attachment } from 'svelte/attachments';
+	import { getHeaderAwareGridRect, scrollGridBelowHeader } from '$lib/layout/siteHeader';
+	import { componentLibraryStore, type LayoutRect } from '$lib/stores/componentLibraryStore.svelte';
 
 	const MORPH_MS = 400;
 
 	let overlayEl = $state<HTMLDivElement | null>(null);
 	let isExpanded = $state(false);
+	let DesignSystemBrowser = $state<Component<{
+		open?: boolean;
+		inline?: boolean;
+		onclose?: () => void;
+	}> | null>(null);
+	let isLoadingBrowser = false;
+	let closeFallbackTimer: ReturnType<typeof globalThis.setTimeout> | undefined;
+
+	function clearCloseFallback() {
+		if (closeFallbackTimer === undefined) return;
+
+		globalThis.clearTimeout(closeFallbackTimer);
+		closeFallbackTimer = undefined;
+	}
+
+	function finishClose() {
+		clearCloseFallback();
+		componentLibraryStore.finishClose();
+	}
 
 	function prefersReducedMotion() {
 		return (
-			typeof window !== 'undefined' &&
-			window.matchMedia('(prefers-reduced-motion: reduce)').matches
+			typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 		);
 	}
 
@@ -30,7 +42,9 @@
 	}
 
 	function getExpandedTargetRect(): LayoutRect | null {
-		return getHeaderAwareGridRect(document.querySelector('.home-grid')) ?? componentLibraryStore.gridRect;
+		return (
+			getHeaderAwareGridRect(document.querySelector('.home-grid')) ?? componentLibraryStore.gridRect
+		);
 	}
 
 	async function morphToGrid() {
@@ -79,7 +93,15 @@
 
 		const originRect = componentLibraryStore.getOriginRect();
 		if (!originRect) {
-			componentLibraryStore.finishClose();
+			finishClose();
+			return;
+		}
+
+		const headerBottom = document.querySelector('header')?.getBoundingClientRect().bottom ?? 0;
+		const originBottom = originRect.top + originRect.height;
+		const originIsVisible = originBottom > headerBottom && originRect.top < window.innerHeight;
+		if (!originIsVisible) {
+			finishClose();
 			return;
 		}
 
@@ -87,15 +109,18 @@
 
 		if (prefersReducedMotion()) {
 			applyRect(overlayEl, originRect);
-			componentLibraryStore.finishClose();
+			finishClose();
 			return;
 		}
 
 		applyRect(overlayEl, originRect);
+		clearCloseFallback();
+		closeFallbackTimer = globalThis.setTimeout(finishClose, MORPH_MS + 80);
 	}
 
 	function handleClose() {
 		componentLibraryStore.requestClose();
+		void morphToOrigin();
 	}
 
 	function handleTransitionEnd(event: TransitionEvent) {
@@ -104,36 +129,45 @@
 		}
 
 		if (componentLibraryStore.isClosing) {
-			componentLibraryStore.finishClose();
+			finishClose();
 		}
 	}
 
-	$effect(() => {
-		if (!componentLibraryStore.isOpen || componentLibraryStore.isClosing || !overlayEl) {
-			return;
-		}
+	async function loadDesignSystemBrowser() {
+		if (DesignSystemBrowser || isLoadingBrowser) return;
+		isLoadingBrowser = true;
+		const module = await import('$lib/components/blocks/devtools/DesignSystemBrowser.svelte');
+		DesignSystemBrowser = module.default;
+	}
 
+	const initializeOverlay: Attachment<HTMLDivElement> = (element) => {
+		overlayEl = element;
+		void loadDesignSystemBrowser();
 		void morphToGrid();
-	});
 
-	$effect(() => {
-		if (!componentLibraryStore.isClosing || !componentLibraryStore.isOpen || !overlayEl) {
-			return;
-		}
+		return () => {
+			if (overlayEl === element) overlayEl = null;
+		};
+	};
 
-		void morphToOrigin();
-	});
+	onDestroy(clearCloseFallback);
 </script>
 
 {#if componentLibraryStore.isOpen}
 	<div
-		bind:this={overlayEl}
+		{@attach initializeOverlay}
 		class="component-library-overlay"
 		class:component-library-overlay--expanded={isExpanded}
 		style:--component-library-morph-ms="{MORPH_MS}ms"
 		ontransitionend={handleTransitionEnd}
 	>
-		<DesignSystemBrowser open inline onclose={handleClose} />
+		{#if DesignSystemBrowser}
+			<DesignSystemBrowser open inline onclose={handleClose} />
+		{:else}
+			<div class="component-library-overlay__loading" aria-live="polite">
+				Loading design system…
+			</div>
+		{/if}
 	</div>
 {/if}
 
@@ -163,6 +197,14 @@
 		height: 100%;
 		max-height: none;
 		overflow: auto;
+	}
+
+	.component-library-overlay__loading {
+		display: grid;
+		place-items: center;
+		height: 100%;
+		padding: 2rem;
+		color: var(--text-secondary);
 	}
 
 	@media (prefers-reduced-motion: reduce) {
