@@ -1,8 +1,9 @@
 <script lang="ts">
+	import type { Component } from 'svelte';
+	import type { Attachment } from 'svelte/attachments';
 	import { theme } from '$lib/stores';
-	import seattleNightPlate from '$lib/images/photos/seattle-day.png';
-	import seattleDayPlate from '$lib/images/photos/seattle-night.jpg';
-	import SpaceNeedleHeroModel from '$lib/components/hero/SpaceNeedleHeroModel.svelte';
+	import seattleDayPlate from '$lib/images/optimized/seattle-day.webp';
+	import seattleNightPlate from '$lib/images/optimized/seattle-night.webp';
 
 	interface HomeBlockProps {
 		class?: string;
@@ -11,29 +12,53 @@
 	let { class: className }: HomeBlockProps = $props();
 	let isDark = $derived($theme === 'dark');
 	let reflectionImage = $derived(isDark ? seattleNightPlate : seattleDayPlate);
+	let imageAlt = $derived(isDark ? 'Seattle skyline at night' : 'Seattle skyline during daytime');
+	let SpaceNeedleModel = $state<Component<{
+		variant: 'overlay';
+		reflectionImage: string;
+		reflectionIsDark: boolean;
+	}> | null>(null);
+	let isLoadingModel = false;
+
+	async function loadModel() {
+		if (SpaceNeedleModel || isLoadingModel) return;
+
+		isLoadingModel = true;
+		const module = await import('$lib/components/hero/SpaceNeedleHeroModel.svelte');
+		SpaceNeedleModel = module.default;
+	}
+
+	const loadModelOnIntent: Attachment<HTMLDivElement> = (element) => {
+		const handleIntent = () => void loadModel();
+		element.addEventListener('pointerenter', handleIntent, { once: true });
+		element.addEventListener('pointerdown', handleIntent, { once: true });
+		element.addEventListener('focusin', handleIntent, { once: true });
+
+		return () => {
+			element.removeEventListener('pointerenter', handleIntent);
+			element.removeEventListener('pointerdown', handleIntent);
+			element.removeEventListener('focusin', handleIntent);
+		};
+	};
 </script>
 
 <div
 	class="home-block relative overflow-hidden rounded-lg border border-(--border-color) {className}"
 >
 	<img
-		src={seattleDayPlate}
-		alt="Seattle skyline during daytime"
+		src={reflectionImage}
+		alt={imageAlt}
 		class="home-image"
-		class:visible={!isDark}
-		aria-hidden={isDark}
+		width="1200"
+		height="1800"
+		decoding="async"
+		fetchpriority="high"
 	/>
 
-	<img
-		src={seattleNightPlate}
-		alt="Seattle skyline at night"
-		class="home-image"
-		class:visible={isDark}
-		aria-hidden={!isDark}
-	/>
-
-	<div class="home-model" aria-label="Interactive Space Needle model">
-		<SpaceNeedleHeroModel variant="overlay" {reflectionImage} reflectionIsDark={isDark} />
+	<div {@attach loadModelOnIntent} class="home-model" aria-label="Interactive Space Needle model">
+		{#if SpaceNeedleModel}
+			<SpaceNeedleModel variant="overlay" {reflectionImage} reflectionIsDark={isDark} />
+		{/if}
 	</div>
 
 	<div
@@ -73,12 +98,8 @@
 		height: 100%;
 		object-fit: cover;
 		object-position: center 40%;
-		opacity: 0;
-		transition: opacity 0.6s ease-in-out;
-	}
-
-	.home-image.visible {
 		opacity: 1;
+		transition: opacity 0.6s ease-in-out;
 	}
 
 	.home-model {

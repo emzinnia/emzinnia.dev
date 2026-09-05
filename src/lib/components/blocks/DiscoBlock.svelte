@@ -14,6 +14,7 @@
 
 	type DiscoBall = {
 		beams: LightBeam[];
+		life: number;
 		volatility: number;
 		x: number;
 		y: number;
@@ -35,9 +36,9 @@
 
 	const discoParams = {
 		clickBaseVolatility: 0.7,
-		clickBeamCount: 420,
-		maxBeams: 800,
-		minBeams: 60,
+		clickBeamCount: 180,
+		maxBeams: 260,
+		minBeams: 36,
 		sampleHistorySize: 12,
 		volatilityDecay: 0.92,
 		volatilitySmoothing: 0.15
@@ -102,6 +103,7 @@
 		let containerBounds = node.getBoundingClientRect();
 		let lightBeams: LightBeam[] = [];
 		let discoBalls: DiscoBall[] = [];
+		let lastFrameAt = 0;
 		let cursorHistory: CursorSample[] = [];
 		let cursorHistoryIndex = 0;
 		let cursorHistoryCount = 0;
@@ -291,15 +293,29 @@
 			}
 
 			for (const ball of discoBalls) {
-				drawBeamsForSource(ball.x, ball.y, ball.beams, ball.volatility, fadeFactor);
+				drawBeamsForSource(
+					ball.x,
+					ball.y,
+					ball.beams,
+					ball.volatility * ball.life,
+					fadeFactor * ball.life
+				);
 			}
 		}
 
 		function animate(timestamp: number) {
+			if (timestamp - lastFrameAt < 1000 / 30) {
+				animationId = requestAnimationFrame(animate);
+				return;
+			}
+			lastFrameAt = timestamp;
 			time = timestamp * 0.001;
 			consumePendingCursor();
 			updateVolatility();
 			drawAllDiscoBeams(hovering ? 1 : fadeOut || 0);
+			discoBalls = discoBalls
+				.map((ball) => ({ ...ball, life: ball.life * 0.955 }))
+				.filter((ball) => ball.life > 0.02);
 
 			if (!hovering && fadeOut > 0) {
 				fadeOut *= 0.98;
@@ -383,6 +399,7 @@
 				...discoBalls,
 				{
 					beams: generateBeams(discoParams.clickBeamCount, getBeamReach()),
+					life: 1,
 					volatility: Math.max(volatility, discoParams.clickBaseVolatility),
 					x,
 					y
@@ -415,7 +432,7 @@
 	role="img"
 	{@attach setupDisco}
 >
-	<img class="disco-block__image" src={image} {alt} />
+	<img class="disco-block__image" src={image} {alt} loading="lazy" decoding="async" />
 	<div class="disco-block__wash"></div>
 	<canvas class="disco-block__canvas"></canvas>
 	<div

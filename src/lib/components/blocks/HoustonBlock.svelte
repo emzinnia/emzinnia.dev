@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { asset } from '$app/paths';
-	import houstonDayPlate from '$lib/images/photos/houston-day.jpg';
-	import houstonNightPlate from '$lib/images/photos/houston-night.png';
+	import houstonDayPlate from '$lib/images/optimized/houston-day.webp';
+	import houstonNightPlate from '$lib/images/optimized/houston-night.webp';
 	import { theme } from '$lib/stores';
 	import { achievementsStore } from '$lib/stores/achievementsStore.svelte';
 	import { onDestroy } from 'svelte';
@@ -32,6 +32,8 @@
 	let liftoffNoteX = $state(160);
 	let liftoffNoteY = $state(160);
 	let isDark = $derived($theme === 'dark');
+	let skylineImage = $derived(isDark ? houstonNightPlate : houstonDayPlate);
+	let skylineAlt = $derived(isDark ? 'Houston skyline at night' : 'Houston skyline during daytime');
 	let canPressRocket = $derived(hasScene && !loadFailed && !hasLiftedOff && !isLaunching);
 
 	const rocketModel = asset('/simple_rocket.glb');
@@ -307,19 +309,11 @@
 
 <div class={['houston-block', className]}>
 	<img
-		src={houstonDayPlate}
-		alt="Houston skyline during daytime"
+		src={skylineImage}
+		alt={skylineAlt}
 		class="houston-block__image"
-		class:visible={!isDark}
-		aria-hidden={isDark}
-	/>
-
-	<img
-		src={houstonNightPlate}
-		alt="Houston skyline at night"
-		class="houston-block__image"
-		class:visible={isDark}
-		aria-hidden={!isDark}
+		loading="lazy"
+		decoding="async"
 	/>
 
 	<div class="houston-block__stage" class:houston-block__stage--ready={hasScene} aria-hidden="true">
@@ -400,12 +394,8 @@
 		object-fit: cover;
 		object-position: 44% center;
 		filter: saturate(1.05) contrast(1.05);
-		opacity: 0;
-		transition: opacity 0.6s ease-in-out;
-	}
-
-	.houston-block__image.visible {
 		opacity: 1;
+		transition: opacity 0.6s ease-in-out;
 	}
 
 	.houston-block__stage {

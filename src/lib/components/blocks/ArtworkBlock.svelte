@@ -64,7 +64,14 @@
 	aria-label={`Open ${title} artwork`}
 	onclick={openLightroom}
 >
-	<img class="artwork-block__image" src={image} {alt} draggable="false" />
+	<img
+		class="artwork-block__image"
+		src={image}
+		{alt}
+		draggable="false"
+		loading="lazy"
+		decoding="async"
+	/>
 	<span class="artwork-block__caption">{title}</span>
 </button>
 
@@ -94,7 +101,7 @@
 				<span aria-hidden="true">X</span>
 			</button>
 
-			<img class="artwork-lightroom__image" src={image} {alt} draggable="false" />
+			<img class="artwork-lightroom__image" src={image} {alt} draggable="false" decoding="async" />
 			<p class="artwork-lightroom__caption">{title}</p>
 		</div>
 	</div>
@@ -241,8 +248,7 @@
 		object-fit: contain;
 		background:
 			linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px),
-			linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px),
-			#101015;
+			linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px), #101015;
 		background-size: 1.25rem 1.25rem;
 		border-radius: 1rem 1rem 0 0;
 		image-rendering: auto;

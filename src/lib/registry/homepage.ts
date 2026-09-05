@@ -1,10 +1,13 @@
-import discoImage from '$lib/images/photos/disco.jpeg';
+import discoImage from '$lib/images/optimized/disco.webp';
 import type { HomepageBlock, HomepageBlockPlacement } from '$lib/types/homepage';
 
-const artworkImageModules = import.meta.glob<string>('../images/artwork/*.{avif,jpeg,jpg,png,webp}', {
-	eager: true,
-	import: 'default'
-});
+const artworkImageModules = import.meta.glob<string>(
+	'../images/homepage-artwork/*.{avif,jpeg,jpg,png,webp}',
+	{
+		eager: true,
+		import: 'default'
+	}
+);
 
 const artworkSlots: Array<Pick<HomepageBlockPlacement, 'columnStart' | 'rowStart'>> = [
 	{ columnStart: 2, rowStart: 9 },
@@ -15,7 +18,11 @@ const artworkSlots: Array<Pick<HomepageBlockPlacement, 'columnStart' | 'rowStart
 ];
 
 function formatArtworkTitle(path: string) {
-	const filename = path.split('/').pop()?.replace(/\.[^.]+$/, '') ?? 'artwork';
+	const filename =
+		path
+			.split('/')
+			.pop()
+			?.replace(/\.[^.]+$/, '') ?? 'artwork';
 
 	return filename
 		.split(/[-_]+/)
@@ -25,7 +32,11 @@ function formatArtworkTitle(path: string) {
 }
 
 function getArtworkSlug(path: string, fallbackIndex: number) {
-	const filename = path.split('/').pop()?.replace(/\.[^.]+$/, '') ?? `artwork-${fallbackIndex}`;
+	const filename =
+		path
+			.split('/')
+			.pop()
+			?.replace(/\.[^.]+$/, '') ?? `artwork-${fallbackIndex}`;
 	const slug = filename
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, '-')

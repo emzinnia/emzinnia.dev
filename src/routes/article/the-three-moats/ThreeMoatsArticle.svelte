@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import waterImage from '$lib/images/photos/water.png';
+	import waterImage from '$lib/images/optimized/water.webp';
 
 	type Props = {
 		mode?: 'tile' | 'page';

@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { asset, resolve } from '$app/paths';
+	import { resolve } from '$app/paths';
+	import { onMount, type Component } from 'svelte';
 	import StaticDoricColumn from '$lib/components/art/StaticDoricColumn.svelte';
-	import oliveBranch from '$lib/images/photos/olive-branch.png';
-	import DoricColumnStage from './DoricColumnStage.svelte';
+	import textureImage from '$lib/images/optimized/article-concrete-texture.webp';
+	import oliveBranch from '$lib/images/optimized/olive-branch.webp';
 
 	type Props = {
 		mode?: 'tile' | 'page';
@@ -23,10 +24,26 @@
 	let tooltipX = $state(160);
 	let tooltipY = $state(160);
 	let isOpening = $state(false);
+	let DoricColumnStage = $state<Component<{
+		mode: 'page';
+		side: 'left' | 'right';
+	}> | null>(null);
 
 	const articleHref = resolve('/article/redesigning-article');
-	const textureImage = asset('/article-concrete-texture.png');
 	const isPage = $derived(mode === 'page');
+
+	onMount(() => {
+		if (!isPage) return;
+
+		let cancelled = false;
+		void import('./DoricColumnStage.svelte').then((module) => {
+			if (!cancelled) DoricColumnStage = module.default;
+		});
+
+		return () => {
+			cancelled = true;
+		};
+	});
 
 	function updateTooltip(event: PointerEvent) {
 		tooltipX = event.clientX;
@@ -78,13 +95,17 @@
 			<div class="redesigning__page-column-art">
 				<StaticDoricColumn side="left" variant="page" />
 			</div>
-			<DoricColumnStage mode="page" side="left" />
+			{#if DoricColumnStage}
+				<DoricColumnStage mode="page" side="left" />
+			{/if}
 		</div>
 		<div class="redesigning__page-column redesigning__page-column--right" aria-hidden="true">
 			<div class="redesigning__page-column-art">
 				<StaticDoricColumn side="right" variant="page" />
 			</div>
-			<DoricColumnStage mode="page" side="right" />
+			{#if DoricColumnStage}
+				<DoricColumnStage mode="page" side="right" />
+			{/if}
 		</div>
 
 		<div class="redesigning__page-shell">
@@ -103,33 +124,45 @@
 
 			<header class="redesigning__page-header">
 				<h1 id="redesigning-title">Redesigning This Website, Again</h1>
-				<p class="redesigning__dek">
-					I have an actual problem.
-				</p>
+				<p class="redesigning__dek">I have an actual problem.</p>
 			</header>
 
 			<div class="redesigning__article-body">
 				<p>
-					Redesigning things is fun. It's basically the easiest way to achieve literally nothing while feeling amazing about it.
+					Redesigning things is fun. It's basically the easiest way to achieve literally nothing
+					while feeling amazing about it.
 				</p>
 				<p>
-					I've been redesiging my personal website since December. AI has given my ADHD too much power, honestly. I redesigned it dozens of times, I tweaked every thing every day for an eternity.
+					I've been redesiging my personal website since December. AI has given my ADHD too much
+					power, honestly. I redesigned it dozens of times, I tweaked every thing every day for an
+					eternity.
 				</p>
 				<p>
-					The most previous iteration of this website was a much more simplistic list of articles. I actually wrote stuff back then. It was all a custom rolled microframework that rendered all sorts of markdown and configuration files. I honestly didn't hate it. I feel like rolling your own framework is the kind of trite, eternal toiling they speak of in the The Old Testament.
+					The most previous iteration of this website was a much more simplistic list of articles. I
+					actually wrote stuff back then. It was all a custom rolled microframework that rendered
+					all sorts of markdown and configuration files. I honestly didn't hate it. I feel like
+					rolling your own framework is the kind of trite, eternal toiling they speak of in the The
+					Old Testament.
 				</p>
 				<p>
-					This site is Sveltekit and some threejs. I will probably have to defend my usage of standard CSS. I think it's good. I'd pick tailwind for a team of 2 or more, but enough of the modern css features are ergonomically annoying to express that I'd rather use css here. I think the problem is that once you're writing css, everything can get really fragmented and deliver bloat.
+					This site is Sveltekit and some threejs. I will probably have to defend my usage of
+					standard CSS. I think it's good. I'd pick tailwind for a team of 2 or more, but enough of
+					the modern css features are ergonomically annoying to express that I'd rather use css
+					here. I think the problem is that once you're writing css, everything can get really
+					fragmented and deliver bloat.
 				</p>
 				<p>
-					Anywho, this website should feel like I have too many ideas. I think that's both a weapon and a liability in the age of AI. Restraint is a virtue. At the same time, I think we are entering an era of fun. We need to evolve past the sick stagnation of the corporate Memphis era. I think we got to be more destined than that.
+					Anywho, this website should feel like I have too many ideas. I think that's both a weapon
+					and a liability in the age of AI. Restraint is a virtue. At the same time, I think we are
+					entering an era of fun. We need to evolve past the sick stagnation of the corporate
+					Memphis era. I think we got to be more destined than that.
 				</p>
 				<p>
-					I kind of think some people will hate the AI generated art on here. A lot of it is my own art, or art I fed into AI and mangled to my heart's content. I kind of like the give and take here, I think it's a central thesis in some way to how I wanted to make this website.
+					I kind of think some people will hate the AI generated art on here. A lot of it is my own
+					art, or art I fed into AI and mangled to my heart's content. I kind of like the give and
+					take here, I think it's a central thesis in some way to how I wanted to make this website.
 				</p>
-				<p>
-					
-				</p>
+				<p></p>
 			</div>
 		</div>
 	</article>

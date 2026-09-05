@@ -3,16 +3,13 @@
 	import AchievementBlock from '$lib/components/blocks/AchievementBlock.svelte';
 	import AchievementInterlude from '$lib/components/blocks/AchievementInterlude.svelte';
 	import ArtworkBlock from '$lib/components/blocks/ArtworkBlock.svelte';
-	import ComponentLibraryBlock from '$lib/components/blocks/ComponentLibraryBlock.svelte';
 	import ComponentLibraryOverlay from '$lib/components/blocks/ComponentLibraryOverlay.svelte';
+	import ComponentLibraryBlock from '$lib/components/blocks/ComponentLibraryBlock.svelte';
+	import DeferredHomepageBlock from '$lib/components/blocks/DeferredHomepageBlock.svelte';
 	import DiscoBlock from '$lib/components/blocks/DiscoBlock.svelte';
 	import DoodleBlock from '$lib/components/blocks/DoodleBlock.svelte';
-	import GalleryBlock from '$lib/components/blocks/GalleryBlock.svelte';
-	import HoustonBlock from '$lib/components/blocks/HoustonBlock.svelte';
 	import PokemonBlock from '$lib/components/blocks/PokemonBlock.svelte';
-	import StickerBlock from '$lib/components/blocks/StickerBlock.svelte';
 	import WelcomeInternetBlock from '$lib/components/blocks/WelcomeInternetBlock.svelte';
-	import ChangelogBlock from '$lib/components/blocks/ChangelogBlock.svelte';
 	import HomeBlock from '$lib/components/blocks/site/HomeBlock.svelte';
 	import { achievementsStore } from '$lib/stores/achievementsStore.svelte';
 	import { homepageBlocksStore } from '$lib/stores/homepageBlocksStore.svelte';
@@ -104,17 +101,17 @@
 				{:else if block.kind === 'pokemon'}
 					<PokemonBlock class={getContentClass(block)} />
 				{:else if block.kind === 'houston'}
-					<HoustonBlock class={getContentClass(block)} />
+					<DeferredHomepageBlock kind="houston" class={getContentClass(block)} />
 				{:else if block.kind === 'doodle'}
 					<DoodleBlock class={getContentClass(block)} />
 				{:else if block.kind === 'sticker'}
-					<StickerBlock class={getContentClass(block)} />
+					<DeferredHomepageBlock kind="sticker" class={getContentClass(block)} />
 				{:else if block.kind === 'achievement'}
 					<AchievementBlock class={getContentClass(block)} />
 				{:else if block.kind === 'changelog'}
-					<ChangelogBlock class={getContentClass(block)} />
+					<DeferredHomepageBlock kind="changelog" class={getContentClass(block)} />
 				{:else if block.kind === 'gallery'}
-					<GalleryBlock class={getContentClass(block)} />
+					<DeferredHomepageBlock kind="gallery" class={getContentClass(block)} />
 				{:else if block.kind === 'artwork'}
 					<ArtworkBlock
 						class={getContentClass(block)}

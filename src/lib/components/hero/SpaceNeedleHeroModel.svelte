@@ -1,5 +1,5 @@
 <script lang="ts">
-	import defaultReflectionImage from '$lib/images/photos/seattle-night.jpg';
+	import defaultReflectionImage from '$lib/images/optimized/seattle-day.webp';
 	import spaceNeedleModel from '$lib/assets/models/space_needle_v2_reference_study.glb';
 	import * as THREE from 'three';
 	import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
