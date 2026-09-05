@@ -16,8 +16,8 @@ export type HomepageBlockKind =
 	| 'changelog'
 	| 'welcome-internet';
 
-export type HomepageGridColumnSpan = 1 | 2 | 3 | 4;
-export type HomepageGridRowSpan = 1 | 2 | 4;
+type HomepageGridColumnSpan = 1 | 2 | 3 | 4;
+type HomepageGridRowSpan = 1 | 2 | 4;
 export type HomepageGridLine = 'auto' | number;
 
 export interface HomepageBlockPlacement {
@@ -27,14 +27,14 @@ export interface HomepageBlockPlacement {
 	rowStart?: HomepageGridLine;
 }
 
-export interface HomepageBlockLayout {
+interface HomepageBlockLayout {
 	mobileMinHeight?: string;
 	desktop: HomepageBlockPlacement;
 	minHeight?: string;
 	overflow?: 'hidden' | 'visible';
 }
 
-export interface HomepageBlockSettings {
+interface HomepageBlockSettings {
 	ariaLabel?: string;
 	className?: string;
 	contentClassName?: string;
@@ -49,7 +49,7 @@ interface HomepageBaseBlock {
 	settings?: HomepageBlockSettings;
 }
 
-export interface HomepageDiscoBlock extends HomepageBaseBlock {
+interface HomepageDiscoBlock extends HomepageBaseBlock {
 	kind: 'disco';
 	settings: HomepageBlockSettings & {
 		alt: string;
@@ -58,7 +58,7 @@ export interface HomepageDiscoBlock extends HomepageBaseBlock {
 	};
 }
 
-export interface HomepageArtworkBlock extends HomepageBaseBlock {
+interface HomepageArtworkBlock extends HomepageBaseBlock {
 	kind: 'artwork';
 	settings: HomepageBlockSettings & {
 		alt: string;
@@ -67,7 +67,7 @@ export interface HomepageArtworkBlock extends HomepageBaseBlock {
 	};
 }
 
-export interface HomepageComponentLibraryBlock extends HomepageBaseBlock {
+interface HomepageComponentLibraryBlock extends HomepageBaseBlock {
 	kind: 'component-library';
 	settings: HomepageBlockSettings & {
 		ariaLabel: string;

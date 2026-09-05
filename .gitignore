@@ -18,9 +18,6 @@ node_modules
 /.playwright-cli
 /.cursor/settings.json
 
-# Archived locally before .graveyard was introduced
-/src/lib/archive
-
 # OS
 .DS_Store
 Thumbs.db

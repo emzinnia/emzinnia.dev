@@ -1,4 +1,4 @@
-export const ACHIEVEMENT_DEFINITIONS = {
+const ACHIEVEMENT_DEFINITIONS = {
 	'achievement-unlocker': { name: 'Achievement Unlocker' },
 	'boogie-all-night-long': { name: 'Boogie All Night Long' },
 	'doodle-artist': { name: 'Doodle Artist' },

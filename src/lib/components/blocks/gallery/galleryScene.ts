@@ -1,5 +1,9 @@
 import * as THREE from 'three';
-import { createPlaceholderDoodleCanvas, placeholderDoodles, type PlaceholderDoodle } from './placeholderDoodles';
+import {
+	createPlaceholderDoodleCanvas,
+	placeholderDoodles,
+	type PlaceholderDoodle
+} from './placeholderDoodles';
 import {
 	composeVintageFramedArt,
 	preloadVintageFrameImages,
@@ -7,7 +11,7 @@ import {
 	type VintageFrameStyle
 } from './vintageFrameTextures';
 
-export type GalleryFrameConfig = {
+type GalleryFrameConfig = {
 	doodle: PlaceholderDoodle;
 	position: THREE.Vector3;
 	rotation: number;
@@ -16,7 +20,7 @@ export type GalleryFrameConfig = {
 	frameStyle: VintageFrameStyle;
 };
 
-export const galleryFrameConfigs: GalleryFrameConfig[] = [
+const galleryFrameConfigs: GalleryFrameConfig[] = [
 	{
 		doodle: placeholderDoodles[0],
 		position: new THREE.Vector3(-2.35, 0.42, -0.08),
@@ -130,7 +134,7 @@ function createNamePlaqueTexture(doodle: PlaceholderDoodle): THREE.CanvasTexture
 	return texture;
 }
 
-export function disposeObject(object: THREE.Object3D) {
+function disposeObject(object: THREE.Object3D) {
 	const geometries: THREE.BufferGeometry[] = [];
 	const materials: THREE.Material[] = [];
 	const textures: THREE.Texture[] = [];
@@ -220,7 +224,7 @@ function createVintageFrame(
 	return group;
 }
 
-export function buildGalleryScene(
+function buildGalleryScene(
 	root: THREE.Group,
 	frameImages: Record<VintageFrameStyle, HTMLImageElement>
 ) {
@@ -245,11 +249,14 @@ export function buildGalleryScene(
 	wall.receiveShadow = true;
 	root.add(wall);
 
-	const wainscot = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 1.1), new THREE.MeshStandardMaterial({
-		color: '#45344f',
-		roughness: 0.88,
-		metalness: 0.04
-	}));
+	const wainscot = new THREE.Mesh(
+		new THREE.PlaneGeometry(8.5, 1.1),
+		new THREE.MeshStandardMaterial({
+			color: '#45344f',
+			roughness: 0.88,
+			metalness: 0.04
+		})
+	);
 	wainscot.position.set(0, -1.05, -0.34);
 	root.add(wainscot);
 
@@ -277,7 +284,9 @@ export function buildGalleryScene(
 		root.add(createVintageFrame(config, frameImages));
 	}
 
-	const spotlightTargets = galleryFrameConfigs.map((config) => config.position.clone().add(new THREE.Vector3(0, 0, 0.2)));
+	const spotlightTargets = galleryFrameConfigs.map((config) =>
+		config.position.clone().add(new THREE.Vector3(0, 0, 0.2))
+	);
 
 	spotlightTargets.forEach((target, index) => {
 		const light = new THREE.SpotLight('#fff2d6', 18, 8, Math.PI / 5.5, 0.35, 1.1);
@@ -313,17 +322,17 @@ const MAX_CAMERA_Z = 7.8;
 const MAX_PAN_X = 3.2;
 const MAX_PAN_Y = 1.5;
 
-export async function setupGalleryScene(canvas: HTMLCanvasElement): Promise<GallerySceneController> {
+export async function setupGalleryScene(
+	canvas: HTMLCanvasElement
+): Promise<GallerySceneController> {
 	const frameImages = await preloadVintageFrameImages();
 	let frame = 0;
-	let lastTime = performance.now();
 	let panX = 0;
 	let panY = 0;
 	let cameraZ = DEFAULT_CAMERA_Z;
 
 	const prefersReducedMotion =
-		typeof window !== 'undefined' &&
-		window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 	const scene = new THREE.Scene();
 	scene.fog = new THREE.Fog('#17121d', 4.5, 11);
@@ -373,17 +382,14 @@ export async function setupGalleryScene(canvas: HTMLCanvasElement): Promise<Gall
 	applyCamera();
 
 	const render = (time: number) => {
-		const delta = Math.min((time - lastTime) / 1000, 0.05);
 		const seconds = time / 1000;
-		lastTime = time;
 
 		applyCamera();
 
 		if (!prefersReducedMotion) {
 			root.children.forEach((child, index) => {
 				if (!(child instanceof THREE.Group) || child.userData.baseRotation === undefined) return;
-				child.rotation.z =
-					child.userData.baseRotation + Math.sin(seconds * 0.55 + index) * 0.004;
+				child.rotation.z = child.userData.baseRotation + Math.sin(seconds * 0.55 + index) * 0.004;
 			});
 		}
 

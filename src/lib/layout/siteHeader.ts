@@ -1,14 +1,14 @@
 import type { LayoutRect } from '$lib/stores/componentLibraryStore.svelte';
 
-export function getSiteHeaderElement(): HTMLElement | null {
+function getSiteHeaderElement(): HTMLElement | null {
 	return document.querySelector('header');
 }
 
-export function getSiteHeaderHeight(): number {
+function getSiteHeaderHeight(): number {
 	return getSiteHeaderElement()?.getBoundingClientRect().height ?? 0;
 }
 
-export function getSiteHeaderBottom(): number {
+function getSiteHeaderBottom(): number {
 	return getSiteHeaderElement()?.getBoundingClientRect().bottom ?? 0;
 }
 

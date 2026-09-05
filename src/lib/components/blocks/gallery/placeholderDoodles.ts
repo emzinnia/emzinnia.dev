@@ -1,5 +1,3 @@
-import * as THREE from 'three';
-
 export type PlaceholderDoodle = {
 	id: string;
 	author: string;
@@ -128,16 +126,11 @@ export function createPlaceholderDoodleCanvas(id: string, seed: number): HTMLCan
 		return canvas;
 	}
 
-	drawDoodle(context, size, seed, doodlePalettes[id] ?? ['#ff6b6b', '#4ecdc4', '#1f1f1f', '#ffe66d']);
+	drawDoodle(
+		context,
+		size,
+		seed,
+		doodlePalettes[id] ?? ['#ff6b6b', '#4ecdc4', '#1f1f1f', '#ffe66d']
+	);
 	return canvas;
-}
-
-export function createPlaceholderDoodleTexture(id: string, seed: number): THREE.CanvasTexture {
-	const canvas = createPlaceholderDoodleCanvas(id, seed);
-
-	const texture = new THREE.CanvasTexture(canvas);
-	texture.colorSpace = THREE.SRGBColorSpace;
-	texture.minFilter = THREE.LinearFilter;
-	texture.magFilter = THREE.LinearFilter;
-	return texture;
 }

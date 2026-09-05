@@ -25,7 +25,7 @@ function getGridLineValue(line: HomepageGridLine | undefined): number {
 	return line;
 }
 
-export function compareHomepageBlocksByDisplayOrder(a: HomepageBlock, b: HomepageBlock): number {
+function compareHomepageBlocksByDisplayOrder(a: HomepageBlock, b: HomepageBlock): number {
 	const aDesktop = a.layout.desktop;
 	const bDesktop = b.layout.desktop;
 
@@ -36,8 +36,10 @@ export function compareHomepageBlocksByDisplayOrder(a: HomepageBlock, b: Homepag
 		getGridLineValue(aDesktop.columnStart) - getGridLineValue(bDesktop.columnStart);
 	if (columnDiff !== 0) return columnDiff;
 
-	return homepageBlocks.findIndex((block) => block.id === a.id) -
-		homepageBlocks.findIndex((block) => block.id === b.id);
+	return (
+		homepageBlocks.findIndex((block) => block.id === a.id) -
+		homepageBlocks.findIndex((block) => block.id === b.id)
+	);
 }
 
 export function sortHomepageBlocksInDisplayOrder(blocks: HomepageBlock[]): HomepageBlock[] {

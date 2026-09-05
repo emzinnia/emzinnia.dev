@@ -164,11 +164,3 @@ Dark mode is supported via the `.dark` class on the root element. The following 
 ```html
 <div class="bg-[var(--sandy-tan-300)] text-[var(--liver-brown-800)]">Content</div>
 ```
-
-### Tailwind Theme Colors
-
-For semantic colors defined in `tailwind.config.ts`:
-
-```html
-<div class="text-foreground bg-background border-border">Content</div>
-```
