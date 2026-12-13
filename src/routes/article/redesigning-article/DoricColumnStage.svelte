@@ -2,6 +2,8 @@
 	import { asset } from '$app/paths';
 	import * as THREE from 'three';
 	import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+	import { visibleFrames } from '$lib/components/visibleFrames';
+	import { normalizeColumn } from './doricColumn';
 
 	type Props = {
 		mode?: 'tile' | 'page';
@@ -63,9 +65,9 @@
 			: side === 'left'
 				? [
 						{
-							position: new THREE.Vector3(0, -0.24, -0.24),
+							position: new THREE.Vector3(0, 0.2, -0.24),
 							rotation: new THREE.Euler(0.08, 0.03, -0.08),
-							scale: 3.28,
+							scale: 4.6,
 							spinX: 0,
 							bob: 0
 						}
@@ -73,25 +75,25 @@
 				: side === 'right'
 					? [
 							{
-								position: new THREE.Vector3(0, -0.24, -0.24),
+								position: new THREE.Vector3(0, 0.2, -0.24),
 								rotation: new THREE.Euler(0.08, -0.03, 0.08),
-								scale: 3.28,
+								scale: 4.6,
 								spinX: 0,
 								bob: 0
 							}
 						]
 					: [
 							{
-								position: new THREE.Vector3(-2.25, -0.24, -0.24),
+								position: new THREE.Vector3(-2.25, 0.2, -0.24),
 								rotation: new THREE.Euler(0.08, 0.03, -0.08),
-								scale: 3.28,
+								scale: 4.6,
 								spinX: 0,
 								bob: 0
 							},
 							{
-								position: new THREE.Vector3(2.25, -0.24, -0.24),
+								position: new THREE.Vector3(2.25, 0.2, -0.24),
 								rotation: new THREE.Euler(0.08, -0.03, 0.08),
-								scale: 3.28,
+								scale: 4.6,
 								spinX: 0,
 								bob: 0
 							}
@@ -146,19 +148,10 @@
 		return next;
 	}
 
-	function normalizeColumn(column: THREE.Object3D, targetHeight: number) {
-		const bounds = new THREE.Box3().setFromObject(column);
-		const size = bounds.getSize(new THREE.Vector3());
-		const center = bounds.getCenter(new THREE.Vector3());
-		const height = Math.max(size.y, size.x, size.z, 1);
-
-		column.position.sub(center);
-		column.scale.setScalar(targetHeight / height);
-	}
-
 	function setupDoricStage(canvas: HTMLCanvasElement) {
-		let frame: number | undefined;
-		let lastTime = performance.now();
+		hasScene = false;
+		loadFailed = false;
+		let lastDraw = 0;
 		let disposed = false;
 		let sourceModel: THREE.Group | null = null;
 		const animatedColumns: ColumnAnimation[] = [];
@@ -167,21 +160,25 @@
 		const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
 		camera.position.set(0, 0.2, mode === 'page' ? 9.8 : 8.25);
 
-		const renderer = new THREE.WebGLRenderer({
-			alpha: true,
-			antialias: true,
-			canvas,
-			powerPreference: 'high-performance'
-		});
+		let renderer: THREE.WebGLRenderer;
+		try {
+			renderer = new THREE.WebGLRenderer({
+				alpha: true,
+				antialias: true,
+				canvas,
+				powerPreference: 'high-performance'
+			});
+		} catch {
+			loadFailed = true;
+			return;
+		}
 		renderer.outputColorSpace = THREE.SRGBColorSpace;
 		renderer.setClearColor(0x000000, 0);
 
 		const root = new THREE.Group();
 		scene.add(root);
 
-		const renderScene = () => {
-			renderer.render(scene, camera);
-		};
+		const frames = visibleFrames(canvas, render);
 
 		const ambientLight = new THREE.HemisphereLight('#fff4d3', '#657957', 2.6);
 		scene.add(ambientLight);
@@ -203,7 +200,7 @@
 			camera.aspect = width / height;
 			camera.updateProjectionMatrix();
 
-			if (!isAnimated) renderScene();
+			frames.wake();
 		};
 
 		const resizeObserver = new ResizeObserver(resize);
@@ -226,11 +223,11 @@
 					const group = new THREE.Group();
 
 					prepareColumn(column);
-					normalizeColumn(column, config.scale);
+					const normalizedColumn = normalizeColumn(column, config.scale);
 
 					group.position.copy(config.position);
 					group.rotation.copy(config.rotation);
-					group.add(column);
+					group.add(normalizedColumn);
 					root.add(group);
 
 					animatedColumns.push({
@@ -242,18 +239,20 @@
 				}
 
 				hasScene = true;
-				if (!isAnimated) renderScene();
+				frames.wake();
 			},
 			undefined,
 			() => {
-				loadFailed = true;
+				if (!disposed) loadFailed = true;
 			}
 		);
 
-		const render = (time: number) => {
-			const delta = Math.min((time - lastTime) / 1000, 0.05);
+		function render(time: number) {
+			if (!animatedColumns.length) return false;
+			if (time - lastDraw < 32) return true;
+			const delta = Math.min((time - lastDraw) / 1000, 0.05);
+			lastDraw = time;
 			const seconds = time / 1000;
-			lastTime = time;
 
 			for (const [index, column] of animatedColumns.entries()) {
 				column.group.position.y =
@@ -262,20 +261,17 @@
 			}
 
 			renderer.render(scene, camera);
-			frame = requestAnimationFrame(render);
-		};
-
-		if (isAnimated) {
-			frame = requestAnimationFrame(render);
+			return isAnimated;
 		}
 
 		return () => {
 			disposed = true;
-			if (frame !== undefined) cancelAnimationFrame(frame);
+			frames.dispose();
 			resizeObserver.disconnect();
 			disposeObject(root);
 			if (sourceModel) disposeObject(sourceModel);
 			renderer.dispose();
+			renderer.forceContextLoss();
 		};
 	}
 </script>
