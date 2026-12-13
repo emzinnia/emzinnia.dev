@@ -10,7 +10,6 @@
 		width="144"
 		height="144"
 		decoding="async"
-		fetchpriority="high"
 		aria-hidden="true"
 		draggable="false"
 	/>

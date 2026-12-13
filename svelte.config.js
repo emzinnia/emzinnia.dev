@@ -18,6 +18,8 @@ const config = {
 
 	kit: {
 		adapter: adapter(),
+		// Inline the small shared component styles, leaving the main stylesheets cacheable.
+		inlineStyleThreshold: 10 * 1024,
 		alias: {
 			$generated: './generated'
 		}
