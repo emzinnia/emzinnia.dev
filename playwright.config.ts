@@ -4,7 +4,6 @@ const devPort = 5174;
 const devHost = 'localhost';
 const baseURL = `http://${devHost}:${devPort}`;
 
-/** Dev server: `/api/content` PUT and `/editor/*` are only available when `import.meta.env.DEV` is true. */
 export default defineConfig({
 	testDir: 'e2e',
 	workers: process.env.CI ? 2 : undefined,
