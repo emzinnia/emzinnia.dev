@@ -54,191 +54,113 @@
 	});
 </script>
 
+<!-- eslint-disable svelte/no-navigation-without-resolve -- The API supplies absolute GitHub URLs for the repository and its commits. -->
 <section class={['changelog-block', className]} aria-labelledby="changelog-block-heading">
-	<header class="changelog-block__header">
-		<h2 id="changelog-block-heading" class="changelog-block__title">changelog</h2>
+	<header>
+		<h2 id="changelog-block-heading">Changelog</h2>
 		{#if repositoryUrl}
-			<a class="changelog-block__repo-link" href={repositoryUrl} rel="noopener noreferrer" target="_blank">
-				github
+			<a class="style-none" href={repositoryUrl} rel="noopener noreferrer" target="_blank">
+				GitHub <span aria-hidden="true">↗</span>
 			</a>
 		{/if}
 	</header>
 
-	<div class="changelog-block__body">
-		{#if loadState === 'loading'}
-			<p class="changelog-block__status" aria-live="polite">loading recent commits…</p>
-		{:else if loadState === 'error'}
-			<p class="changelog-block__status">couldn't load commits right now.</p>
-		{:else}
-			<ol class="changelog-block__list">
-				{#each commits as commit (commit.sha)}
-					<li class="changelog-block__item">
-						<a class="changelog-block__entry" href={commit.url} rel="noopener noreferrer" target="_blank">
-							<span class="changelog-block__type" data-type={commit.type}>{commit.type}</span>
-							<span class="changelog-block__content">
-								<span class="changelog-block__message">{commit.message}</span>
-								<span class="changelog-block__meta">
-									<span class="changelog-block__date">{formatCommitDate(commit.date)}</span>
-									<span class="changelog-block__sha" aria-label="commit {commit.shortSha}">{commit.shortSha}</span>
-								</span>
-							</span>
-						</a>
-					</li>
-				{/each}
-			</ol>
-		{/if}
-	</div>
+	{#if loadState === 'loading'}
+		<p aria-live="polite">Loading recent commits…</p>
+	{:else if loadState === 'error'}
+		<p>Recent commits are temporarily unavailable.</p>
+	{:else}
+		<ol>
+			{#each commits as commit (commit.sha)}
+				{@const message = commit.message.replace(/\bPokemon\b/gi, 'Pokémon')}
+				<li>
+					<a
+						class="style-none"
+						href={commit.url}
+						rel="noopener noreferrer"
+						target="_blank"
+						title={`${commit.type} · ${commit.shortSha} · ${message}`}
+					>
+						<time datetime={commit.date}>{formatCommitDate(commit.date)}</time>
+						<span>{message}</span>
+					</a>
+				</li>
+			{/each}
+		</ol>
+	{/if}
 </section>
+
+<!-- eslint-enable svelte/no-navigation-without-resolve -->
 
 <style>
 	.changelog-block {
 		display: grid;
 		grid-template-rows: auto minmax(0, 1fr);
+		contain: size;
 		height: 100%;
-		min-height: inherit;
 		overflow: hidden;
-		border: 1px solid color-mix(in srgb, var(--border-color) 58%, transparent);
+		border: 1px solid color-mix(in srgb, var(--border-color) 22%, transparent);
 		border-radius: inherit;
 		background-color: var(--card-bg);
 		color: var(--text-primary);
+		padding: 0 1.25rem 0.5rem;
 	}
 
-	.changelog-block__header {
+	header {
 		display: flex;
-		align-items: baseline;
+		align-items: center;
 		justify-content: space-between;
-		gap: 0.75rem;
-		padding: 1rem 1rem 0.75rem;
-		border-bottom: 1px solid color-mix(in srgb, var(--border-color) 42%, transparent);
+		padding-block: 1.1rem 0.9rem;
+		border-bottom: 1px solid color-mix(in srgb, var(--border-color) 22%, transparent);
 	}
 
-	.changelog-block__title {
-		margin: 0;
-		font-family: var(--font-pixel), var(--font-sans);
-		font-size: 0.95rem;
-		font-weight: 400;
+	h2 {
+		font-size: 1.35rem;
+		letter-spacing: -0.04em;
 		line-height: 1.2;
-		text-transform: lowercase;
 	}
 
-	.changelog-block__repo-link {
-		font-family: var(--font-pixel), var(--font-sans);
-		font-size: 0.72rem;
+	header a,
+	time,
+	p {
+		font-size: 0.82rem;
 		color: var(--text-secondary);
-		text-decoration: none;
-		text-transform: lowercase;
 	}
 
-	.changelog-block__repo-link:hover,
-	.changelog-block__repo-link:focus-visible {
-		color: var(--text-primary);
+	p {
+		align-self: center;
+		text-align: center;
+	}
+
+	a:hover,
+	a:focus-visible {
 		text-decoration: underline;
+		text-underline-offset: 0.2em;
 	}
 
-	.changelog-block__body {
+	ol {
 		min-height: 0;
 		overflow: auto;
-		padding: 0.35rem 0.5rem 0.75rem;
 		scrollbar-width: thin;
 	}
 
-	.changelog-block__status {
-		margin: 0.75rem 0.5rem;
-		font-family: var(--font-pixel), var(--font-sans);
-		font-size: 0.78rem;
-		color: var(--text-secondary);
-		text-transform: lowercase;
+	li + li {
+		border-top: 1px solid color-mix(in srgb, var(--border-color) 12%, transparent);
 	}
 
-	.changelog-block__list {
+	li a {
 		display: grid;
-		gap: 0.35rem;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.changelog-block__entry {
-		display: grid;
-		grid-template-columns: minmax(3.5rem, auto) minmax(0, 1fr);
-		gap: 0.55rem;
-		align-items: start;
-		padding: 0.55rem 0.5rem;
-		border-radius: 0.65rem;
-		color: inherit;
-		text-decoration: none;
-		transition: background-color 140ms ease;
-	}
-
-	.changelog-block__entry:hover,
-	.changelog-block__entry:focus-visible {
-		background: color-mix(in srgb, var(--border-color) 18%, transparent);
-		outline: none;
-	}
-
-	.changelog-block__type {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		min-height: 1.35rem;
-		padding: 0.1rem 0.35rem;
-		border-radius: 999px;
-		border: 1px solid color-mix(in srgb, var(--border-color) 55%, transparent);
-		background: color-mix(in srgb, var(--border-color) 12%, transparent);
-		font-family: var(--font-pixel), var(--font-sans);
-		font-size: 0.58rem;
-		line-height: 1.2;
-		color: var(--text-secondary);
-		text-transform: lowercase;
-		white-space: nowrap;
-	}
-
-	.changelog-block__type[data-type='feature'] {
-		color: color-mix(in srgb, var(--caroline-blue-600) 88%, var(--text-primary));
-		border-color: color-mix(in srgb, var(--caroline-blue-600) 35%, transparent);
-		background: color-mix(in srgb, var(--caroline-blue-600) 12%, transparent);
-	}
-
-	.changelog-block__type[data-type='fix'] {
-		color: color-mix(in srgb, #c2410c 88%, var(--text-primary));
-		border-color: color-mix(in srgb, #c2410c 35%, transparent);
-		background: color-mix(in srgb, #c2410c 12%, transparent);
-	}
-
-	.changelog-block__content {
-		display: grid;
-		gap: 0.2rem;
-		min-width: 0;
-	}
-
-	.changelog-block__meta {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.5rem;
-	}
-
-	.changelog-block__date {
-		font-family: var(--font-pixel), var(--font-sans);
-		font-size: 0.62rem;
-		line-height: 1.35;
-		color: var(--text-secondary);
-		text-transform: lowercase;
-		white-space: nowrap;
-	}
-
-	.changelog-block__message {
-		font-family: var(--font-sans);
-		font-size: 0.78rem;
-		line-height: 1.35;
+		grid-template-columns: 3.6rem minmax(0, 1fr);
+		align-items: baseline;
+		gap: 0.6rem;
+		padding-block: 0.7rem;
+		font-size: 0.9rem;
+		line-height: 1.4;
 		overflow-wrap: anywhere;
+		outline-offset: -2px;
 	}
 
-	.changelog-block__sha {
-		font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-		font-size: 0.68rem;
-		line-height: 1.35;
-		color: var(--text-secondary);
-		white-space: nowrap;
+	time {
+		font-variant-numeric: tabular-nums;
 	}
 </style>
