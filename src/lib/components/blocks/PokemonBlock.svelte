@@ -415,13 +415,17 @@
 	}
 
 	.pokemon-block__team {
+		--frame: 3px;
+		--top-radius: 0.45rem;
+		--bottom-radius: 0.9rem;
+		--inner-top: calc(var(--top-radius) - var(--frame));
+		--inner-bottom: calc(var(--bottom-radius) - var(--frame));
 		display: grid;
 		grid-template-columns: repeat(6, minmax(0, 1fr));
-		gap: 3px;
+		gap: var(--frame);
 		background: var(--edge);
-		border: 3px solid var(--edge);
-		border-radius: 0.45rem 0.45rem 0.9rem 0.9rem;
-		overflow: hidden;
+		padding: var(--frame);
+		border-radius: var(--top-radius) var(--top-radius) var(--bottom-radius) var(--bottom-radius);
 	}
 
 	.pokemon-block__sprite-button {
@@ -439,6 +443,14 @@
 
 	.pokemon-block__sprite {
 		width: min(100%, 3.25rem);
+	}
+
+	.pokemon-block__sprite-button:first-child {
+		border-radius: var(--inner-top) 0 0 var(--inner-bottom);
+	}
+
+	.pokemon-block__sprite-button:last-child {
+		border-radius: 0 var(--inner-top) var(--inner-bottom) 0;
 	}
 
 	.pokemon-block__sprite-button[aria-pressed='true'] {
@@ -473,6 +485,18 @@
 	@container (max-width: 20rem) {
 		.pokemon-block__team {
 			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+		.pokemon-block__sprite-button:first-child {
+			border-bottom-left-radius: 0;
+		}
+		.pokemon-block__sprite-button:last-child {
+			border-top-right-radius: 0;
+		}
+		.pokemon-block__sprite-button:nth-child(3) {
+			border-top-right-radius: var(--inner-top);
+		}
+		.pokemon-block__sprite-button:nth-last-child(3) {
+			border-bottom-left-radius: var(--inner-bottom);
 		}
 		.pokemon-block__sprite-button {
 			display: flex;
