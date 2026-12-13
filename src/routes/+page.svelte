@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import AchievementBlock from '$lib/components/blocks/AchievementBlock.svelte';
-	import AchievementInterlude from '$lib/components/blocks/AchievementInterlude.svelte';
 	import ArtworkBlock from '$lib/components/blocks/ArtworkBlock.svelte';
 	import ComponentLibraryOverlay from '$lib/components/blocks/ComponentLibraryOverlay.svelte';
 	import ComponentLibraryBlock from '$lib/components/blocks/ComponentLibraryBlock.svelte';
@@ -11,14 +10,12 @@
 	import PokemonBlock from '$lib/components/blocks/PokemonBlock.svelte';
 	import WelcomeInternetBlock from '$lib/components/blocks/WelcomeInternetBlock.svelte';
 	import HomeBlock from '$lib/components/blocks/site/HomeBlock.svelte';
-	import { achievementsStore } from '$lib/stores/achievementsStore.svelte';
 	import { homepageBlocksStore } from '$lib/stores/homepageBlocksStore.svelte';
 	import type { HomepageBlock, HomepageBlockPlacement } from '$lib/types/homepage';
 	import RedesigningArticle from './article/redesigning-article/RedesigningArticle.svelte';
 	import ThreeMoatsArticle from './article/the-three-moats/ThreeMoatsArticle.svelte';
 
 	onMount(() => {
-		achievementsStore.init();
 		homepageBlocksStore.init();
 	});
 
@@ -125,13 +122,6 @@
 	</div>
 
 	<ComponentLibraryOverlay />
-
-	{#if achievementsStore.activeInterlude}
-		<AchievementInterlude
-			achievementName={achievementsStore.getName(achievementsStore.activeInterlude.id)}
-			interludeKey={achievementsStore.activeInterlude.key}
-		/>
-	{/if}
 </section>
 
 <style>

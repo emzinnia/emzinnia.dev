@@ -14,5 +14,3 @@ export const ACHIEVEMENT_IDS = Object.keys(ACHIEVEMENT_DEFINITIONS) as Achieveme
 export function getAchievementName(id: AchievementId): string {
 	return ACHIEVEMENT_DEFINITIONS[id].name;
 }
-
-export const ACHIEVEMENT_GRID_CAPACITY = 12;

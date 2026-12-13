@@ -7,6 +7,8 @@
 	import { fade } from 'svelte/transition';
 	import { asset } from '$app/paths';
 	import { page } from '$app/state';
+	import AchievementInterlude from '$lib/components/blocks/AchievementInterlude.svelte';
+	import { achievementsStore } from '$lib/stores/achievementsStore.svelte';
 	import StickerLayer from '$lib/components/stickers/StickerLayer.svelte';
 	import { Header, HeaderLogo, HeaderNav, HeaderNavItem } from '$lib/components/ui/header';
 	import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte';
@@ -21,6 +23,7 @@
 
 	onMount(() => {
 		theme.init();
+		achievementsStore.init();
 	});
 </script>
 
@@ -75,6 +78,13 @@
 </main>
 
 <StickerLayer />
+
+{#if achievementsStore.activeInterlude}
+	<AchievementInterlude
+		achievementName={achievementsStore.getName(achievementsStore.activeInterlude.id)}
+		interludeKey={achievementsStore.activeInterlude.key}
+	/>
+{/if}
 
 <style>
 	.page-transition-wrapper {
