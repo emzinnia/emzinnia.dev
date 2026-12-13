@@ -7,7 +7,6 @@
 @import '@fontsource-variable/noto-sans/wght.css';
 @import '@fontsource-variable/noto-sans/wght-italic.css';
 
-/* Small first-choice faces for fixed copy. See scripts/subset-fonts.mjs. */
 @font-face {
 	font-family: 'Wordmark';
 	src: url('./lib/assets/fonts/wordmark.woff2') format('woff2');
@@ -19,9 +18,7 @@
 	font-display: swap;
 }
 
-/* Match the web fonts while they load. size-adjust is the ratio of text
-widths for the headings, wordmark or article. The vertical metrics are the
-target font's ascent and descent divided by that scale. */
+/* Each size-adjust matches the measured text width. Divide ascent and descent by that scale. */
 @font-face {
 	font-family: 'Article Title Fallback';
 	font-display: swap;
@@ -59,13 +56,10 @@ target font's ascent and descent divided by that scale. */
 	::file-selector-button {
 		border-color: var(--color-gray-200, currentcolor);
 	}
-}
 
-@layer base {
 	:root {
 		color-scheme: light dark;
 
-		/* Theme-aware semantic colors */
 		--site-header-height: clamp(4rem, 6vw, 4.75rem);
 		--site-gap: clamp(0.875rem, 1.7vw, 1.25rem);
 		--site-width: min(68rem, 100% - 2 * clamp(1rem, 4vw, 2rem));
@@ -80,107 +74,29 @@ target font's ascent and descent divided by that scale. */
 		--card-bg: #fffcf7;
 		--link-color: hsl(0, 9%, 32%);
 		--link-hover: hsl(0, 9%, 15%);
-		--surface-hover: hsla(36, 38%, 70%, 0.4);
 		--selection-bg: hsl(217, 78%, 55%);
 		--selection-text: hsl(0, 0%, 100%);
 
-		--caroline-blue-base: hsla(217, 97%, 76%, 1);
-		--caroline-blue-100: hsl(217, 68%, 63%);
-		--caroline-blue-200: hsl(217, 90%, 76%);
-		--caroline-blue-400: hsl(217, 85%, 75%);
-		--caroline-blue-500: hsla(217, 97%, 76%, 1);
 		--caroline-blue-600: hsl(217, 78%, 65%);
-		--caroline-blue-700: hsl(217, 78%, 60%);
-		--caroline-blue-800: hsl(217, 78%, 55%);
-		--caroline-blue-900: hsl(217, 78%, 50%);
-
 		--sandy-tan-200: hsl(36, 38%, 95%);
-		--sandy-tan-300: hsl(36, 38%, 90%);
-		--sandy-tan-400: hsl(36, 38%, 90%);
-		--sandy-tan-500: hsl(36, 38%, 85%);
-		--sandy-tan-600: hsl(36, 38%, 80%);
-		--sandy-tan-700: hsl(36, 38%, 75%);
-		--sandy-tan-800: hsl(36, 38%, 70%);
-		--sandy-tan-900: hsl(36, 38%, 65%);
-
-		--eggshell-white-500: hsl(40, 38%, 90%);
-
-		--transit-yellow-100: hsl(47, 100%, 96%);
-		--transit-yellow-200: hsl(47, 100%, 85%);
-		--transit-yellow-300: hsl(47, 100%, 80%);
-		--transit-yellow-400: hsl(47, 100%, 75%);
 		--transit-yellow-500: hsl(47, 100%, 78%);
-		--transit-yellow-600: hsl(47, 100%, 73%);
-		--transit-yellow-700: hsl(47, 100%, 68%);
-		--transit-yellow-800: hsl(47, 100%, 63%);
-		--transit-yellow-900: hsl(47, 100%, 58%);
-
-		--liver-brown-500: hsl(0, 9%, 32%);
-		--liver-brown-600: hsl(0, 9%, 27%);
 		--liver-brown-700: hsl(0, 9%, 25%);
-		--liver-brown-800: hsl(0, 9%, 20%);
-		--liver-brown-900: hsl(0, 9%, 15%);
-
-		--blush-pink-500: #ed9cef;
-
-		--light-rose-500: #ffcbcb;
-
-		--magic-mint-500: #b8ffe5;
-
-		--lawn-green-500: hsl(128, 61%, 47%);
-		--lawn-green-600: hsl(128, 61%, 42%);
-		--lawn-green-700: hsl(128, 61%, 37%);
-		--lawn-green-800: hsl(128, 61%, 32%);
-		--lawn-green-900: hsl(128, 61%, 27%);
-
-		--lang-svelte: #ff3e00;
-		--lang-rust: #dea584;
-		--lang-elixir: #6e4a7e;
-		--lang-typescript: #3178c6;
-		--lang-javascript: #f1e05a;
-		--lang-haskell: #5e5086;
 
 		--font-sans:
 			'Noto Sans Variable', 'Noto Sans Fallback', ui-sans-serif, system-ui, sans-serif,
 			'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 		--font-serif:
 			'Libre Baskerville Variable', ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
-		/* The previous local pixel font was malformed and always fell back to Noto Sans. */
-		--font-pixel: 'Noto Sans Variable';
 
-		/* Range sliders: warm neutrals that match cream surfaces (light mode) */
-		--slider-track-filled: hsl(26, 13%, 36%);
-		--slider-track-empty: hsl(36, 24%, 86%);
-		--slider-thumb-bg: hsl(40, 42%, 98%);
-		--slider-thumb-border: hsl(24, 8%, 34%);
-		--slider-thumb-hover-bg: hsl(36, 22%, 93%);
-		--slider-focus-ring: hsla(26, 13%, 36%, 0.38);
-		--slider-thumb-shadow: 0 0.0625rem 0.125rem hsla(26, 18%, 18%, 0.14);
-
-		/* Scrollbars: thin track + rounded thumb (see global rules below) */
 		--scrollbar-track: transparent;
-		--scrollbar-thumb: color-mix(in srgb, var(--liver-brown-500) 42%, transparent);
-		--scrollbar-thumb-hover: color-mix(in srgb, var(--liver-brown-600) 58%, transparent);
+		--scrollbar-thumb: color-mix(in srgb, var(--text-muted) 42%, transparent);
+		--scrollbar-thumb-hover: color-mix(in srgb, var(--text-secondary) 58%, transparent);
 
-		/* Tooltips: dark surface + light label (liver scale is dark in light mode) */
-		--tooltip-bg: var(--liver-brown-900);
+		--tooltip-bg: var(--link-hover);
 		--tooltip-fg: hsl(0, 0%, 100%);
-
-		/* Header logo mark: palette sampled from the orb reference image */
-		--header-logo-mark-shell: color-mix(in srgb, #151729 78%, white 22%);
-		--header-logo-mark-shell-highlight: rgba(242, 177, 201, 0.42);
-		--header-logo-mark-static-from: #2d4ad4;
-		--header-logo-mark-static-via: #9936b6;
-		--header-logo-mark-static-to: #f9614c;
-		--header-logo-mark-base: #151729;
-		--header-logo-mark-primary: #2d4ad4;
-		--header-logo-mark-secondary: #f9614c;
-		--header-logo-mark-mint: #f2b1c9;
-		--header-logo-mark-pink: #d73a82;
 	}
 
 	.dark {
-		/* Dark theme - midnight navy palette based on #1a1b27 */
 		--page-bg: #1a1b27;
 		--page-bg-subtle: #24253a;
 		--page-bg-muted: #1f2033;
@@ -191,149 +107,17 @@ target font's ascent and descent divided by that scale. */
 		--card-bg: #24253a;
 		--link-color: #7aa2f7;
 		--link-hover: #9dbcff;
-		--surface-hover: hsla(235, 20%, 30%, 0.5);
 		--selection-bg: hsl(217, 92%, 72%);
 		--selection-text: hsl(235, 20%, 13%);
 
-		/* Navy-tinted surface colors */
 		--sandy-tan-200: #2a2c42;
-		--sandy-tan-300: #24253a;
-		--sandy-tan-400: #24253a;
-		--sandy-tan-500: #1f2033;
-		--sandy-tan-600: #1a1b27;
-		--sandy-tan-700: #1f2033;
-		--sandy-tan-800: #24253a;
-		--sandy-tan-900: #2a2c42;
-
-		/* Light text scale for dark mode */
-		--liver-brown-500: #6b6d85;
-		--liver-brown-600: #8486a0;
 		--liver-brown-700: #a8aabe;
-		--liver-brown-800: #c8cad8;
-		--liver-brown-900: #e8e9f0;
 
-		/* Vibrant accent colors for dark mode */
-		--blush-pink-500: #f7a8e0;
-		--light-rose-500: #ffa7a7;
-		--magic-mint-500: #9eecd9;
-
-		--slider-track-filled: hsl(217, 76%, 58%);
-		--slider-track-empty: hsl(235, 16%, 24%);
-		--slider-thumb-bg: hsl(234, 22%, 93%);
-		--slider-thumb-border: hsl(235, 12%, 52%);
-		--slider-thumb-hover-bg: hsl(234, 16%, 86%);
-		--slider-focus-ring: hsla(217, 92%, 72%, 0.42);
-		--slider-thumb-shadow: 0 0.0625rem 0.125rem hsla(0, 0%, 0%, 0.4);
-
-		--scrollbar-track: transparent;
 		--scrollbar-thumb: color-mix(in srgb, var(--border-color) 78%, var(--page-bg));
 		--scrollbar-thumb-hover: color-mix(in srgb, var(--text-muted) 72%, var(--page-bg));
 
-		/* Tooltips: elevated navy surface (liver-brown-* are light tints in dark mode — do not use for tooltip chrome) */
 		--tooltip-bg: var(--card-bg);
 		--tooltip-fg: var(--text-primary);
-
-		/* Header logo mark: palette sampled from the orb reference image */
-		--header-logo-mark-shell: #141522;
-		--header-logo-mark-shell-highlight: rgba(242, 177, 201, 0.18);
-		--header-logo-mark-static-from: #2d4ad4;
-		--header-logo-mark-static-via: #9936b6;
-		--header-logo-mark-static-to: #f9614c;
-		--header-logo-mark-base: #151729;
-		--header-logo-mark-primary: #2d4ad4;
-		--header-logo-mark-secondary: #f9614c;
-		--header-logo-mark-mint: #f2b1c9;
-		--header-logo-mark-pink: #d73a82;
-	}
-}
-
-@layer base {
-	:root {
-		--background: 0 0% 100%;
-		--foreground: 20 14.3% 4.1%;
-		--muted: 60 4.8% 95.9%;
-		--muted-foreground: 25 5.3% 44.7%;
-		--popover: 0 0% 100%;
-		--popover-foreground: 20 14.3% 4.1%;
-		--card: 0 0% 100%;
-		--card-foreground: 20 14.3% 4.1%;
-		--border: 20 5.9% 90%;
-		--input: 20 5.9% 90%;
-		--primary: 24 9.8% 10%;
-		--primary-foreground: 60 9.1% 97.8%;
-		--secondary: 60 4.8% 95.9%;
-		--secondary-foreground: 24 9.8% 10%;
-		--accent: 60 4.8% 95.9%;
-		--accent-foreground: 24 9.8% 10%;
-		--destructive: 0 72.2% 50.6%;
-		--destructive-foreground: 60 9.1% 97.8%;
-		--ring: 20 14.3% 4.1%;
-		--radius: 0.5rem;
-		--sidebar-background: 0 0% 98%;
-		--sidebar-foreground: 240 5.3% 26.1%;
-		--sidebar-primary: 240 5.9% 10%;
-		--sidebar-primary-foreground: 0 0% 98%;
-		--sidebar-accent: 240 4.8% 95.9%;
-		--sidebar-accent-foreground: 240 5.9% 10%;
-		--sidebar-border: 220 13% 91%;
-		--sidebar-ring: 217.2 91.2% 59.8%;
-	}
-
-	/* Dark theme via .dark class - midnight navy palette */
-	.dark {
-		/* #1a1b27 = hsl(235, 20%, 13%) base */
-		--background: 235 20% 13%;
-		--foreground: 234 20% 93%;
-		--muted: 235 18% 19%;
-		--muted-foreground: 235 12% 55%;
-		--popover: 235 20% 13%;
-		--popover-foreground: 234 20% 93%;
-		--card: 235 18% 19%;
-		--card-foreground: 234 20% 93%;
-		--border: 235 15% 26%;
-		--input: 235 15% 26%;
-		--primary: 234 20% 93%;
-		--primary-foreground: 235 20% 13%;
-		--secondary: 235 18% 19%;
-		--secondary-foreground: 234 20% 93%;
-		--accent: 217 92% 72%;
-		--accent-foreground: 235 20% 13%;
-		--destructive: 0 72% 51%;
-		--destructive-foreground: 234 20% 93%;
-		--ring: 217 92% 72%;
-		--sidebar-background: 235 18% 15%;
-		--sidebar-foreground: 234 20% 93%;
-		--sidebar-primary: 217 92% 72%;
-		--sidebar-primary-foreground: 235 20% 13%;
-		--sidebar-accent: 235 18% 22%;
-		--sidebar-accent-foreground: 234 20% 93%;
-		--sidebar-border: 235 15% 26%;
-		--sidebar-ring: 217 92% 72%;
-
-		/* Navy surface scale */
-		--sandy-tan-200: #2a2c42;
-		--sandy-tan-300: #24253a;
-		--sandy-tan-400: #24253a;
-		--sandy-tan-500: #1f2033;
-		--sandy-tan-600: #1a1b27;
-		--sandy-tan-700: #1f2033;
-		--sandy-tan-800: #24253a;
-		--sandy-tan-900: #2a2c42;
-
-		/* Light text scale */
-		--liver-brown-500: #6b6d85;
-		--liver-brown-600: #8486a0;
-		--liver-brown-700: #a8aabe;
-		--liver-brown-800: #c8cad8;
-		--liver-brown-900: #e8e9f0;
-
-		--slider-track-filled: hsl(217, 76%, 58%);
-		--slider-track-empty: hsl(235, 16%, 24%);
-		--slider-thumb-bg: hsl(234, 22%, 93%);
-		--slider-thumb-border: hsl(235, 12%, 52%);
-		--slider-thumb-hover-bg: hsl(234, 16%, 86%);
-		--slider-focus-ring: hsla(217, 92%, 72%, 0.42);
-		--slider-thumb-shadow: 0 0.0625rem 0.125rem hsla(0, 0%, 0%, 0.4);
 	}
 }
 
@@ -342,9 +126,6 @@ target font's ascent and descent divided by that scale. */
 	color: var(--selection-text);
 }
 
-/*
- * Thin, theme-aware scrollbars (Firefox scrollbar-color + WebKit pseudo-elements).
- */
 * {
 	scrollbar-width: thin;
 	scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
@@ -420,22 +201,4 @@ a:not(.style-none) {
 
 a:not(.style-none):hover {
 	color: var(--link-hover);
-}
-
-.cursor-disco {
-	cursor:
-		url(https://cdn.custom-cursor.com/db/10911/32/minimal-disco-ball-pointer.png), pointer !important;
-}
-
-.cursor-pointer {
-	cursor:
-		url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc0NicgaGVpZ2h0PSc0OCcgZmlsbD0nbm9uZScgdmlld0JveD0nMCAwIDI4IDI5Jz48cGF0aCBmaWxsPScjN2FhMmY3JyBmaWxsLW9wYWNpdHk9Jy4zNScgZD0nTTYuODQgMjEuODNjLS40Ny0uNi0xLjA1LTEuODItMi4wNy0zLjM0LS41OC0uODMtMi4wMS0yLjQxLTIuNDUtMy4yM2EyLjEgMi4xIDAgMCAxLS4yNS0xLjY3IDIuMiAyLjIgMCAwIDEgMi4zOS0xLjY3Yy44NS4xOCAxLjYzLjYgMi4yNSAxLjIuNDMuNDEuODIuODUgMS4xOCAxLjMyLjI3LjM0LjMzLjQ3LjYzLjg1LjMuMzkuNS43Ny4zNS4yLS4xMS0uODMtLjMxLTIuMjMtLjYtMy40OC0uMjEtLjk1LS4yNi0xLjEtLjQ2LTEuODJzLS4zMi0xLjMyLS41NC0yLjEzYy0uMi0uOC0uMzUtMS42Mi0uNDYtMi40NGE0LjcgNC43IDAgMCAxIC40My0zLjA4Yy41OC0uNTUgMS40NC0uNyAyLjE3LS4zN2E0LjQgNC40IDAgMCAxIDEuNTcgMi4xN2MuNDMgMS4wNy43MiAyLjE5Ljg2IDMuMzMuMjcgMS42Ny43OSA0LjEuOCA0LjYgMC0uNjEtLjExLTEuOTEgMC0yLjUuMTItLjYuNTQtMS4xIDEuMTItMS4zMy41LS4xNSAxLjAyLS4xOSAxLjUzLS4xLjUyLjEuOTguNCAxLjI5LjgzLjM4Ljk4LjYgMiAuNjMgMy4wNS4wNC0uOTEuMi0xLjgyLjQ3LTIuNy4yOC0uMzkuNjgtLjY3IDEuMTUtLjguNTUtLjEgMS4xMS0uMSAxLjY2IDAgLjQ2LjE1Ljg1LjQ0IDEuMTQuODIuMzUuODguNTYgMS44Mi42MyAyLjc3IDAgLjIzLjEyLS42NS40OC0xLjI0YTEuNjcgMS42NyAwIDEgMSAzLjE3IDEuMDd2My43N2MtLjA2Ljk3LS4yIDEuOTQtLjQgMi45LS4yOS44NS0uNyAxLjY1LTEuMiAyLjM4LS44LjktMS40OCAxLjkyLTEuOTggMy4wMmE2LjY3IDYuNjcgMCAwIDAgLjAzIDMuMmMtLjY4LjA3LTEuMzcuMDctMi4wNSAwLS42NS0uMS0xLjQ1LTEuNC0xLjY3LTEuOGEuNjMuNjMgMCAwIDAtMS4xMyAwYy0uMzcuNjQtMS4xOCAxLjc5LTEuNzUgMS44NS0xLjEyLjE0LTMuNDIgMC01LjIzIDAgMCAwIC4zLTEuNjYtLjM5LTIuMjctLjY4LS42LTEuMzgtMS4zLTEuOS0xLjc2bC0xLjQtMS42WicgdHJhbnNmb3JtPSd0cmFuc2xhdGUoMS42IDEuMyknLz48cGF0aCBmaWxsPScjZmZmM2RjJyBkPSdNNi44NCAyMS44M2MtLjQ3LS42LTEuMDUtMS44Mi0yLjA3LTMuMzQtLjU4LS44My0yLjAxLTIuNDEtMi40NS0zLjIzYTIuMSAyLjEgMCAwIDEtLjI1LTEuNjcgMi4yIDIuMiAwIDAgMSAyLjM5LTEuNjdjLjg1LjE4IDEuNjMuNiAyLjI1IDEuMi40My40MS44Mi44NSAxLjE4IDEuMzIuMjcuMzQuMzMuNDcuNjMuODUuMy4zOS41Ljc3LjM1LjItLjExLS44My0uMzEtMi4yMy0uNi0zLjQ4LS4yMS0uOTUtLjI2LTEuMS0uNDYtMS44MnMtLjMyLTEuMzItLjU0LTIuMTNjLS4yLS44LS4zNS0xLjYyLS40Ni0yLjQ0YTQuNyA0LjcgMCAwIDEgLjQzLTMuMDhjLjU4LS41NSAxLjQ0LS43IDIuMTctLjM3YTQuNCA0LjQgMCAwIDEgMS41NyAyLjE3Yy40MyAxLjA3LjcyIDIuMTkuODYgMy4zMy4yNyAxLjY3Ljc5IDQuMS44IDQuNiAwLS42MS0uMTEtMS45MSAwLTIuNS4xMi0uNi41NC0xLjEgMS4xMi0xLjMzLjUtLjE1IDEuMDItLjE5IDEuNTMtLjEuNTIuMS45OC40IDEuMjkuODMuMzguOTguNiAyIC42MyAzLjA1LjA0LS45MS4yLTEuODIuNDctMi43LjI4LS4zOS42OC0uNjcgMS4xNS0uOC41NS0uMSAxLjExLS4xIDEuNjYgMCAuNDYuMTUuODUuNDQgMS4xNC44Mi4zNS44OC41NiAxLjgyLjYzIDIuNzcgMCAuMjMuMTItLjY1LjQ4LTEuMjRhMS42NyAxLjY3IDAgMSAxIDMuMTcgMS4wN3YzLjc3Yy0uMDYuOTctLjIgMS45NC0uNCAyLjktLjI5Ljg1LS43IDEuNjUtMS4yIDIuMzgtLjguOS0xLjQ4IDEuOTItMS45OCAzLjAyYTYuNjcgNi42NyAwIDAgMCAuMDMgMy4yYy0uNjguMDctMS4zNy4wNy0yLjA1IDAtLjY1LS4xLTEuNDUtMS40LTEuNjctMS44YS42My42MyAwIDAgMC0xLjEzIDBjLS4zNy42NC0xLjE4IDEuNzktMS43NSAxLjg1LTEuMTIuMTQtMy40MiAwLTUuMjMgMCAwIDAgLjMtMS42Ni0uMzktMi4yNy0uNjgtLjYtMS4zOC0xLjMtMS45LTEuNzZsLTEuNC0xLjZaJy8+PHBhdGggc3Ryb2tlPScjMDEwMTAxJyBzdHJva2UtbGluZWNhcD0ncm91bmQnIHN0cm9rZS1saW5lam9pbj0ncm91bmQnIHN0cm9rZS13aWR0aD0nMi43JyBkPSdNNi44NCAyMS44M2MtLjQ3LS42LTEuMDUtMS44Mi0yLjA3LTMuMzQtLjU4LS44My0yLjAxLTIuNDEtMi40NS0zLjIzYTIuMSAyLjEgMCAwIDEtLjI1LTEuNjcgMi4yIDIuMiAwIDAgMSAyLjM5LTEuNjdjLjg1LjE4IDEuNjMuNiAyLjI1IDEuMi40My40MS44Mi44NSAxLjE4IDEuMzIuMjcuMzQuMzMuNDcuNjMuODUuMy4zOS41Ljc3LjM1LjItLjExLS44My0uMzEtMi4yMy0uNi0zLjQ4LS4yMS0uOTUtLjI2LTEuMS0uNDYtMS44MnMtLjMyLTEuMzItLjU0LTIuMTNjLS4yLS44LS4zNS0xLjYyLS40Ni0yLjQ0YTQuNyA0LjcgMCAwIDEgLjQzLTMuMDhjLjU4LS41NSAxLjQ0LS43IDIuMTctLjM3YTQuNCA0LjQgMCAwIDEgMS41NyAyLjE3Yy40MyAxLjA3LjcyIDIuMTkuODYgMy4zMy4yNyAxLjY3Ljc5IDQuMS44IDQuNiAwLS42MS0uMTEtMS45MSAwLTIuNS4xMi0uNi41NC0xLjEgMS4xMi0xLjMzLjUtLjE1IDEuMDItLjE5IDEuNTMtLjEuNTIuMS45OC40IDEuMjkuODMuMzguOTguNiAyIC42MyAzLjA1LjA0LS45MS4yLTEuODIuNDctMi43LjI4LS4zOS42OC0uNjcgMS4xNS0uOC41NS0uMSAxLjExLS4xIDEuNjYgMCAuNDYuMTUuODUuNDQgMS4xNC44Mi4zNS44OC41NiAxLjgyLjYzIDIuNzcgMCAuMjMuMTItLjY1LjQ4LTEuMjRhMS42NyAxLjY3IDAgMSAxIDMuMTcgMS4wN3YzLjc3Yy0uMDYuOTctLjIgMS45NC0uNCAyLjktLjI5Ljg1LS43IDEuNjUtMS4yIDIuMzgtLjguOS0xLjQ4IDEuOTItMS45OCAzLjAyYTYuNjcgNi42NyAwIDAgMCAuMDMgMy4yYy0uNjguMDctMS4zNy4wNy0yLjA1IDAtLjY1LS4xLTEuNDUtMS40LTEuNjctMS44YS42My42MyAwIDAgMC0xLjEzIDBjLS4zNy42NC0xLjE4IDEuNzktMS43NSAxLjg1LTEuMTIuMTQtMy40MiAwLTUuMjMgMCAwIDAgLjMtMS42Ni0uMzktMi4yNy0uNjgtLjYtMS4zOC0xLjMtMS45LTEuNzZsLTEuNC0xLjZaJy8+PHBhdGggc3Ryb2tlPScjZWQ5Y2VmJyBzdHJva2UtbGluZWNhcD0ncm91bmQnIHN0cm9rZS13aWR0aD0nMS4zNScgZD0nTTExLjEgMjUuOWMyLjcuNDIgNi4yLjQgOC4zLjAyJy8+PHBhdGggZmlsbD0nIzAxMDEwMScgZD0nTTIwLjY1IDIyLjN2LTYuMjRjMC0uMzgtLjMxLS42OC0uNy0uNjgtLjM3IDAtLjY4LjMtLjY4LjY4djYuMjNjMCAuMzguMy42OC42OS42OC4zOCAwIC42OS0uMy42OS0uNjhaTTE3LjIgMjIuM2wtLjA0LTYuMjVhLjY3LjY3IDAgMSAwLTEuMzQuMDFsLjA0IDYuMjRhLjY3LjY3IDAgMSAwIDEuMzQgMFpNMTIuMzcgMTYuMDdsLjA0IDYuMjJjMCAuMzguMy42OC42Ny42OC4zNyAwIC42Ny0uMy42Ny0uNjhsLS4wNC02LjIzYzAtLjM4LS4zLS42OC0uNjctLjY4LS4zNyAwLS42Ny4zMS0uNjcuNjlaJy8+PC9zdmc+')
-			14 4,
-		pointer;
-}
-
-.cursor-pointer {
-	cursor:
-		url('/cursors/cartoon-pointer.svg') 20 6,
-		pointer;
 }

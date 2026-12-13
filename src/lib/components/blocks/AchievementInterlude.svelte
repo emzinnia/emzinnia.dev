@@ -83,7 +83,7 @@
 
 	.achievement-interlude__eyebrow,
 	.achievement-interlude__title {
-		font-family: var(--font-pixel), var(--font-sans);
+		font-family: var(--font-sans);
 		font-weight: 800;
 		line-height: 1.12;
 	}
