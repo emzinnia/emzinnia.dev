@@ -159,11 +159,17 @@
 				<p class="motion-study">
 					<span>
 						Granted, I did like one piece I wrote about how web animation would make us the
-						<a href="https://www.youtube.com/watch?v=heRuLp7CyTM">Muybridges of the future</a>.
+						<a
+							href="https://www.youtube.com/watch?v=heRuLp7CyTM"
+							rel="noopener noreferrer"
+							target="_blank">Muybridges of the future</a
+						>.
 					</span>
 					<a
 						class="horse style-none"
 						href="https://commons.wikimedia.org/wiki/File:Muybridge_race_horse_animated_184px.gif"
+						rel="noopener noreferrer"
+						target="_blank"
 						title="Eadweard Muybridge, Animal Locomotion, plate 626"
 					>
 						<img
@@ -188,7 +194,11 @@
 						<span>#destruction</span>
 					</span>. I wrote a lot about TypeScript and TC39 proposals. I’m still holding out hope for
 					the
-					<a href="https://github.com/tc39/proposal-pipeline-operator">pipeline operator</a>.
+					<a
+						href="https://github.com/tc39/proposal-pipeline-operator"
+						rel="noopener noreferrer"
+						target="_blank">pipeline operator</a
+					>.
 				</p>
 				<p>
 					That was also around the time I switched to GitHub Pages and a custom-rolled
@@ -209,7 +219,11 @@
 				</p>
 				<p>
 					So that brings us to now. I’m not even sure
-					<a href="https://share.google/aimode/dCOWim6gvIuPSBEKV">anyone reads tech articles anymore</a>. Somehow, that makes me even more bullish on the tech article. What excites me is the
+					<a
+						href="https://share.google/aimode/dCOWim6gvIuPSBEKV"
+						rel="noopener noreferrer"
+						target="_blank">anyone reads tech articles anymore</a
+					>. Somehow, that makes me even more bullish on the tech article. What excites me is the
 					idea that an article can embody the very technology it’s trying to teach—a sublimation of
 					the tech itself.
 				</p>
