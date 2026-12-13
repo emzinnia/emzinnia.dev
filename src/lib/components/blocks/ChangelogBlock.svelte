@@ -1,56 +1,26 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import type { ChangelogEntry, ChangelogResponse } from '$lib/types/changelog';
+	import type { ChangelogResponse } from '$lib/types/changelog';
 
-	type Props = {
-		class?: string;
-	};
+	let { class: className = '' }: { class?: string } = $props();
+	const commitDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+	let changelog = $state.raw<ChangelogResponse | null>();
 
-	let { class: className = '' }: Props = $props();
-	let commits = $state<ChangelogEntry[]>([]);
-	let repositoryUrl = $state<string | null>(null);
-	let loadState = $state<'loading' | 'ready' | 'error'>('loading');
-
-	function formatCommitDate(isoDate: string) {
-		const date = new Date(isoDate);
-
-		return new Intl.DateTimeFormat(undefined, {
-			month: 'short',
-			day: 'numeric'
-		}).format(date);
+	async function load(signal: AbortSignal) {
+		try {
+			const response = await fetch('/api/github/changelog', { signal });
+			changelog = response.ok ? await response.json() : null;
+		} catch (error) {
+			if (signal.aborted) return;
+			console.error('Failed to load GitHub changelog:', error);
+			changelog = null;
+		}
 	}
 
 	onMount(() => {
 		const controller = new AbortController();
-
-		void (async () => {
-			try {
-				const response = await fetch('/api/github/changelog', {
-					signal: controller.signal
-				});
-
-				if (!response.ok) {
-					loadState = 'error';
-					return;
-				}
-
-				const payload = (await response.json()) as ChangelogResponse;
-				commits = payload.commits;
-				repositoryUrl = payload.repository.url;
-				loadState = payload.commits.length > 0 ? 'ready' : 'error';
-			} catch (error) {
-				if (error instanceof DOMException && error.name === 'AbortError') {
-					return;
-				}
-
-				console.error('Failed to load GitHub changelog:', error);
-				loadState = 'error';
-			}
-		})();
-
-		return () => {
-			controller.abort();
-		};
+		void load(controller.signal);
+		return () => controller.abort();
 	});
 </script>
 
@@ -58,20 +28,25 @@
 <section class={['changelog-block', className]} aria-labelledby="changelog-block-heading">
 	<header>
 		<h2 id="changelog-block-heading">Changelog</h2>
-		{#if repositoryUrl}
-			<a class="style-none" href={repositoryUrl} rel="noopener noreferrer" target="_blank">
+		{#if changelog?.repository.url}
+			<a
+				class="style-none"
+				href={changelog.repository.url}
+				rel="noopener noreferrer"
+				target="_blank"
+			>
 				GitHub <span aria-hidden="true">↗</span>
 			</a>
 		{/if}
 	</header>
 
-	{#if loadState === 'loading'}
+	{#if changelog === undefined}
 		<p aria-live="polite">Loading recent commits…</p>
-	{:else if loadState === 'error'}
+	{:else if !changelog || !changelog.commits.length}
 		<p>Recent commits are temporarily unavailable.</p>
 	{:else}
 		<ol>
-			{#each commits as commit (commit.sha)}
+			{#each changelog.commits as commit (commit.sha)}
 				{@const message = commit.message.replace(/\bPokemon\b/gi, 'Pokémon')}
 				<li>
 					<a
@@ -81,7 +56,7 @@
 						target="_blank"
 						title={`${commit.type} · ${commit.shortSha} · ${message}`}
 					>
-						<time datetime={commit.date}>{formatCommitDate(commit.date)}</time>
+						<time datetime={commit.date}>{commitDate.format(new Date(commit.date))}</time>
 						<span>{message}</span>
 					</a>
 				</li>

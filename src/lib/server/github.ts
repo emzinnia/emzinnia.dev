@@ -9,18 +9,11 @@ const DEFAULT_REPOSITORY = {
 } as const;
 const CHANGELOG_COMMIT_LIMIT = 24;
 
-interface GitHubCommitAuthor {
-	date: string;
-	name: string;
-}
-
-interface GitHubCommitPayload {
-	author: GitHubCommitAuthor;
-	message: string;
-}
-
 interface GitHubCommitResponse {
-	commit: GitHubCommitPayload;
+	commit: {
+		author: { date: string };
+		message: string;
+	};
 	html_url: string;
 	sha: string;
 }
@@ -51,25 +44,19 @@ function getRepository() {
 	return { owner, name };
 }
 
-function normalizeCommit(commit: GitHubCommitResponse): ChangelogEntry {
-	const rawMessage = commit.commit.message;
-	const { message, type } = parseCommitMessage(rawMessage);
-
+function normalizeCommit({ sha, commit, html_url }: GitHubCommitResponse): ChangelogEntry {
 	return {
-		sha: commit.sha,
-		shortSha: commit.sha.slice(0, 7),
-		message,
-		type,
-		date: commit.commit.author.date,
-		url: commit.html_url
+		sha,
+		shortSha: sha.slice(0, 7),
+		...parseCommitMessage(commit.message),
+		date: commit.author.date,
+		url: html_url
 	};
 }
 
 export async function getGitHubChangelog(): Promise<ChangelogResponse> {
 	const repository = getRepository();
-	const url = new URL(
-		`${GITHUB_REST_URL}/repos/${repository.owner}/${repository.name}/commits`
-	);
+	const url = new URL(`${GITHUB_REST_URL}/repos/${repository.owner}/${repository.name}/commits`);
 	url.searchParams.set('per_page', String(CHANGELOG_COMMIT_LIMIT));
 
 	const response = await fetch(url, {
@@ -90,8 +77,7 @@ export async function getGitHubChangelog(): Promise<ChangelogResponse> {
 
 	return {
 		repository: {
-			owner: repository.owner,
-			name: repository.name,
+			...repository,
 			url: `https://github.com/${repository.owner}/${repository.name}`
 		},
 		commits: payload.map(normalizeCommit),
