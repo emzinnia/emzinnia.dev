@@ -116,3 +116,18 @@ test('a claimed article achievement persists in the homepage dialog', async ({ p
 	await dialog.getByRole('button', { name: 'Close achievements dialog' }).click();
 	await expect(dialog).not.toBeVisible();
 });
+
+test('the dev editor remembers hidden blocks and restores them', async ({ page }) => {
+	await page.goto('/editor');
+	const disco = page.getByRole('listitem').filter({ hasText: 'Disco' }).getByRole('checkbox');
+	await disco.uncheck();
+	await expect(disco).not.toBeChecked();
+	await page.getByRole('link', { name: 'Home', exact: true }).click();
+	await expect(page.getByRole('region', { name: 'Homepage highlights' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Light up the disco ball' })).toHaveCount(0);
+	await page.goto('/editor');
+	await expect(disco).not.toBeChecked();
+	await disco.check();
+	await page.getByRole('link', { name: 'Home', exact: true }).click();
+	await expect(page.getByRole('button', { name: 'Light up the disco ball' })).toBeVisible();
+});

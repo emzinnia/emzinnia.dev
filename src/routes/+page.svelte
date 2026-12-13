@@ -14,8 +14,6 @@
 	onMount(() => {
 		homepageBlocksStore.init();
 	});
-
-	const visibleBlocks = $derived(homepageBlocksStore.getVisibleBlocks());
 </script>
 
 <svelte:head>
@@ -27,7 +25,7 @@
 </svelte:head>
 
 <section class="home-grid" aria-label="Homepage highlights">
-	{#each visibleBlocks as block (block.id)}
+	{#each homepageBlocksStore.visibleBlocks as block (block.id)}
 		{#if block.kind === 'redesigning-article'}
 			<div class="home-grid__block" data-kind={block.kind}>
 				<RedesigningArticle />

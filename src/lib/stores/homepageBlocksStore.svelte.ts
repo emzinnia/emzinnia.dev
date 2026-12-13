@@ -1,7 +1,6 @@
 import { browser } from '$app/environment';
 import { SvelteSet } from 'svelte/reactivity';
 import { homepageBlocks } from '$lib/registry/homepage';
-import type { HomepageBlock } from '$lib/types/homepage';
 
 const STORAGE_KEY = 'emzinnia:homepage-block-visibility';
 const STORED_STATE_VERSION = 1;
@@ -23,8 +22,9 @@ function isStoredState(value: unknown): value is StoredState {
 }
 
 class HomepageBlocksStore {
-	readonly hiddenIds = new SvelteSet<string>();
-	initialized = false;
+	private readonly hiddenIds = new SvelteSet<string>();
+	readonly visibleBlocks = $derived(homepageBlocks.filter((block) => this.isVisible(block.id)));
+	initialized = $state(false);
 
 	init() {
 		if (!browser || this.initialized) return;
@@ -57,24 +57,6 @@ class HomepageBlocksStore {
 		} else {
 			this.hiddenIds.add(blockId);
 		}
-
-		this.persist();
-	}
-
-	toggle(blockId: string) {
-		this.setVisible(blockId, !this.isVisible(blockId));
-	}
-
-	getBlocksInDisplayOrder(): HomepageBlock[] {
-		return homepageBlocks;
-	}
-
-	getVisibleBlocks(): HomepageBlock[] {
-		return this.getBlocksInDisplayOrder().filter((block) => this.isVisible(block.id));
-	}
-
-	persist() {
-		if (!browser) return;
 
 		localStorage.setItem(
 			STORAGE_KEY,
