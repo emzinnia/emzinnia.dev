@@ -79,40 +79,102 @@
 
 			<div class="redesigning__article-body">
 				<p>
-					Redesigning things is fun. It's basically the easiest way to achieve literally nothing
+					Redesigning things is fun. It’s basically the easiest way to achieve literally nothing
 					while feeling amazing about it.
 				</p>
 				<p>
-					I've been redesiging my personal website since December. AI has given my ADHD too much
-					power, honestly. I redesigned it dozens of times, I tweaked every thing every day for an
-					eternity.
+					My personal website has always been my little guinea pig for new ideas. It’s been with me
+					since 2012, although the domain name keeps changing like someone’s smashing a keyboard.
+				</p>
+				<p class="pastels">
+					<svg class="swatches" viewBox="0 0 5 1" preserveAspectRatio="none" aria-hidden="true">
+						<path fill="#39b3a2" d="M0 0h1v1H0z" />
+						<path fill="#83cce0" d="M1 0h1v1H1z" />
+						<path fill="#acaad9" d="M2 0h1v1H2z" />
+						<path fill="#ffab99" d="M3 0h1v1H3z" />
+						<path fill="#ffe492" d="M4 0h1v1H4z" />
+					</svg>
+					It was with me through the “flat” era, when skeuomorphism died its gruesome death. I went with a beautiful palette of seafoam green and sanguine pastels. I ripped my profile
+					picture straight from my ex’s Instagram. I posted it on a design feedback forum once and it got ripped to shreds. :')
+					<svg viewBox="0 0 740 90" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+						<circle cx="530" cy="49" r="38" fill="#ffe492" />
+						<path
+							fill="#fff9e7"
+							d="M94 32a12 12 0 0 1 13-11 18 18 0 0 1 34 1 11 11 0 0 1 14 10zm301 11a9 9 0 0 1 12-9 13 13 0 0 1 24 2 8 8 0 0 1 10 7z"
+						/>
+						<path
+							fill="#acaad9"
+							d="M0 71 90 45l55 25L276 5l77 51 47-10 75 26 110-24 155 29v13H0z"
+						/>
+						<path fill="#8e92c9" d="m276 5 77 51-46 8z" />
+						<path fill="#fff8ec" d="m231 27 45-22 34 22-24-5-9 8-13-10z" />
+						<path fill="#ffab99" d="m290 90 109-27 68 8 110-39 86 37 77-27v48z" />
+						<path fill="#5dbdb0" d="M0 26 137 63l62-14 154 33 96-13 77 9 139-60 75 31v41H0z" />
+						<path
+							fill="#22877d"
+							d="m0 67 95-26 106 33 53-11 96 27H0zm523 23 105-35 45 8 67-24v51z"
+						/>
+					</svg>
+				</p>
+				<p class="minimalist">
+					At one point, I decided to that my design sensibilities needed to "mature," which resulted
+					in this serif, minimalist design that looked like Medium if whoever designed Medium also
+					had no money. (Was that company ever actually profitable? I digress.)
 				</p>
 				<p>
-					The most previous iteration of this website was a much more simplistic list of articles. I
-					actually wrote stuff back then. It was all a custom rolled microframework that rendered
-					all sorts of markdown and configuration files. I honestly didn't hate it. I feel like
-					rolling your own framework is the kind of trite, eternal toiling they speak of in the The
-					Old Testament.
+					And my article titles were hilariously pretentious. Take “The Cost of Our Sins:
+					Trigonometry in CSS,” for instance. That article was basically the worst way to learn
+					either trigonometry or CSS.
 				</p>
 				<p>
-					This site is Sveltekit and some threejs. I will probably have to defend my usage of
-					standard CSS. I think it's good. I'd pick tailwind for a team of 2 or more, but enough of
-					the modern css features are ergonomically annoying to express that I'd rather use css
-					here. I think the problem is that once you're writing css, everything can get really
-					fragmented and deliver bloat.
+					Granted, I did like one piece I wrote about how web animation would make us the
+					<a href="https://www.youtube.com/watch?v=heRuLp7CyTM">Muybridges of the future</a>.
+				</p>
+				<p class="scrawlings">
+					I was probably most active on my website in <time datetime="2016">2016</time>, shortly
+					after I dropped out of college. From then on, the design was pretty simple—a list of
+					articles and their tags
+					<span class="scrawlings__tags">
+						<span>#redesign</span>
+						<span>#writing</span>
+						<span>#creation</span>
+						<span>#destruction</span>
+					</span>. I wrote a lot about TypeScript and TC39 proposals. I’m still holding out hope for
+					the
+					<a href="https://github.com/tc39/proposal-pipeline-operator">pipeline operator</a>.
 				</p>
 				<p>
-					Anywho, this website should feel like I have too many ideas. I think that's both a weapon
-					and a liability in the age of AI. Restraint is a virtue. At the same time, I think we are
-					entering an era of fun. We need to evolve past the sick stagnation of the corporate
-					Memphis era. I think we got to be more destined than that.
+					That was also around the time I switched to GitHub Pages and a custom-rolled
+					microframework. You could tell how much my website sucked by the
+					<img
+						class="redesigning__badge"
+						src="https://img.shields.io/badge/github-badge-green"
+						width="88"
+						height="20"
+						alt="GitHub badge"
+					/>
+					and how red it was that day.
 				</p>
 				<p>
-					I kind of think some people will hate the AI generated art on here. A lot of it is my own
-					art, or art I fed into AI and mangled to my heart's content. I kind of like the give and
-					take here, I think it's a central thesis in some way to how I wanted to make this website.
+					Honestly, as charmless as that version of my website was, it lasted the longest. Even
+					though I “redesigned” it several times, the list of articles and projects stayed at the
+					heart of the site for over a decade.
 				</p>
-				<p></p>
+				<p>
+					So that brings us to now. I’m not even sure
+					<a href="https://share.google/aimode/dCOWim6gvIuPSBEKV">anyone reads tech articles anymore</a>. Somehow, that makes me even more bullish on the tech article. What excites me is the
+					idea that an article can embody the very technology it’s trying to teach—a sublimation of
+					the tech itself.
+				</p>
+				<p>
+					AI has blown apart everything we used to gatekeep—about design, about technology, about
+					writing, about creating. The only way to preserve the humanity of this website is to make
+					it wildly human, to let it reflect every creative craving I’ve ever had.
+				</p>
+				<p>
+					I hope you enjoy this redesign as much as I’ve enjoyed making it—and as much as I’ll enjoy
+					destroying it and reimagining it on a whim.
+				</p>
 			</div>
 		</div>
 	</article>
@@ -345,8 +407,124 @@
 		line-height: 1.8;
 	}
 
+	.redesigning__badge {
+		display: inline-block;
+		width: 4.62em;
+		height: 1.05em;
+		vertical-align: -0.15em;
+	}
+
 	.redesigning p {
 		margin: 0;
+	}
+
+	.redesigning .pastels,
+	.redesigning .minimalist,
+	.redesigning .scrawlings {
+		margin-inline: calc(-1 * var(--bleed));
+		padding: 1.6rem var(--bleed);
+	}
+
+	.redesigning .pastels {
+		position: relative;
+		overflow: hidden;
+		background: #bcf0e3;
+		color: #173e4a;
+		font:
+			500 1.06em/1.57 'Trebuchet MS',
+			Verdana,
+			sans-serif;
+		padding-bottom: calc(1rem + clamp(3.6rem, 8vw, 6rem));
+	}
+
+	.pastels svg {
+		position: absolute;
+		inset: auto 0 0;
+		width: 100%;
+		height: clamp(3.6rem, 8vw, 6rem);
+	}
+	.pastels .swatches {
+		top: 0;
+		height: 0.42rem;
+	}
+
+	.redesigning .minimalist {
+		background: white;
+		color: #252525;
+		margin-top: calc(-1 * var(--paragraph-gap));
+		font:
+			400 1.18em/1.52 Georgia,
+			'Times New Roman',
+			serif;
+		letter-spacing: -0.015em;
+	}
+
+	.minimalist::first-letter {
+		float: left;
+		margin: 0.055em 0.095em 0 0;
+		font:
+			bold 3.7em/0.77 Georgia,
+			'Times New Roman',
+			serif;
+	}
+
+	.minimalist::after {
+		content: '';
+		display: block;
+		width: 0.22em;
+		height: 0.22em;
+		margin: 1.15em auto 0.1em;
+		border-radius: 50%;
+		background: #555;
+		box-shadow:
+			-1em 0 #555,
+			1em 0 #555;
+	}
+
+	.scrawlings {
+		--link-color: #205fbf;
+		--link-hover: #123b83;
+		background: #fff;
+		color: #242830;
+		font:
+			400 1.09em/1.5 Georgia,
+			serif;
+		text-wrap: pretty;
+	}
+
+	:global(.dark) .scrawlings {
+		--link-color: #96c1ff;
+		--link-hover: #c7deff;
+		background: #242830;
+		color: #efefef;
+	}
+
+	.scrawlings time {
+		font:
+			0.86em ui-monospace,
+			monospace;
+	}
+
+	.scrawlings__tags {
+		color: #242830;
+		font-size: 0.84em;
+	}
+
+	.scrawlings__tags span {
+		padding: 0.1em 0.35em;
+		background: #e8bd7d;
+	}
+
+	.scrawlings__tags span:nth-child(2) {
+		background: #7de8a8;
+	}
+
+	.scrawlings__tags span:nth-child(3) {
+		background: #e87dbd;
+	}
+
+	.scrawlings__tags span:nth-child(4) {
+		background: #7da8e8;
 	}
 
 	@media (max-width: 42rem) {

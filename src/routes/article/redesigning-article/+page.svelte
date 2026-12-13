@@ -6,7 +6,7 @@
 	<title>Redesigning This Website, Again | EMZINNIA</title>
 	<meta
 		name="description"
-		content="A route-scoped article concept for Redesigning This Website, Again."
+		content="Emma on rebuilding her personal website with SvelteKit, Three.js, and a lot of experiments."
 	/>
 </svelte:head>
 
