@@ -2,7 +2,7 @@
 	import type { Component } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 
-	type DeferredBlockKind = 'changelog' | 'gallery' | 'houston' | 'sticker';
+	type DeferredBlockKind = 'changelog' | 'houston' | 'sticker';
 	type DeferredBlockProps = {
 		class?: string;
 	};
@@ -12,7 +12,6 @@
 
 	const blockLoaders = {
 		changelog: () => import('./ChangelogBlock.svelte'),
-		gallery: () => import('./GalleryBlock.svelte'),
 		houston: () => import('./HoustonBlock.svelte'),
 		sticker: () => import('./StickerBlock.svelte')
 	} as const;
@@ -73,30 +72,6 @@
 	}
 
 	.deferred-homepage-block__placeholder {
-		background:
-			linear-gradient(
-				110deg,
-				transparent 24%,
-				color-mix(in srgb, var(--card-bg) 72%, white) 38%,
-				transparent 52%
-			),
-			var(--card-bg);
-		background-size: 240% 100%;
-		animation: deferred-block-shimmer 1.5s ease-in-out infinite;
-	}
-
-	@keyframes deferred-block-shimmer {
-		from {
-			background-position: 100% 0;
-		}
-		to {
-			background-position: -100% 0;
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.deferred-homepage-block__placeholder {
-			animation: none;
-		}
+		background: var(--card-bg);
 	}
 </style>

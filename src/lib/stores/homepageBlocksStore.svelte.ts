@@ -1,6 +1,6 @@
 import { browser } from '$app/environment';
+import { SvelteSet } from 'svelte/reactivity';
 import { homepageBlocks } from '$lib/registry/homepage';
-import { sortHomepageBlocksInDisplayOrder } from '$lib/registry/homepageBlockMeta';
 import type { HomepageBlock } from '$lib/types/homepage';
 
 const STORAGE_KEY = 'emzinnia:homepage-block-visibility';
@@ -23,7 +23,7 @@ function isStoredState(value: unknown): value is StoredState {
 }
 
 class HomepageBlocksStore {
-	hiddenIds = $state<Set<string>>(new Set());
+	readonly hiddenIds = new SvelteSet<string>();
 	initialized = false;
 
 	init() {
@@ -39,7 +39,9 @@ class HomepageBlocksStore {
 			if (!isStoredState(parsed)) return;
 
 			const knownIds = new Set(homepageBlocks.map((block) => block.id));
-			this.hiddenIds = new Set(parsed.hidden.filter((id) => knownIds.has(id)));
+			for (const id of parsed.hidden) {
+				if (knownIds.has(id)) this.hiddenIds.add(id);
+			}
 		} catch {
 			// Ignore stale visibility data.
 		}
@@ -50,15 +52,12 @@ class HomepageBlocksStore {
 	}
 
 	setVisible(blockId: string, visible: boolean) {
-		const nextHidden = new Set(this.hiddenIds);
-
 		if (visible) {
-			nextHidden.delete(blockId);
+			this.hiddenIds.delete(blockId);
 		} else {
-			nextHidden.add(blockId);
+			this.hiddenIds.add(blockId);
 		}
 
-		this.hiddenIds = nextHidden;
 		this.persist();
 	}
 
@@ -67,7 +66,7 @@ class HomepageBlocksStore {
 	}
 
 	getBlocksInDisplayOrder(): HomepageBlock[] {
-		return sortHomepageBlocksInDisplayOrder(homepageBlocks);
+		return homepageBlocks;
 	}
 
 	getVisibleBlocks(): HomepageBlock[] {
