@@ -75,3 +75,23 @@ test('keyboard selection survives a slow JavaScript load', async ({ page }) => {
 		'Clear Wing Pokémon'
 	);
 });
+
+test('reduced motion opens the article without a roll', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.goto('/');
+	await page.getByRole('link', { name: 'Redesigning This Website, Again Read article' }).click();
+	await expect(
+		page.getByRole('heading', { name: 'Redesigning This Website, Again' })
+	).toBeVisible();
+	await expect(page.locator('article canvas')).toHaveCount(0);
+	expect(
+		await page.evaluate(() =>
+			document
+				.getAnimations()
+				.some(
+					(animation) =>
+						animation instanceof CSSAnimation && animation.animationName.includes('roll-forward')
+				)
+		)
+	).toBe(false);
+});
