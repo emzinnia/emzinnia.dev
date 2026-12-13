@@ -61,6 +61,7 @@
 						class="h-full w-full"
 						image={block.settings.image}
 						alt={block.settings.alt}
+						previewSrcset={block.settings.previewSrcset}
 						title={block.settings.title}
 					/>
 				{:else}

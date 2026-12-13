@@ -9,6 +9,21 @@ const artworkImageModules = import.meta.glob<string>(
 	}
 );
 
+const artworkPreviews = import.meta.glob<string>('../images/optimized/*-preview-*.avif', {
+	eager: true,
+	import: 'default'
+});
+
+function artworkSrcset(filename: string) {
+	const base = '../images/optimized/' + filename + '-preview-';
+	return [420, 640]
+		.flatMap((width) => {
+			const url = artworkPreviews[base + width + '.avif'];
+			return url ? [url + ' ' + width + 'w'] : [];
+		})
+		.join(', ');
+}
+
 const artworkBlocks: HomepageBlock[] = Object.entries(artworkImageModules)
 	.sort(([a], [b]) => a.localeCompare(b))
 	.map(([path, image], index) => {
@@ -31,6 +46,7 @@ const artworkBlocks: HomepageBlock[] = Object.entries(artworkImageModules)
 			id: `artwork-${slug || `artwork-${index}`}`,
 			kind: 'artwork',
 			settings: {
+				previewSrcset: artworkSrcset(filename),
 				alt: `${title} artwork`,
 				ariaLabel: title,
 				image,

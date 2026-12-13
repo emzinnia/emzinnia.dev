@@ -26,6 +26,7 @@ export type HomepageBlock = { id: string } & (
 			settings: HomepageBlockSettings & {
 				alt: string;
 				image: string;
+				previewSrcset?: string;
 				title: string;
 			};
 	  }
