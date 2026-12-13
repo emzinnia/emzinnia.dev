@@ -1,33 +1,56 @@
 <script lang="ts">
-	import me from '$lib/images/hero/me.jpeg';
-	import robot from '$lib/images/hero/me-robot.png';
+	import me from '$lib/images/optimized/me.webp';
+	import meAvif from '$lib/images/optimized/me.avif';
+	import robot from '$lib/images/optimized/me-robot.webp';
 	import type { createPortraitReveal } from './portraitReveal';
 
+	let requested = $state(false);
 	let ready = $state(false);
 	let pinned = $state(false);
 	let hovered = false;
+	let fallback = $state(false);
+	let pendingRipple: [number, number] | undefined;
 	let scene: ReturnType<typeof createPortraitReveal> | undefined;
 
 	function mountPortrait(canvas: HTMLCanvasElement) {
+		const portraitImage =
+			canvas.parentElement?.querySelector<HTMLImageElement>('.portrait-reveal__photo');
+		const robotImage =
+			canvas.parentElement?.querySelector<HTMLImageElement>('.portrait-reveal__robot');
+		if (!portraitImage || !robotImage) return;
 		let disposed = false;
 		const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-		async function setup() {
+		const setup = async () => {
 			scene?.dispose();
 			scene = undefined;
 			ready = false;
-			if (reducedMotion.matches) return;
+			fallback = reducedMotion.matches;
+			if (reducedMotion.matches) {
+				pendingRipple = undefined;
+				return;
+			}
 			try {
-				const { createPortraitReveal } = await import('./portraitReveal');
+				const [{ createPortraitReveal }] = await Promise.all([
+					import('./portraitReveal'),
+					portraitImage.decode(),
+					robotImage.decode()
+				]);
 				if (disposed || reducedMotion.matches || scene) return;
-				scene = createPortraitReveal(canvas, (value) => {
+				scene = createPortraitReveal(canvas, portraitImage, robotImage, (value) => {
 					ready = value;
+					fallback = !value;
+					if (value && pendingRipple) {
+						scene?.ripple(...pendingRipple);
+						pendingRipple = undefined;
+					}
 				});
 				scene.setActive(pinned || hovered);
 			} catch {
 				// The original portraits remain interactive without WebGL.
+				fallback = true;
 				ready = false;
 			}
-		}
+		};
 		void setup();
 		reducedMotion.addEventListener('change', setup);
 		return () => {
@@ -39,6 +62,7 @@
 	}
 
 	function move(event: PointerEvent) {
+		if (!scene) return;
 		const rect =
 			event.currentTarget instanceof HTMLElement
 				? event.currentTarget.getBoundingClientRect()
@@ -49,7 +73,17 @@
 				(event.clientY - rect.top) / rect.height
 			);
 	}
-	function toggle() {
+	function toggle(event: MouseEvent) {
+		requested = true;
+		const element = event.currentTarget;
+		if (element instanceof HTMLElement) {
+			const rect = element.getBoundingClientRect();
+			// Keyboard activation sends a click without pointer coordinates.
+			const x = event.detail === 0 ? 0.5 : (event.clientX - rect.left) / rect.width;
+			const y = event.detail === 0 ? 0.5 : (event.clientY - rect.top) / rect.height;
+			if (ready) scene?.ripple(x, y);
+			else if (!fallback) pendingRipple = [x, y];
+		}
 		pinned = !pinned;
 		scene?.setActive(pinned || hovered);
 	}
@@ -57,14 +91,14 @@
 
 <button
 	type="button"
-	class="portrait-reveal"
-	class:ready
-	class:pinned
+	class={['portrait-reveal', { ready, pinned, fallback }]}
 	aria-label="Reveal my robotic face"
 	aria-pressed={pinned}
+	onfocus={() => (requested = true)}
 	onpointermove={move}
 	onpointerenter={(event) => {
 		hovered = event.pointerType !== 'touch';
+		if (hovered) requested = true;
 		scene?.setActive(pinned || hovered);
 	}}
 	onpointerleave={() => {
@@ -80,23 +114,28 @@
 		}
 	}}
 >
-	<img
-		src={me}
-		alt="Emma with red hair against a blue wall"
-		fetchpriority="high"
-		width="768"
-		height="1024"
-	/>
-	<img
-		class="portrait-reveal__robot"
-		src={robot}
-		alt=""
-		aria-hidden="true"
-		width="1024"
-		height="1536"
-	/>
-	<canvas {@attach mountPortrait} aria-hidden="true"></canvas>
-	<span class="portrait-reveal__hint">hover or tap to reveal</span>
+	<picture>
+		<source srcset={meAvif} type="image/avif" />
+		<img
+			class="portrait-reveal__photo"
+			src={me}
+			alt="Emma with red hair against a blue wall"
+			fetchpriority="high"
+			width="768"
+			height="1024"
+		/>
+	</picture>
+	{#if requested}
+		<img
+			class="portrait-reveal__robot"
+			src={robot}
+			alt=""
+			aria-hidden="true"
+			width="1024"
+			height="1536"
+		/>
+		<canvas {@attach mountPortrait} aria-hidden="true"></canvas>
+	{/if}
 </button>
 
 <style>
@@ -131,24 +170,12 @@
 	canvas {
 		opacity: 0;
 	}
-	.pinned .portrait-reveal__robot,
+	.fallback.pinned .portrait-reveal__robot,
 	.ready canvas {
 		opacity: 1;
 	}
-	.portrait-reveal__hint {
-		position: absolute;
-		bottom: 1rem;
-		left: 1rem;
-		padding: 0.4rem 0.65rem;
-		border-radius: 999px;
-		background: rgb(0 0 0 / 70%);
-		color: #f5d76e;
-		font-family: var(--font-sans);
-		font-size: 0.7rem;
-		pointer-events: none;
-	}
 	@media (hover: hover) {
-		.portrait-reveal:not(.ready):hover .portrait-reveal__robot {
+		.portrait-reveal.fallback:hover .portrait-reveal__robot {
 			opacity: 1;
 		}
 	}

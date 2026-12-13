@@ -1,126 +1,157 @@
-// Restored from ae4f909's Hero3DScene: depth parallax, liquid reveal, ripples and caustics.
 import * as THREE from 'three';
 
+export const MAX_PORTRAIT_RIPPLES = 4;
+export const PORTRAIT_RIPPLE_LIFETIME = 3.2;
+
 export const defaults = {
-	depthScale: 0.18,
-	revealRadius: 0.3,
-	parallaxXY: 0.2,
-	parallaxZ: 0.45,
-	splatStretch: 1.9,
-	splatCompress: 0.45,
-	depthBulge: 0.24,
-	contourOffset: 0.32,
-	blobAmplitude: 0.02,
-	noiseAmplitude: 0.028,
-	contourInfluence: 0.38,
-	edgeSoftness: 0.09,
-	saturationBoost: 1.15,
-	contrastBoost: 1.05,
-	rippleSpeed: 0.65,
-	rippleFrequency: 9.5,
-	rippleAmplitude: 0.009,
-	causticScale: 8.0,
-	causticSpeed: 0.35,
-	causticIntensity: 0.08,
-	waterDistortion: 0.00045,
-	mouseDamping: 3.2,
+	depthScale: 0.5,
+	revealRadius: 0.36,
+	parallaxXY: 0.32,
+	parallaxZ: 0.5,
+	mouseDamping: 5,
 	revealDamping: 2.4,
 	mouseRangeX: 2.25,
 	mouseRangeY: 1.6,
-	depthFocusNear: 0.15,
-	depthFocusFar: 0.95,
-	depthMixLow: 0.45,
+	depthFocusNear: 0.12,
+	depthFocusFar: 0.78,
+	depthMixLow: 0.2,
 	parallaxXGain: 1.15,
 	parallaxYGain: 0.85,
-	rippleEdgeInfluence: 0.35,
-	edgeRippleStrength: 1.25
+	surfaceDepthWeight: 2.8,
+	edgeSoftness: 0.035,
+	noiseAmplitude: 0.008,
+	saturationBoost: 1.15,
+	contrastBoost: 1.05
 };
 
+// Both passes use the same cropped depth surface and displacement as the visible portrait.
+const surfaceShader = `
+ uniform sampler2D uDepth1;
+ uniform sampler2D uDepth2;
+ uniform vec2 uMouse;
+ uniform float uProgress;
+ uniform float uDepthScale;
+ uniform float uParallaxXY;
+ uniform float uParallaxZ;
+ uniform float uVScale;
+ uniform float uVOffset;
+ uniform float uAspect;
+ uniform vec2 uMouseRange;
+ uniform vec2 uDepthFocusRange;
+ uniform float uDepthMixLow;
+ uniform vec2 uParallaxAxisGain;
+ uniform float uSurfaceDepthWeight;
+
+ vec2 imageUv(vec2 point) {
+  return vec2(point.x, point.y * uVScale + uVOffset);
+ }
+ float surfaceDepth(vec2 point) {
+  vec2 uv = imageUv(point);
+  return mix(texture2D(uDepth1, uv).r, texture2D(uDepth2, uv).r, uProgress * 0.3);
+ }
+ float smoothDepth(vec2 point) {
+  vec2 stepSize = vec2(0.008, 0.008 / max(uVScale, 0.01));
+  return surfaceDepth(point) * 0.4
+   + surfaceDepth(point + vec2(stepSize.x, 0.0)) * 0.15
+   + surfaceDepth(point - vec2(stepSize.x, 0.0)) * 0.15
+   + surfaceDepth(point + vec2(0.0, stepSize.y)) * 0.15
+   + surfaceDepth(point - vec2(0.0, stepSize.y)) * 0.15;
+ }
+ vec3 surfacePoint(vec2 point, float depth) {
+  float focus = smoothstep(uDepthFocusRange.x, uDepthFocusRange.y, depth);
+  float relief = mix(depth * uDepthMixLow, focus, 0.85);
+  float anchor = smoothstep(0.0, 0.04, point.x) * smoothstep(0.0, 0.04, 1.0 - point.x)
+   * smoothstep(0.0, 0.04, point.y) * smoothstep(0.0, 0.04, 1.0 - point.y);
+  vec3 position = vec3((point - 0.5) * 2.16, 0.0);
+  position.xy += (uMouse - 0.5) * uMouseRange * relief * uDepthScale * anchor * uParallaxXY * uParallaxAxisGain;
+  position.z += (relief - 0.25) * uDepthScale * uParallaxZ;
+  position.x *= uAspect;
+  return position;
+ }
+ float surfaceDistance(vec2 origin, vec2 destination) {
+  vec3 previous = surfacePoint(origin, surfaceDepth(origin));
+  float distance = 0.0;
+  for (int i = 1; i <= 8; i++) {
+   vec2 sampleUv = mix(origin, destination, float(i) / 8.0);
+   vec3 point = surfacePoint(sampleUv, surfaceDepth(sampleUv));
+   vec3 stepVector = point - previous;
+   stepVector.z *= uSurfaceDepthWeight;
+   distance += length(stepVector) * 0.5;
+   previous = point;
+  }
+  return distance;
+ }
+`;
+
 const vertexShader = `
-		uniform sampler2D uDepth1;
-		uniform sampler2D uDepth2;
-		uniform vec2 uMouse;
-		uniform float uProgress;
-		uniform float uTime;
-		uniform float uDepthScale;
-		uniform float uParallaxXY;
-		uniform float uParallaxZ;
-		uniform float uVScale;
-		uniform float uVOffset;
-		uniform vec2 uMouseRange;
-		uniform vec2 uDepthFocusRange;
-		uniform float uDepthMixLow;
-		uniform vec2 uParallaxAxisGain;
+ ${surfaceShader}
+ varying vec2 vSurfaceUv;
+ varying vec2 vBrushUv;
+ varying float vRipple;
+ uniform vec4 uRipples[${MAX_PORTRAIT_RIPPLES}];
+ uniform float uTime;
 
-		varying vec2 vUv;
-		varying vec2 vRawUv;
-		varying float vDepth;
+ float rippleAt(vec2 point) {
+  float wave = 0.0;
+  for (int i = 0; i < ${MAX_PORTRAIT_RIPPLES}; i++) {
+   float age = uTime - uRipples[i].z;
+   if (age < 0.0 || age >= ${PORTRAIT_RIPPLE_LIFETIME}) continue;
+   float distance = surfaceDistance(uRipples[i].xy, point);
+   float arrival = age - distance / 0.75;
+   if (arrival < 0.0) continue;
+   // A damped wave train follows the first front, producing softer reverberations.
+   float envelope = smoothstep(0.0, 0.07, arrival) * exp(-arrival * 2.0 - distance * 1.1)
+    * (1.0 - smoothstep(2.5, ${PORTRAIT_RIPPLE_LIFETIME}, age));
+   wave += sin(arrival * 34.0) * envelope * uRipples[i].w;
+  }
+  return clamp(wave, -1.0, 1.0);
+ }
 
-		void main() {
-			vRawUv = uv; // Raw UV for mouse distance calculations
-
-			// Apply UV transformation for "cover" behavior
-			// U (horizontal): full width of image
-			// V (vertical): only see a portion, offset to show face
-			vUv = vec2(uv.x, uv.y * uVScale + uVOffset);
-
-			// Sample depth from both maps using scaled UVs
-			float depth1 = texture2D(uDepth1, vUv).r;
-			float depth2 = texture2D(uDepth2, vUv).r;
-
-			// Mix depths based on reveal progress
-			float depth = mix(depth1, depth2, uProgress * 0.3);
-			vDepth = depth;
-
-			// Bias the interaction toward lateral motion so the head feels like it turns
-			vec2 mouseOffset = (uMouse - 0.5) * uMouseRange;
-
-			// Lean on the closer depth values so the face turns more than the background
-			float depthFocus = smoothstep(uDepthFocusRange.x, uDepthFocusRange.y, depth);
-			float parallaxStrength = mix(depth * uDepthMixLow, depth, depthFocus) * uDepthScale;
-			vec3 displaced = position;
-			displaced.x += mouseOffset.x * parallaxStrength * uParallaxXY * uParallaxAxisGain.x;
-			displaced.y += mouseOffset.y * parallaxStrength * uParallaxXY * uParallaxAxisGain.y;
-			displaced.z += depthFocus * depth * uDepthScale * uParallaxZ;
-
-			gl_Position = projectionMatrix * modelViewMatrix * vec4(displaced, 1.0);
-		}
-	`;
+ void main() {
+  vSurfaceUv = uv;
+  // Invert the deformed surface projection: the brush sticks to the actual point
+  // under the pointer instead of sliding across a flat screen-space circle.
+  vec2 brush = clamp(uMouse, 0.0, 1.0);
+  for (int i = 0; i < 5; i++) {
+   vec3 point = surfacePoint(brush, smoothDepth(brush));
+   vec4 clip = projectionMatrix * modelViewMatrix * vec4(point, 1.0);
+   vec2 projected = clip.xy / clip.w * 0.5 + 0.5;
+   brush = clamp(brush + (uMouse - projected) * 0.8, 0.0, 1.0);
+  }
+  vBrushUv = brush;
+  vec3 point = surfacePoint(uv, smoothDepth(uv));
+  vRipple = rippleAt(uv);
+  if (abs(vRipple) > 0.0001) {
+   // Lift along the local face normal, not a flat screen-facing plane.
+   vec2 dx = vec2(0.004, 0.0);
+   vec2 dy = vec2(0.0, 0.004);
+   vec3 tangentX = surfacePoint(uv + dx, smoothDepth(uv + dx)) - point;
+   vec3 tangentY = surfacePoint(uv + dy, smoothDepth(uv + dy)) - point;
+   vec3 normal = normalize(cross(tangentX, tangentY));
+   // Silhouette depth jumps have near-horizontal normals; limit their sideways
+   // motion so overlapping waves cannot fold the mesh into jagged edges.
+   normal = normalize(mix(vec3(0.0, 0.0, 1.0), normal, 0.4));
+   float edgeFade = smoothstep(0.0, 0.04, uv.x) * smoothstep(0.0, 0.04, 1.0 - uv.x)
+    * smoothstep(0.0, 0.04, uv.y) * smoothstep(0.0, 0.04, 1.0 - uv.y);
+   point += normal * vRipple * 0.03 * edgeFade;
+  }
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(point, 1.0);
+ }
+`;
 
 const fragmentShader = `
-		uniform sampler2D uTexture1;
-		uniform sampler2D uTexture2;
-		uniform sampler2D uDepth1;
-		uniform sampler2D uDepth2;
-		uniform vec2 uMouse;
-		uniform float uProgress;
-		uniform float uTime;
-		uniform float uRevealRadius;
-		uniform float uSplatStretch;
-		uniform float uSplatCompress;
-		uniform float uDepthBulge;
-		uniform float uContourOffset;
-		uniform float uBlobAmplitude;
-		uniform float uNoiseAmplitude;
-		uniform float uContourInfluence;
-		uniform float uEdgeSoftness;
-		uniform float uSaturationBoost;
-		uniform float uContrastBoost;
-		// Water effect uniforms
-		uniform float uRippleSpeed;
-		uniform float uRippleFrequency;
-		uniform float uRippleAmplitude;
-		uniform float uCausticScale;
-		uniform float uCausticSpeed;
-		uniform float uCausticIntensity;
-		uniform float uWaterDistortion;
-		uniform float uRippleEdgeInfluence;
-		uniform float uEdgeRippleStrength;
-
-		varying vec2 vUv;
-		varying vec2 vRawUv;
-		varying float vDepth;
-
+ ${surfaceShader}
+ uniform sampler2D uTexture1;
+ uniform sampler2D uTexture2;
+ uniform float uTime;
+ uniform float uRevealRadius;
+ uniform float uEdgeSoftness;
+ uniform float uNoiseAmplitude;
+ uniform float uSaturationBoost;
+ uniform float uContrastBoost;
+ varying vec2 vSurfaceUv;
+ varying vec2 vBrushUv;
+ varying float vRipple;
 		// Simplex noise for organic blob shape
 		vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
 		vec2 mod289(vec2 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
@@ -169,143 +200,31 @@ const fragmentShader = `
 			return 130.0 * dot(cornerFalloff, cornerContribution);
 		}
 
-		void main() {
-			// ===== UNDERWATER UV DISTORTION =====
-			// Create flowing water distortion before sampling textures
-			vec2 waterOffset = vec2(
-				snoise(vUv * 3.0 + vec2(uTime * 0.2, 0.0)),
-				snoise(vUv * 3.0 + vec2(100.0, uTime * 0.15))
-			) * uWaterDistortion * uProgress;
+ void main() {
+  vec2 uv = imageUv(vSurfaceUv);
+  // Approximate travel along the depth surface, rather than through it. Sampling
+  // the path makes a ridge (nose/jaw) resist the reveal even when both ends have
+  // similar depth. World-space X/Y also preserve the face proportions on mobile.
+  float distanceAlongSurface = surfaceDistance(vBrushUv, vSurfaceUv);
 
-			// Apply distortion to UVs
-			vec2 distortedUv = vUv + waterOffset;
+  // Small, surface-anchored variations give the boundary a soft organic edge.
+  float flow = snoise(uv * 9.0 + vec2(uTime * 0.035, -uTime * 0.025));
+  float detail = snoise(uv * 22.0 - vec2(uTime * 0.025, 0.0));
+  float distanceToEdge = distanceAlongSurface + (flow + detail * 0.3) * uNoiseAmplitude * uProgress
+   + vRipple * 0.018;
+  float radius = uRevealRadius * uProgress;
+  float feather = max(uEdgeSoftness, fwidth(distanceToEdge) * 1.5);
+  float mask = (1.0 - smoothstep(radius - feather, radius + feather, distanceToEdge)) * uProgress;
 
-			// Sample both textures using distorted UVs
-			vec4 color1 = texture2D(uTexture1, distortedUv);
-			vec4 color2 = texture2D(uTexture2, distortedUv);
-
-			// Sample depth at this fragment (closer objects = higher value = lighter in depth map)
-			float depth = texture2D(uDepth1, distortedUv).r;
-
-			// Calculate depth gradient for edge warping
-			// Sample neighboring depth values to get the surface normal direction
-			float texelSize = 0.005;
-			float depthLeft = texture2D(uDepth1, distortedUv - vec2(texelSize, 0.0)).r;
-			float depthRight = texture2D(uDepth1, distortedUv + vec2(texelSize, 0.0)).r;
-			float depthUp = texture2D(uDepth1, distortedUv + vec2(0.0, texelSize)).r;
-			float depthDown = texture2D(uDepth1, distortedUv - vec2(0.0, texelSize)).r;
-
-			// Depth gradient (surface normal in screen space)
-			vec2 depthGradient = vec2(depthRight - depthLeft, depthUp - depthDown);
-			float gradientStrength = length(depthGradient);
-			vec2 gradientDir = gradientStrength > 0.001 ? normalize(depthGradient) : vec2(1.0, 0.0);
-
-			// Calculate distance from mouse (using raw UVs for consistent mouse tracking)
-			vec2 toMouse = vRawUv - uMouse;
-			float baseDist = length(toMouse);
-			float baseAngle = atan(toMouse.y, toMouse.x);
-
-			// ===== 3D SPLAT EFFECT - BLOB WARPS ONTO SURFACE =====
-
-			// The blob "splats" onto the 3D surface like paint
-			// It stretches along the surface slope and compresses where facing camera
-
-			// 1. Calculate surface orientation from depth gradient
-			// gradientDir points "downhill" on the depth surface
-			vec2 perpDir = vec2(-gradientDir.y, gradientDir.x); // Along contour lines
-
-			// 2. Project toMouse vector onto surface orientation
-			// Split into component along gradient (into/out of surface) and along contour
-			float alongGradient = dot(toMouse, gradientDir);
-			float alongContour = dot(toMouse, perpDir);
-
-			// 3. SPLAT DISTORTION: stretch along contours, compress along gradient
-			// This simulates the blob being "painted" onto the angled surface
-			float splatStretchVal = 1.0 + gradientStrength * uSplatStretch * uProgress;
-			float splatCompressVal = 1.0 - gradientStrength * uSplatCompress * uProgress;
-
-			// Reconstruct with splat distortion
-			vec2 splatCoords = perpDir * alongContour * splatStretchVal
-			                 + gradientDir * alongGradient * splatCompressVal;
-
-			// 4. Depth-based bulging - closer areas expand outward
-			float depthBulgeVal = (depth - 0.5) * uDepthBulge * uProgress;
-			splatCoords *= (1.0 - depthBulgeVal);
-
-			// 5. Gentle offset along depth contours
-			splatCoords += depthGradient * uContourOffset * uProgress;
-
-			float dist = length(splatCoords);
-			float angle = atan(splatCoords.y, splatCoords.x);
-
-			// ===== RIPPLE WAVES =====
-			// Concentric waves emanating outward from mouse position
-			float ripplePhase = baseDist * uRippleFrequency - uTime * uRippleSpeed;
-			float ripple = sin(ripplePhase) * uRippleAmplitude * uProgress;
-			// Secondary ripple for more complex water surface
-			float ripple2 = sin(ripplePhase * 1.7 + 1.0) * uRippleAmplitude * 0.5 * uProgress;
-			float totalRipple = ripple + ripple2;
-
-			// ===== FLUID EDGE - ENHANCED WATERY BLOB SHAPE =====
-
-			// Multiple layers of flowing noise for liquid edge
-			float blob = 0.0;
-
-			// Primary flowing wave - slow undulation
-			blob += sin(angle * 1.0 + uTime * 0.25) * uBlobAmplitude;
-			blob += sin(angle * 2.0 - uTime * 0.18 + depth * 1.5) * (uBlobAmplitude * 0.67);
-
-			// Layered noise for fluid turbulence
-			blob += snoise(vec2(angle * 0.8 + uTime * 0.15, dist * 1.5)) * uNoiseAmplitude;
-			blob += snoise(vec2(angle * 1.5 - uTime * 0.2, dist * 2.5 + uTime * 0.1)) * uNoiseAmplitude * 0.6;
-			blob += snoise(vec2(angle * 2.5 + uTime * 0.3, dist * 4.0)) * uNoiseAmplitude * 0.3;
-
-			// Depth-aware contouring - blob edge follows 3D form
-			float contourInfluenceVal = gradientStrength * uContourInfluence;
-			blob += contourInfluenceVal * sin(angle * 1.5 + depth * 3.0 + uTime * 0.25);
-
-			// Add ripple influence to blob edge for watery feel
-			blob += totalRipple * uRippleEdgeInfluence;
-
-			// Blob-distorted distance with ripple influence
-			float blobDist = dist + blob * uProgress + totalRipple;
-
-			// Create blob mask - soft edge with ripple modulation
-			float revealSize = uRevealRadius * uProgress;
-			float edgeSoftnessModulated = uEdgeSoftness + abs(totalRipple) * uEdgeRippleStrength;
-			float mask = (1.0 - smoothstep(revealSize - edgeSoftnessModulated, revealSize + edgeSoftnessModulated, blobDist)) * uProgress;
-
-			// Mix textures with depth-warped blob mask
-			vec4 finalColor = mix(color1, color2, mask);
-
-			// ===== CAUSTIC LIGHT PATTERNS =====
-			// Shimmering light like sunlight through water
-			float caustic1 = snoise(distortedUv * uCausticScale + vec2(uTime * uCausticSpeed, 0.0));
-			float caustic2 = snoise(distortedUv * uCausticScale * 1.3 + vec2(0.0, uTime * uCausticSpeed * 0.8));
-			float caustic3 = snoise(distortedUv * uCausticScale * 0.7 - vec2(uTime * uCausticSpeed * 0.5, uTime * uCausticSpeed * 0.3));
-
-			// Combine caustics with sharp bright spots
-			float causticPattern = caustic1 * caustic2 + caustic2 * caustic3;
-			causticPattern = pow(abs(causticPattern), 1.5) * uCausticIntensity;
-
-			// Apply caustics mainly to revealed area (robot texture)
-			vec3 rgb = finalColor.rgb;
-			rgb += causticPattern * mask * uProgress * vec3(0.9, 0.95, 1.0);
-
-			// Color correction for accurate reproduction
-			// Boost saturation to match source vibrancy
-			float luminance = dot(rgb, vec3(0.299, 0.587, 0.114));
-			rgb = mix(vec3(luminance), rgb, uSaturationBoost);
-
-			// Contrast adjustment
-			rgb = (rgb - 0.5) * uContrastBoost + 0.5;
-
-			// Ensure colors stay in valid range
-			rgb = clamp(rgb, 0.0, 1.0);
-
-			gl_FragColor = vec4(rgb, finalColor.a);
-		}
-	`;
+  vec3 rgb = mix(texture2D(uTexture1, uv).rgb, texture2D(uTexture2, uv).rgb, mask);
+  // Subtle crest highlights and trough shadows make the surface waves readable.
+  rgb += vRipple * vec3(0.16, 0.20, 0.23);
+  float luminance = dot(rgb, vec3(0.299, 0.587, 0.114));
+  rgb = mix(vec3(luminance), rgb, uSaturationBoost);
+  rgb = (rgb - 0.5) * uContrastBoost + 0.5;
+  gl_FragColor = vec4(clamp(rgb, 0.0, 1.0), 1.0);
+ }
+`;
 
 export function createPortraitMaterial(textures: {
 	textureMe: THREE.Texture;
@@ -322,46 +241,31 @@ export function createPortraitMaterial(textures: {
 			uMouse: { value: new THREE.Vector2(0.5, 0.5) },
 			uProgress: { value: 0 },
 			uTime: { value: 0 },
-			// Tweakable parameters
-			uDepthScale: { value: defaults.depthScale },
-			uRevealRadius: { value: defaults.revealRadius },
-			uParallaxXY: { value: defaults.parallaxXY },
-			uParallaxZ: { value: defaults.parallaxZ },
-			uSplatStretch: { value: defaults.splatStretch },
-			uSplatCompress: { value: defaults.splatCompress },
-			uDepthBulge: { value: defaults.depthBulge },
-			uContourOffset: { value: defaults.contourOffset },
-			uBlobAmplitude: { value: defaults.blobAmplitude },
-			uNoiseAmplitude: { value: defaults.noiseAmplitude },
-			uContourInfluence: { value: defaults.contourInfluence },
-			uEdgeSoftness: { value: defaults.edgeSoftness },
-			uSaturationBoost: { value: defaults.saturationBoost },
-			uContrastBoost: { value: defaults.contrastBoost },
-			// UV scale/offset for "cover" behavior
+			uRipples: {
+				value: Array.from(
+					{ length: MAX_PORTRAIT_RIPPLES },
+					() => new THREE.Vector4(0.5, 0.5, -100, 0)
+				)
+			},
+			uAspect: { value: 1 },
 			uVScale: { value: 1 },
 			uVOffset: { value: 0 },
-			// Water effect uniforms
-			uRippleSpeed: { value: defaults.rippleSpeed },
-			uRippleFrequency: { value: defaults.rippleFrequency },
-			uRippleAmplitude: { value: defaults.rippleAmplitude },
-			uCausticScale: { value: defaults.causticScale },
-			uCausticSpeed: { value: defaults.causticSpeed },
-			uCausticIntensity: { value: defaults.causticIntensity },
-			uWaterDistortion: { value: defaults.waterDistortion },
 			uMouseRange: { value: new THREE.Vector2(defaults.mouseRangeX, defaults.mouseRangeY) },
 			uDepthFocusRange: {
 				value: new THREE.Vector2(defaults.depthFocusNear, defaults.depthFocusFar)
 			},
-			uDepthMixLow: { value: defaults.depthMixLow },
 			uParallaxAxisGain: {
 				value: new THREE.Vector2(defaults.parallaxXGain, defaults.parallaxYGain)
 			},
-			uRippleEdgeInfluence: { value: defaults.rippleEdgeInfluence },
-			uEdgeRippleStrength: { value: defaults.edgeRippleStrength }
+			...Object.fromEntries(
+				Object.entries(defaults).map(([key, value]) => [
+					`u${key[0].toUpperCase()}${key.slice(1)}`,
+					{ value }
+				])
+			)
 		},
 		vertexShader,
 		fragmentShader,
-		transparent: true,
 		side: THREE.DoubleSide
 	});
 }
