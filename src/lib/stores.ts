@@ -56,11 +56,8 @@ function persistTheme(value: ThemeMode) {
 	}
 }
 
-const {
-	subscribe,
-	set: setThemeStore,
-	update: updateThemeStore
-} = writable<ThemeMode>(browser ? getResolvedTheme() : 'light');
+// Match the server markup until the root layout calls init() after hydration.
+const { subscribe, set: setThemeStore, update: updateThemeStore } = writable<ThemeMode>('light');
 
 let hasThemeListener = false;
 

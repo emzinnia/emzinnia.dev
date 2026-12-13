@@ -4,7 +4,6 @@
 	import { onMount } from 'svelte';
 	import { injectAnalytics } from '@vercel/analytics/sveltekit';
 	import { injectSpeedInsights } from '@vercel/speed-insights/sveltekit';
-	import { fade } from 'svelte/transition';
 	import { asset } from '$app/paths';
 	import { page } from '$app/state';
 	import AchievementInterlude from '$lib/components/blocks/AchievementInterlude.svelte';
@@ -16,7 +15,6 @@
 
 	let { children } = $props();
 	const isHomeRoute = $derived(page.url.pathname === '/');
-	const isEditorRoute = $derived(page.url.pathname.startsWith('/editor'));
 
 	injectAnalytics({ mode: dev ? 'development' : 'production' });
 	injectSpeedInsights();
@@ -54,27 +52,22 @@
 	</script>
 </svelte:head>
 
-<Header sticky>
-	<HeaderLogo />
-	<HeaderNav>
-		<HeaderNavItem href="/" active={isHomeRoute}>Home</HeaderNavItem>
-		{#if dev}
-			<HeaderNavItem href="/editor" active={isEditorRoute}>Editor</HeaderNavItem>
-		{/if}
-		<ThemeToggle class="ml-2" />
-	</HeaderNav>
+<Header sticky class="p-0 md:p-0">
+	<div class="site-bar">
+		<HeaderLogo class="gap-2">
+			<span class="wordmark">emzinnia</span>
+		</HeaderLogo>
+		<HeaderNav class="gap-3 sm:gap-5">
+			{#if !isHomeRoute}
+				<HeaderNavItem href="/">Home</HeaderNavItem>
+			{/if}
+			<ThemeToggle class="shrink-0" />
+		</HeaderNav>
+	</div>
 </Header>
 
 <main>
-	{#key page.url.pathname}
-		<div
-			class="page-transition-wrapper"
-			in:fade={{ duration: 300, delay: 150 }}
-			out:fade={{ duration: 200 }}
-		>
-			{@render children()}
-		</div>
-	{/key}
+	{@render children()}
 </main>
 
 <StickerLayer />
@@ -87,7 +80,25 @@
 {/if}
 
 <style>
-	.page-transition-wrapper {
-		min-height: 100vh;
+	.site-bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		width: var(--site-width);
+		min-height: clamp(4rem, 6vw, 4.75rem);
+		margin: auto;
+	}
+
+	.wordmark {
+		font:
+			400 1.65rem/1 'Wordmark',
+			'DM Serif Text',
+			'Wordmark Fallback',
+			var(--font-serif);
+		letter-spacing: -0.045em;
+	}
+
+	main {
+		min-height: calc(100svh - var(--site-header-height, 4rem));
 	}
 </style>

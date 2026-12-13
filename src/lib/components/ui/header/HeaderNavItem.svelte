@@ -17,12 +17,10 @@
 <a
 	href={resolve(href)}
 	class={cn(
-		'style-none inline-flex items-center rounded-full border-2 border-(--border-color) bg-(--page-bg-subtle) px-3 py-1.5 text-sm font-medium whitespace-nowrap md:px-4 md:py-2',
-		'transition-[background-color,border-color,color,box-shadow] duration-200',
-		'focus:outline-none focus-visible:ring-2 focus-visible:ring-(--text-primary)',
-		active
-			? 'bg-(--page-bg-muted) text-(--text-primary)'
-			: 'text-(--text-secondary) hover:bg-(--page-bg-muted) hover:text-(--text-primary)',
+		'style-none inline-flex min-h-11 items-center rounded px-1 text-sm font-medium whitespace-nowrap underline-offset-4',
+		'text-(--text-secondary) transition-colors hover:text-(--text-primary) hover:underline',
+		'focus-visible:outline-2 focus-visible:-outline-offset-2',
+		active && 'text-(--text-primary) underline',
 		className
 	)}
 	aria-current={active ? 'page' : undefined}

@@ -66,15 +66,17 @@ target font's ascent and descent divided by that scale. */
 		color-scheme: light dark;
 
 		/* Theme-aware semantic colors */
-		--page-bg: hsl(36, 38%, 80%);
+		--site-gap: clamp(0.875rem, 1.7vw, 1.25rem);
+		--site-width: min(68rem, 100% - 2 * clamp(1rem, 4vw, 2rem));
+		--page-bg: #f5f0e8;
 		--page-bg-subtle: hsl(36, 38%, 90%);
 		--page-bg-muted: hsl(36, 38%, 85%);
 		--text-primary: hsl(0, 9%, 15%);
 		--text-secondary: hsl(0, 9%, 27%);
 		--text-muted: hsl(0, 9%, 32%);
 		--border-color: hsl(0, 9%, 32%);
-		--header-bg: hsl(36, 38%, 90%);
-		--card-bg: hsl(36, 38%, 95%);
+		--header-bg: color-mix(in srgb, var(--page-bg) 92%, transparent);
+		--card-bg: #fffcf7;
 		--link-color: hsl(0, 9%, 32%);
 		--link-hover: hsl(0, 9%, 15%);
 		--surface-hover: hsla(36, 38%, 70%, 0.4);
@@ -185,7 +187,6 @@ target font's ascent and descent divided by that scale. */
 		--text-secondary: #a8aabe;
 		--text-muted: #6b6d85;
 		--border-color: #363850;
-		--header-bg: #1f2033;
 		--card-bg: #24253a;
 		--link-color: #7aa2f7;
 		--link-hover: #9dbcff;
@@ -374,7 +375,7 @@ target font's ascent and descent divided by that scale. */
 
 html,
 body {
-	overflow-x: hidden;
+	overflow-x: clip;
 	max-width: 100vw;
 }
 
