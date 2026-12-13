@@ -1,7 +1,6 @@
 <script lang="ts">
 	import StickerButton from '$lib/components/stickers/StickerButton.svelte';
 	import { stickerBoard } from '$lib/stores/stickers.svelte';
-	import { onMount } from 'svelte';
 
 	interface Props {
 		class?: string;
@@ -9,10 +8,6 @@
 
 	let { class: className = '' }: Props = $props();
 	let trayStickers = $derived(stickerBoard.getTrayStickers());
-
-	onMount(() => {
-		stickerBoard.init();
-	});
 </script>
 
 <div class={['sticker-block', className]}>

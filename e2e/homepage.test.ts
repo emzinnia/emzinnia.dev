@@ -131,3 +131,19 @@ test('the dev editor remembers hidden blocks and restores them', async ({ page }
 	await page.getByRole('link', { name: 'Home', exact: true }).click();
 	await expect(page.getByRole('button', { name: 'Light up the disco ball' })).toBeVisible();
 });
+
+test('a sticker survives a reload and returns to the tray when cleared', async ({ page }) => {
+	await page.goto('/');
+	await page.locator('[data-kind="sticker"]').scrollIntoViewIfNeeded();
+	const tray = page.getByRole('group', { name: 'Sticker tray' });
+	const sticker = tray.getByRole('button', { name: 'Place The Hurricane sticker 1x' });
+	await sticker.press('Enter');
+	const placed = page.getByRole('button', { name: 'Move The Hurricane sticker', exact: true });
+	await expect(placed).toBeVisible();
+	await expect(sticker).toHaveCount(0);
+	await page.reload();
+	await expect(placed).toBeVisible();
+	await page.getByRole('button', { name: 'Clear stickers' }).click();
+	await expect(placed).toHaveCount(0);
+	await expect(sticker).toBeVisible();
+});

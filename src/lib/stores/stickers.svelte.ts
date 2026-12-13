@@ -1,8 +1,7 @@
 import { browser } from '$app/environment';
 import { achievementsStore } from '$lib/stores/achievementsStore.svelte';
-import type { AchievementId } from '$lib/types/achievements';
 
-export type StickerId = string;
+type StickerId = string;
 
 export type StickerDefinition = {
 	id: StickerId;
@@ -53,9 +52,6 @@ const STORAGE_KEY = 'emzinnia:stickers';
 const DEFAULT_Z_INDEX = 20;
 const STORED_STATE_VERSION = 4;
 
-const LOCKED_STICKER_SOURCES: Partial<Record<string, AchievementId>> = {
-	'pokemon-professor': 'pokemon-professor'
-};
 const STICKER_SCALES = [1, 1.33, 1.66, 2] as const;
 export const PLACED_SIZE = 48;
 export const STICKER_TOOLS_WIDTH = 304;
@@ -65,29 +61,29 @@ export const MIN_PLACED_SCALE = 0.5;
 const TOOLBAR_SPACE = 62;
 const EDGE = 22;
 
-const stickerImageModules = import.meta.glob<string>(
-	[
-		'../images/optimized/stickers/*.webp',
-		'../images/stickers/*.{png,jpg,jpeg,webp,gif,svg}',
-		'!../images/stickers/{art-sticker,greek-statue,meeee,pixel-me}.png'
-	],
-	{
+// Prefer a lightweight tray image, keeping originals for large placements.
+const originals = imagesById(
+	import.meta.glob<string>('../images/stickers/*.{png,jpg,jpeg,webp,gif,svg}', {
 		eager: true,
 		import: 'default',
 		query: '?url'
-	}
+	})
+);
+const previews = imagesById(
+	import.meta.glob<string>('../images/optimized/stickers/*.webp', {
+		eager: true,
+		import: 'default',
+		query: '?url'
+	})
 );
 
-// Only placed stickers large enough to need the original request it.
-const originals = import.meta.glob<string>('../images/stickers/*.png', {
-	eager: true,
-	import: 'default',
-	query: '?url'
-});
-
-function getStickerId(path: string) {
-	const filename = path.split('/').at(-1) ?? path;
-	return filename.replace(/\.[^.]+$/, '');
+function imagesById(images: Record<string, string>) {
+	return Object.fromEntries(
+		Object.entries(images).map(([path, url]) => {
+			const filename = path.split('/').at(-1)!;
+			return [filename.slice(0, filename.lastIndexOf('.')), url];
+		})
+	);
 }
 
 function getStickerLabel(id: string) {
@@ -101,32 +97,12 @@ function getStickerLabel(id: string) {
 	return label.endsWith('Sticker') ? label : `${label} sticker`;
 }
 
-function getStickerHash(id: string, salt: string) {
+function getStickerRotation(id: string) {
 	let hash = 0;
-	for (const character of `${id}:${salt}`) {
+	for (const character of `${id}:rotation`) {
 		hash = (hash * 31 + character.charCodeAt(0)) % 100_000;
 	}
-
-	return hash / 99_999;
-}
-
-function getStickerNumber(id: string, salt: string, min: number, max: number) {
-	return min + (max - min) * getStickerHash(id, salt);
-}
-
-function getStickerRotation(id: string) {
-	return Math.round(getStickerNumber(id, 'rotation', -24, 24));
-}
-
-function getStickerSourceId(id: string) {
-	return id.replace(/-\d+$/, '');
-}
-
-function isStickerSourceUnlocked(sourceId: string) {
-	const requiredAchievement = LOCKED_STICKER_SOURCES[sourceId];
-	if (!requiredAchievement) return true;
-
-	return achievementsStore.hasUnlocked(requiredAchievement);
+	return Math.round(-24 + 48 * (hash / 99_999));
 }
 
 function createSeededRandom(seed: string) {
@@ -155,28 +131,18 @@ function shuffleWithSeed<T>(items: T[], seed: string) {
 
 function buildTraySlots(count: number) {
 	const columns = Math.ceil(Math.sqrt(count));
-	const rows = Math.ceil(count / columns);
-	const slots: Array<{ x: number; y: number }> = [];
+	const cellWidth = 100 / columns;
+	const cellHeight = 100 / Math.ceil(count / columns);
 
-	for (let row = 0; row < rows; row += 1) {
-		for (let column = 0; column < columns; column += 1) {
-			if (slots.length >= count) break;
-
-			const slotIndex = slots.length;
-			const random = createSeededRandom(`tray-slot-${slotIndex}`);
-			const cellWidth = 100 / columns;
-			const cellHeight = 100 / rows;
-			const jitterX = (random() - 0.5) * cellWidth * 0.42;
-			const jitterY = (random() - 0.5) * cellHeight * 0.42;
-
-			slots.push({
-				x: (column + 0.5) * cellWidth + jitterX,
-				y: (row + 0.5) * cellHeight + jitterY
-			});
-		}
-	}
-
-	return slots;
+	return Array.from({ length: count }, (_, index) => {
+		const random = createSeededRandom(`tray-slot-${index}`);
+		const column = index % columns;
+		const row = Math.floor(index / columns);
+		return {
+			x: (column + 0.5) * cellWidth + (random() - 0.5) * cellWidth * 0.42,
+			y: (row + 0.5) * cellHeight + (random() - 0.5) * cellHeight * 0.42
+		};
+	});
 }
 
 function assignTrayLayout<T extends { id: string; rotation: number }>(stickers: T[]) {
@@ -190,16 +156,15 @@ function assignTrayLayout<T extends { id: string; rotation: number }>(stickers: 
 	}));
 }
 
-const baseStickerDefinitions = Object.entries(stickerImageModules)
-	.flatMap(([path, image]) => {
-		const sourceId = getStickerId(path);
+const baseStickerDefinitions = Object.entries({ ...originals, ...previews })
+	.flatMap(([sourceId, image]) => {
 		return STICKER_SCALES.map((scale, index) => {
 			const id = `${sourceId}-${index + 1}`;
 			return {
 				id,
 				label: getStickerLabel(sourceId),
 				image,
-				original: originals['../images/stickers/' + sourceId + '.png'],
+				original: originals[sourceId],
 				rotation: getStickerRotation(id),
 				scale
 			};
@@ -210,9 +175,7 @@ const baseStickerDefinitions = Object.entries(stickerImageModules)
 
 const stickerDefinitions: StickerDefinition[] = assignTrayLayout(baseStickerDefinitions);
 
-function isStickerId(value: string): value is StickerId {
-	return stickerDefinitions.some((sticker) => sticker.id === value);
-}
+const stickersById = new Map(stickerDefinitions.map((sticker) => [sticker.id, sticker]));
 
 function isStoredPlacement(value: unknown): value is StoredStickerPlacement {
 	if (!value || typeof value !== 'object') return false;
@@ -240,7 +203,6 @@ function degrees(angle: number) {
 }
 
 class StickerBoard {
-	stickers = stickerDefinitions;
 	placements = $state<Partial<Record<StickerId, StickerPlacement>>>({});
 	selectedId = $state<StickerId | null>(null);
 	zoomAnchor = $state<{ x: number; y: number } | null>(null);
@@ -248,10 +210,6 @@ class StickerBoard {
 	maxScale = $state(1);
 	nextZIndex = $state(DEFAULT_Z_INDEX);
 	initialized = false;
-
-	getSticker(id: StickerId) {
-		return this.stickers.find((sticker) => sticker.id === id) ?? null;
-	}
 
 	init() {
 		if (!browser || this.initialized) return;
@@ -267,9 +225,9 @@ class StickerBoard {
 			if (parsed.version !== STORED_STATE_VERSION || !parsed.placements) return;
 
 			for (const [id, placement] of Object.entries(parsed.placements)) {
-				if (!isStickerId(id) || !isStoredPlacement(placement)) continue;
+				const sticker = stickersById.get(id);
+				if (!sticker || !isStoredPlacement(placement)) continue;
 
-				const sticker = this.getSticker(id)!;
 				const zIndex = placement.zIndex ?? DEFAULT_Z_INDEX;
 				this.placements[id] = {
 					id,
@@ -292,7 +250,7 @@ class StickerBoard {
 	}
 
 	getPlacedStickers() {
-		return this.stickers
+		return stickerDefinitions
 			.map((sticker) => {
 				const placement = this.placements[sticker.id];
 				return placement ? { sticker, placement } : null;
@@ -301,10 +259,7 @@ class StickerBoard {
 	}
 
 	getTrayStickers() {
-		return this.stickers.filter(
-			(sticker) =>
-				!this.placements[sticker.id] && isStickerSourceUnlocked(getStickerSourceId(sticker.id))
-		);
+		return stickerDefinitions.filter((sticker) => !this.placements[sticker.id]);
 	}
 
 	fitViewport() {
@@ -484,12 +439,12 @@ class StickerBoard {
 		this.persist();
 	}
 
-	persist() {
+	private persist() {
 		if (!browser) return;
 
 		const placements: StoredStickerState['placements'] = {};
 		for (const [id, placement] of Object.entries(this.placements)) {
-			if (!isStickerId(id) || !placement) continue;
+			if (!placement) continue;
 
 			placements[id] = {
 				x: Math.round(placement.x),
