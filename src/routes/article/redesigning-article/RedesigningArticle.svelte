@@ -4,11 +4,37 @@
 	import marble from '$lib/images/optimized/doric-marble.webp';
 	import roll from '$lib/images/optimized/doric-roll.webp';
 	import olive from '$lib/images/optimized/olive-sprig.webp';
+	import gallop from '$lib/images/optimized/muybridge-gallop.webp';
 
 	let { mode = 'tile' }: { mode?: 'tile' | 'page' } = $props();
 	const articleRoute = '/article/redesigning-article';
 	const articleHref = resolve(articleRoute);
 	let frames: HTMLImageElement | undefined;
+
+	// Muybridge's plate 626, animated by Waugsberg. The GIF's 15 frames are
+	// packed horizontally so scrolling can seek in either direction, then stop.
+	function scrollGallop(image: HTMLImageElement) {
+		const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+		function update() {
+			const frame = reduced.matches ? 0 : Math.floor(Math.max(0, window.scrollY) / 16) % 15;
+			image.style.objectPosition = `${(frame / 14) * 100}% center`;
+		}
+		const observer = new IntersectionObserver(([entry]) => {
+			if (entry.isIntersecting) {
+				update();
+				window.addEventListener('scroll', update, { passive: true });
+			} else {
+				window.removeEventListener('scroll', update);
+			}
+		});
+		observer.observe(image);
+		reduced.addEventListener('change', update);
+		return () => {
+			observer.disconnect();
+			window.removeEventListener('scroll', update);
+			reduced.removeEventListener('change', update);
+		};
+	}
 
 	function canAnimate() {
 		return (
@@ -126,9 +152,26 @@
 					Trigonometry in CSS,” for instance. That article was basically the worst way to learn
 					either trigonometry or CSS.
 				</p>
-				<p>
-					Granted, I did like one piece I wrote about how web animation would make us the
-					<a href="https://www.youtube.com/watch?v=heRuLp7CyTM">Muybridges of the future</a>.
+				<p class="motion-study">
+					<span>
+						Granted, I did like one piece I wrote about how web animation would make us the
+						<a href="https://www.youtube.com/watch?v=heRuLp7CyTM">Muybridges of the future</a>.
+					</span>
+					<a
+						class="horse style-none"
+						href="https://commons.wikimedia.org/wiki/File:Muybridge_race_horse_animated_184px.gif"
+						title="Eadweard Muybridge, Animal Locomotion, plate 626"
+					>
+						<img
+							{@attach scrollGallop}
+							src={gallop}
+							alt="Muybridge’s photographs of Annie G. galloping with a rider"
+							width="184"
+							height="135"
+							loading="lazy"
+							decoding="async"
+						/>
+					</a>
 				</p>
 				<p class="scrawlings">
 					I was probably most active on my website in <time datetime="2016">2016</time>, shortly
@@ -479,6 +522,33 @@
 		box-shadow:
 			-1em 0 #555,
 			1em 0 #555;
+	}
+
+	.motion-study {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) clamp(5.5rem, 31%, 9.5rem);
+		align-items: center;
+		gap: clamp(0.8rem, 2vw, 1.45rem);
+		text-wrap: pretty;
+	}
+
+	.horse {
+		width: 100%;
+		aspect-ratio: 184 / 135;
+		outline: 1px solid #533a2559;
+		outline-offset: 3px;
+	}
+
+	.horse:focus-visible {
+		outline: 3px solid var(--lapis);
+	}
+
+	.horse img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: left center;
+		filter: sepia(0.35);
 	}
 
 	.scrawlings {
