@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { achievementsStore } from '$lib/stores/achievementsStore.svelte';
 
 	type LightBeam = {
@@ -34,6 +35,7 @@
 		image: string;
 	};
 
+	const clicksToUnlock = 3;
 	const discoParams = {
 		clickBaseVolatility: 0.7,
 		clickBeamCount: 180,
@@ -51,6 +53,19 @@
 		effectsEnabled = true,
 		image
 	}: Props = $props();
+
+	let mounted = $state(false);
+	let clicks = 0;
+	onMount(() => {
+		mounted = true;
+	});
+
+	function countClick() {
+		clicks += 1;
+		if (clicks === clicksToUnlock) {
+			achievementsStore.unlock('boogie-all-night-long', { animateIfPriorUnlocks: true });
+		}
+	}
 
 	let cursorVisible = $state(false);
 	let cursorX = $state(0);
@@ -90,7 +105,7 @@
 		return beams;
 	}
 
-	function setupDisco(node: HTMLDivElement) {
+	function setupDisco(node: HTMLButtonElement) {
 		const canvas = node.querySelector<HTMLCanvasElement>('.disco-block__canvas');
 		const ctx = canvas?.getContext('2d');
 		if (!canvas || !ctx || !effectsEnabled) return;
@@ -107,7 +122,7 @@
 		let cursorHistory: CursorSample[] = [];
 		let cursorHistoryIndex = 0;
 		let cursorHistoryCount = 0;
-		let fadeOut = 0;
+		const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 		let hasPendingCursor = false;
 		let hovering = false;
 		let pendingCursorX = 0;
@@ -117,7 +132,7 @@
 		let volatility = 0;
 
 		function shouldAnimate() {
-			return hovering || discoBalls.length > 0 || fadeOut > 0.01 || volatility > 0.01;
+			return hovering || discoBalls.length > 0;
 		}
 
 		function ensureAnimation() {
@@ -285,21 +300,15 @@
 			}
 		}
 
-		function drawAllDiscoBeams(fadeFactor = 1) {
+		function drawAllDiscoBeams() {
 			context.clearRect(0, 0, canvasWidth, canvasHeight);
 
 			if (hovering && lightBeams.length) {
-				drawBeamsForSource(cursorX, cursorY, lightBeams, volatility, fadeFactor);
+				drawBeamsForSource(cursorX, cursorY, lightBeams, volatility);
 			}
 
 			for (const ball of discoBalls) {
-				drawBeamsForSource(
-					ball.x,
-					ball.y,
-					ball.beams,
-					ball.volatility * ball.life,
-					fadeFactor * ball.life
-				);
+				drawBeamsForSource(ball.x, ball.y, ball.beams, ball.volatility * ball.life, ball.life);
 			}
 		}
 
@@ -312,15 +321,9 @@
 			time = timestamp * 0.001;
 			consumePendingCursor();
 			updateVolatility();
-			drawAllDiscoBeams(hovering ? 1 : fadeOut || 0);
-			discoBalls = discoBalls
-				.map((ball) => ({ ...ball, life: ball.life * 0.955 }))
-				.filter((ball) => ball.life > 0.02);
-
-			if (!hovering && fadeOut > 0) {
-				fadeOut *= 0.98;
-				if (fadeOut < 0.01) fadeOut = 0;
-			}
+			drawAllDiscoBeams();
+			for (const ball of discoBalls) ball.life *= 0.955;
+			discoBalls = discoBalls.filter((ball) => ball.life > 0.02);
 
 			if (shouldAnimate()) {
 				animationId = requestAnimationFrame(animate);
@@ -332,13 +335,12 @@
 				resetCursorHistory();
 				volatility = 0;
 				targetVolatility = 0;
-				fadeOut = 0;
 			}
 		}
 
 		function resize() {
 			containerBounds = node.getBoundingClientRect();
-			const dpr = window.devicePixelRatio || 1;
+			const dpr = Math.min(window.devicePixelRatio || 1, 2);
 			canvasWidth = containerBounds.width;
 			canvasHeight = containerBounds.height;
 			canvasElement.width = Math.max(1, Math.floor(canvasWidth * dpr));
@@ -372,6 +374,7 @@
 		}
 
 		function handlePointerMove(event: PointerEvent) {
+			if (event.pointerType === 'touch' || reducedMotion.matches) return;
 			beginHoverSession();
 			pendingCursorX = event.clientX - containerBounds.left;
 			pendingCursorY = event.clientY - containerBounds.top;
@@ -384,19 +387,17 @@
 			cursorVisible = false;
 			hasPendingCursor = false;
 			targetVolatility = 0;
-			fadeOut = 1;
 			ensureAnimation();
 		}
 
-		function handleClick(event: PointerEvent) {
-			achievementsStore.unlock('boogie-all-night-long', {
-				animateIfPriorUnlocks: true
-			});
+		function handleClick(event: MouseEvent) {
+			if (reducedMotion.matches) return;
 
-			const x = event.clientX - containerBounds.left;
-			const y = event.clientY - containerBounds.top;
+			containerBounds = node.getBoundingClientRect();
+			const x = event.detail === 0 ? canvasWidth / 2 : event.clientX - containerBounds.left;
+			const y = event.detail === 0 ? canvasHeight / 2 : event.clientY - containerBounds.top;
 			discoBalls = [
-				...discoBalls,
+				...discoBalls.slice(-3),
 				{
 					beams: generateBeams(discoParams.clickBeamCount, getBeamReach()),
 					life: 1,
@@ -414,52 +415,61 @@
 
 		node.addEventListener('pointermove', handlePointerMove);
 		node.addEventListener('pointerleave', handlePointerLeave);
-		node.addEventListener('pointerdown', handleClick);
+		node.addEventListener('click', handleClick);
 
 		return () => {
 			cancelAnimationFrame(animationId);
 			resizeObserver.disconnect();
 			node.removeEventListener('pointermove', handlePointerMove);
 			node.removeEventListener('pointerleave', handlePointerLeave);
-			node.removeEventListener('pointerdown', handleClick);
+			node.removeEventListener('click', handleClick);
 		};
 	}
 </script>
 
-<div
+<button
+	type="button"
+	disabled={!mounted || !effectsEnabled}
+	onclick={countClick}
 	class={['disco-block', className]}
-	aria-label="Interactive disco block"
-	role="img"
+	aria-label="Light up the disco ball"
 	{@attach setupDisco}
 >
 	<img class="disco-block__image" src={image} {alt} loading="lazy" decoding="async" />
-	<div class="disco-block__wash"></div>
+	<span class="disco-block__wash"></span>
 	<canvas class="disco-block__canvas"></canvas>
-	<div
+	<span
 		class={['disco-block__cursor', cursorVisible && 'disco-block__cursor--visible']}
 		style:--cursor-x={`${cursorX}px`}
 		style:--cursor-y={`${cursorY}px`}
-	></div>
+	></span>
 	{#if caption}
 		<span class="disco-block__caption">{caption}</span>
 	{/if}
-</div>
+</button>
 
 <style>
+	@font-face {
+		font-family: 'Disco Italic';
+		src: url('$lib/assets/fonts/disco.woff2') format('woff2');
+		font-style: italic;
+		font-weight: 100 900;
+		font-display: swap;
+	}
+
 	.disco-block {
 		position: relative;
 		isolation: isolate;
-		width: min(100%, 500px);
+		display: block;
+		padding: 0;
+		touch-action: manipulation;
+		width: 100%;
 		min-width: 0;
-		min-height: min(16rem, calc(100vw - 2rem));
 		overflow: hidden;
 		border: 1px solid color-mix(in srgb, var(--border-color) 58%, transparent);
 		border-radius: 1.5rem;
-		background:
-			radial-gradient(circle at 20% 20%, rgba(237, 156, 239, 0.34), transparent 14rem),
-			radial-gradient(circle at 78% 72%, rgba(184, 255, 229, 0.28), transparent 12rem),
-			var(--card-bg);
-		cursor: inherit;
+		background: #312262;
+		cursor: pointer;
 	}
 
 	.disco-block__image,
@@ -480,9 +490,7 @@
 	.disco-block__wash {
 		z-index: 1;
 		font-family: var(--font-sans);
-		background:
-			linear-gradient(180deg, rgba(10, 11, 29, 0.16), rgba(10, 11, 29, 0.68)),
-			radial-gradient(circle at 50% 42%, transparent 0 24%, rgba(10, 11, 29, 0.46) 68%);
+		background: rgb(22 12 65 / 30%);
 	}
 
 	.disco-block__canvas {
@@ -521,10 +529,10 @@
 		box-shadow:
 			0 0 1.5625rem rgba(255, 255, 255, 0.9),
 			0 0 3rem rgba(184, 255, 229, 0.34);
-		animation: disco-glint 1.8s ease-in-out infinite;
 	}
 
 	.disco-block__cursor--visible {
+		animation: disco-glint 1.8s ease-in-out infinite;
 		opacity: 1;
 	}
 
@@ -535,16 +543,13 @@
 		bottom: 0.9rem;
 		left: 1rem;
 		color: white;
-		font-family: var(--font-pixel), var(--font-sans);
+		font-family: 'Disco Italic', var(--font-sans);
+		font-weight: 900;
+		font-style: italic;
+		letter-spacing: -0.055em;
 		font-size: clamp(1.35rem, 4vw, 2.6rem);
 		line-height: 0.9;
 		text-align: center;
-	}
-
-	@media (min-width: 48rem) {
-		.disco-block {
-			min-height: 100%;
-		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
