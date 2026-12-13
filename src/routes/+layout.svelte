@@ -11,13 +11,18 @@
 	import StickerLayer from '$lib/components/stickers/StickerLayer.svelte';
 	import { Header, HeaderLogo, HeaderNav, HeaderNavItem } from '$lib/components/ui/header';
 	import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte';
-	import { dev } from '$app/environment';
+	import { browser, dev } from '$app/environment';
 
 	let { children } = $props();
 	const isHomeRoute = $derived(page.url.pathname === '/');
 
-	injectAnalytics({ mode: dev ? 'development' : 'production' });
-	injectSpeedInsights();
+	// Local previews have no Vercel endpoints and should not produce analytics events.
+	const localPreview =
+		browser && !dev && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+	if (browser && !localPreview) {
+		injectAnalytics({ mode: dev ? 'development' : 'production' });
+		injectSpeedInsights();
+	}
 
 	onMount(() => {
 		theme.init();
