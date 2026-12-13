@@ -24,6 +24,9 @@ npm install
 | `npm run test:unit` | Vitest only                              |
 | `npm run test:e2e`  | Playwright only                          |
 | `npm run lint`      | Prettier + ESLint                        |
+| `npm run fonts`     | Rebuild display fonts and license file   |
+
+When a fixed heading or its font changes, update the text in `scripts/subset-fonts.mjs` and run `npm run fonts`. The full fonts are available for additional characters.
 
 ## AI / contributors
 

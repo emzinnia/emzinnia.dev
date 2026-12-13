@@ -1,4 +1,55 @@
 @import 'tailwindcss';
+@import '@fontsource/dm-serif-text/400.css';
+@import '@fontsource/dm-serif-text/400-italic.css';
+@import '@fontsource/im-fell-english/400.css';
+@import '@fontsource-variable/libre-baskerville/wght.css';
+@import '@fontsource-variable/libre-baskerville/wght-italic.css';
+@import '@fontsource-variable/noto-sans/wght.css';
+@import '@fontsource-variable/noto-sans/wght-italic.css';
+
+/* Small first-choice faces for fixed copy. See scripts/subset-fonts.mjs. */
+@font-face {
+	font-family: 'Wordmark';
+	src: url('./lib/assets/fonts/wordmark.woff2') format('woff2');
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Article Title';
+	src: url('./lib/assets/fonts/article.woff2') format('woff2');
+	font-display: swap;
+}
+
+/* Match the web fonts while they load. size-adjust is the ratio of text
+widths for the headings, wordmark or article. The vertical metrics are the
+target font's ascent and descent divided by that scale. */
+@font-face {
+	font-family: 'Article Title Fallback';
+	font-display: swap;
+	src: local('Times New Roman'), local('Liberation Serif'), local('Tinos');
+	size-adjust: 103.33%;
+	ascent-override: 87.62%;
+	descent-override: 35.16%;
+	line-gap-override: 0%;
+}
+@font-face {
+	font-family: 'Wordmark Fallback';
+	font-display: swap;
+	src: local('Arial'), local('Liberation Sans');
+	size-adjust: 101.08%;
+	ascent-override: 102.49%;
+	descent-override: 33.14%;
+	line-gap-override: 0%;
+}
+@font-face {
+	font-family: 'Noto Sans Fallback';
+	font-display: swap;
+	src: local('Arial'), local('Liberation Sans');
+	size-adjust: 105.84%;
+	ascent-override: 101%;
+	descent-override: 27.68%;
+	line-gap-override: 0%;
+	unicode-range: U+0000-00FF, U+2000-206F;
+}
 
 @layer base {
 	*,
@@ -87,11 +138,12 @@
 		--lang-haskell: #5e5086;
 
 		--font-sans:
-			'Noto Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-			'Segoe UI Symbol', 'Noto Color Emoji';
-		--font-serif: 'Libre Baskerville', ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
+			'Noto Sans Variable', 'Noto Sans Fallback', ui-sans-serif, system-ui, sans-serif,
+			'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+		--font-serif:
+			'Libre Baskerville Variable', ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
 		/* The previous local pixel font was malformed and always fell back to Noto Sans. */
-		--font-pixel: 'Noto Sans';
+		--font-pixel: 'Noto Sans Variable';
 
 		/* Range sliders: warm neutrals that match cream surfaces (light mode) */
 		--slider-track-filled: hsl(26, 13%, 36%);

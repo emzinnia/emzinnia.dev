@@ -1,5 +1,4 @@
 <script lang="ts">
-	import '../app.css';
 	import './layout.css';
 	import { theme } from '$lib/stores';
 	import { onMount } from 'svelte';
