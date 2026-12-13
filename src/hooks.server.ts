@@ -14,8 +14,6 @@ const pageImages: Record<string, string> = {
 };
 
 export const handle: Handle = async ({ event, resolve }) => {
-	event.locals.user = null;
-	event.locals.session = null;
 	const images = pageImages[event.route.id ?? ''] ?? '';
 	return resolve(event, {
 		transformPageChunk: ({ html }) =>
