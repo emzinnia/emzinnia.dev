@@ -2,24 +2,14 @@
 	import { asset } from '$app/paths';
 	import { achievementsStore } from '$lib/stores/achievementsStore.svelte';
 	import { onMount } from 'svelte';
+	import { party } from '$lib/registry/party';
 
 	type Pokemon = {
 		id: number;
 		name: string;
 	};
 
-	type PokemonDetails = {
-		abilities: string[];
-		baseExperience: number;
-		flavorText: string;
-		genus: string;
-		heightMeters: number;
-		id: number;
-		name: string;
-		sprite: string | null;
-		types: string[];
-		weightKilograms: number;
-	};
+	type PokemonDetails = (typeof party)[number];
 
 	type PokemonApiResponse = {
 		abilities: { ability: { name: string } }[];
@@ -27,9 +17,6 @@
 		height: number;
 		id: number;
 		name: string;
-		sprites: {
-			front_default: string | null;
-		};
 		types: { type: { name: string } }[];
 		weight: number;
 	};
@@ -51,15 +38,6 @@
 		team?: Pokemon[];
 	};
 
-	const defaultPokemonTeam: Pokemon[] = [
-		{ id: 453, name: 'Croagunk' },
-		{ id: 261, name: 'Poochyena' },
-		{ id: 446, name: 'Munchlax' },
-		{ id: 193, name: 'Yanma' },
-		{ id: 719, name: 'Diancie' },
-		{ id: 123, name: 'Scyther' }
-	];
-
 	const pokeApiBaseUrl = 'https://pokeapi.co/api/v2/pokemon';
 	const pokeApiSpeciesBaseUrl = 'https://pokeapi.co/api/v2/pokemon-species';
 	const preferredFlavorTextVersions = ['black', 'white', 'black-2', 'white-2'];
@@ -71,11 +49,12 @@
 		453: asset('/audio/pokemon-cries/453.ogg'),
 		719: asset('/audio/pokemon-cries/719.ogg')
 	};
-	const pokemonCryCursor = `url("${asset('/cursors/audio-speaker.svg')}") 16 16, pointer`;
 
-	let { class: className = '', team = defaultPokemonTeam }: Props = $props();
+	let { class: className = '', team = party }: Props = $props();
 
-	const detailsCache = $state<Record<number, PokemonDetails>>({});
+	const detailsCache = $state<Record<number, PokemonDetails>>(
+		Object.fromEntries(party.map((member) => [member.id, member]))
+	);
 	let activeCry: HTMLAudioElement | null = null;
 	let selectedPokemonId = $state<number | null>(null);
 	let loadingId = $state<number | null>(null);
@@ -86,7 +65,9 @@
 		activePokemonId ? (team.find((pokemon) => pokemon.id === activePokemonId) ?? null) : null
 	);
 
-	const selectedDetails = $derived(activePokemonId ? (detailsCache[activePokemonId] ?? null) : null);
+	const selectedDetails = $derived(
+		activePokemonId ? (detailsCache[activePokemonId] ?? null) : null
+	);
 
 	function getPokemonSpriteUrl(id: number): string {
 		return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
@@ -122,7 +103,7 @@
 	}
 
 	function getGenus(data: PokemonSpeciesApiResponse): string {
-		return data.genera.find((entry) => entry.language.name === 'en')?.genus ?? 'Pokemon';
+		return data.genera.find((entry) => entry.language.name === 'en')?.genus ?? 'Pokémon';
 	}
 
 	function playPokemonCry(button: HTMLButtonElement) {
@@ -152,22 +133,20 @@
 		]);
 
 		if (!response.ok || !speciesResponse.ok) {
-			throw new Error('Unable to load Pokedex info.');
+			throw new Error('Unable to load Pokédex info.');
 		}
 
 		const data: PokemonApiResponse = await response.json();
 		const speciesData: PokemonSpeciesApiResponse = await speciesResponse.json();
-		const sprite = data.sprites.front_default;
 
 		return {
-			abilities: data.abilities.map((ability) => formatPokemonName(ability.ability.name)),
+			ability: formatPokemonName(data.abilities[0]?.ability.name ?? '—'),
 			baseExperience: data.base_experience,
 			flavorText: getFlavorText(speciesData),
 			genus: getGenus(speciesData),
 			heightMeters: data.height / 10,
 			id: data.id,
 			name: formatPokemonName(data.name),
-			sprite,
 			types: data.types.map((type) => type.type.name),
 			weightKilograms: data.weight / 10
 		};
@@ -177,7 +156,7 @@
 		selectedPokemonId = id;
 		error = null;
 
-		if (detailsCache[id]) {
+		if (detailsCache[id] || loadingId === id) {
 			return;
 		}
 
@@ -186,10 +165,10 @@
 		try {
 			detailsCache[id] = await fetchPokemonDetails(id);
 		} catch (fetchError) {
-			error =
-				fetchError instanceof Error ? fetchError.message : 'Unable to load Pokedex info.';
+			if (selectedPokemonId === id)
+				error = fetchError instanceof Error ? fetchError.message : 'Unable to load Pokédex info.';
 		} finally {
-			loadingId = null;
+			if (loadingId === id) loadingId = null;
 		}
 	}
 
@@ -202,73 +181,52 @@
 	}
 
 	onMount(() => {
-		for (const pokemon of team) {
-			if (detailsCache[pokemon.id]) continue;
-			void fetchPokemonDetails(pokemon.id)
-				.then((details) => {
-					detailsCache[pokemon.id] = details;
-				})
-				.catch(() => {});
-		}
+		if (activePokemonId && !selectedDetails) void selectPokemon(activePokemonId);
+		return () => activeCry?.pause();
 	});
 </script>
 
-<div
-	class={['pokemon-block', className]}
-	style:--pokemon-cry-cursor={pokemonCryCursor}
-	aria-label="Pokemon team block"
->
-	<div class="pokemon-block__topbar" aria-hidden="true">
-		<span></span>
-		<span></span>
-	</div>
-
+<div class={['pokemon-block', className]} role="group" aria-label="Pokémon team block">
 	<div class="pokemon-block__title">
+		<span class="pokemon-block__ball" aria-hidden="true"></span>
 		<p>The Emma Dex</p>
-		<div class="pokemon-block__ball" aria-hidden="true"></div>
+		<div class="pokemon-block__index" aria-hidden="true">
+			{#each team as member (member.id)}
+				<span class={{ current: member.id === activePokemonId }}></span>
+			{/each}
+		</div>
 	</div>
 
 	{#if selectedPokemon}
 		<div class="pokemon-block__screen" aria-live="polite">
-			<section class="pokemon-block__portrait-panel" aria-label="Selected Pokemon portrait">
-				<div class="pokemon-block__scanline" aria-hidden="true"></div>
+			<section class="pokemon-block__portrait-panel" aria-label="Selected Pokémon portrait">
 				<div class="pokemon-block__portrait-slot">
-					{#if selectedDetails?.sprite}
-						<img
-							class="pokemon-block__portrait pokemon-block__portrait--sprite"
-							src={selectedDetails.sprite}
-							alt=""
-							loading="lazy"
-							aria-hidden="true"
-						/>
-					{:else}
-						<img
-							class="pokemon-block__portrait pokemon-block__portrait--sprite"
-							src={getPokemonSpriteUrl(selectedPokemon.id)}
-							alt=""
-							loading="lazy"
-							aria-hidden="true"
-						/>
-					{/if}
+					<img
+						class="pokemon-block__portrait pokemon-block__portrait--sprite"
+						src={getPokemonSpriteUrl(selectedPokemon.id)}
+						alt=""
+						loading="lazy"
+						aria-hidden="true"
+					/>
 				</div>
 			</section>
 
-			<section class="pokemon-block__info-panel" aria-label="Selected Pokemon details">
+			<section class="pokemon-block__info-panel" aria-label="Selected Pokémon details">
 				<div class="pokemon-block__identity">
 					<span>#{String(selectedPokemon.id).padStart(3, '0')}</span>
 					<h2>{selectedDetails?.name ?? selectedPokemon.name}</h2>
 				</div>
 
 				{#if loadingId === selectedPokemon.id}
-					<p class="pokemon-block__status">Loading Pokedex info...</p>
+					<p class="pokemon-block__status">Loading Pokédex info...</p>
 				{:else if error}
 					<p class="pokemon-block__status">{error}</p>
 				{:else if selectedDetails}
 					<p class="pokemon-block__classification">{selectedDetails.genus}</p>
 
-					<div class="pokemon-block__types" aria-label="Pokemon types">
+					<div class="pokemon-block__types" role="group" aria-label="Pokémon types">
 						{#each selectedDetails.types as type (type)}
-							<span>{type}</span>
+							<span data-type={type}>{type}</span>
 						{/each}
 					</div>
 
@@ -287,7 +245,7 @@
 						</div>
 						<div>
 							<dt>Ability</dt>
-							<dd>{selectedDetails.abilities[0]}</dd>
+							<dd>{selectedDetails.ability}</dd>
 						</div>
 					</dl>
 				{:else}
@@ -295,18 +253,22 @@
 				{/if}
 			</section>
 
-			<section class="pokemon-block__flavor-panel" aria-label="Pokedex description">
+			<section class="pokemon-block__flavor-panel" aria-label="Pokédex description">
 				<p>
 					{selectedDetails?.flavorText ||
-						'Choose a teammate to open the regional Pokedex registration file.'}
+						'Choose a teammate to open the regional Pokédex registration file.'}
 				</p>
 			</section>
 		</div>
 	{/if}
 
-	<div class="pokemon-block__team" aria-label="Pokemon team">
+	<div class="pokemon-block__team" role="group" aria-label="Pokémon team">
 		{#each team as pokemon (pokemon.id)}
+			<!-- Keyboard focus can reach the server-rendered team before handlers attach. -->
 			<button
+				{@attach (button) => {
+					if (button === document.activeElement) void selectPokemon(pokemon.id);
+				}}
 				type="button"
 				class={[
 					'pokemon-block__sprite-button',
@@ -327,11 +289,7 @@
 				/>
 				<span>{pokemon.name}</span>
 				{#if pokemonCryUrls[pokemon.id]}
-					<audio
-						data-pokemon-cry
-						src={pokemonCryUrls[pokemon.id]}
-						preload="auto"
-						aria-hidden="true"
+					<audio data-pokemon-cry src={pokemonCryUrls[pokemon.id]} preload="none" aria-hidden="true"
 					></audio>
 				{/if}
 			</button>
@@ -340,388 +298,375 @@
 </div>
 
 <style>
+	/* Pokémon DPPt by aztecwarrior28, CC BY-SA 3.0. See /fonts/license_pokemon-dppt.txt. */
+	@font-face {
+		font-family: 'Pokémon DPPt';
+		src: url('/fonts/pokemon-dppt.woff2') format('woff2');
+		font-display: swap;
+	}
+
+	/* Match the compact pixel type so the details don't wrap and enlarge the grid on first paint. */
+	@font-face {
+		font-family: 'Pokémon DPPt Fallback';
+		font-display: swap;
+		src: local('Arial'), local('Liberation Sans');
+		size-adjust: 64%;
+		ascent-override: 126.95%;
+		descent-override: 29.3%;
+		line-gap-override: 0%;
+	}
+
 	.pokemon-block {
-		--pokemon-grid-size: 1.85rem;
-		position: relative;
+		--case: #e94047;
+		--rim: #862535;
+		--edge: #24313e;
+		--ink: #1b3140;
+		--caption: #3c5662;
+		--line: #9db4ba;
+		--panel: #f7fcfc;
+		--well: #dce8ea;
+		--display: #a1e5e2;
+		--grid: #50b6b87a;
+		--target: #f4ffff75;
+		--selection: #fff4c3;
+		container-type: inline-size;
 		isolation: isolate;
 		display: grid;
-		min-height: min(32rem, calc(142vw - 2rem));
+		grid-template-rows: auto 1fr auto;
 		min-width: 0;
-		grid-template-rows: auto auto minmax(0, 1fr) auto;
-		gap: 0.45rem;
+		min-height: 27rem;
+		gap: 0.5rem;
 		overflow: hidden;
-		border: 0.32rem solid #1d3432;
-		border-radius: 0.35rem;
-		background: #52b878;
-		color: #0d221b;
-		font-family: var(--font-pixel), var(--font-sans);
-		padding: 0.45rem;
-		box-shadow: inset 0 0 0 0.24rem rgb(222 255 221 / 0.5);
+		border: 3px solid var(--edge);
+		border-radius: 1.5rem;
+		padding: 0 0.55rem 0.6rem;
+		background-color: var(--case);
+		box-shadow:
+			inset 0 3px #ffffff50,
+			inset 0 -4px var(--rim);
+		color: var(--ink);
+		font:
+			1.5rem/1 'Pokémon DPPt',
+			'Pokémon DPPt Fallback',
+			var(--font-sans);
+		font-synthesis: none;
 	}
 
-	.pokemon-block::before {
-		position: absolute;
-		inset: 0;
-		z-index: 0;
-		background-image:
-			linear-gradient(90deg, rgb(16 79 58 / 0.28) 2px, transparent 2px),
-			linear-gradient(180deg, rgb(16 79 58 / 0.26) 2px, transparent 2px);
-		background-size:
-			var(--pokemon-grid-size) var(--pokemon-grid-size),
-			var(--pokemon-grid-size) var(--pokemon-grid-size);
-		animation: pokemon-block-grid-drift 36s linear infinite;
-		content: '';
-		opacity: 0.85;
-		pointer-events: none;
+	:global(.dark) .pokemon-block {
+		--case: #2a303e;
+		--rim: #131620;
+		--edge: #0c1220;
+		--ink: #f0f9ff;
+		--caption: #a9c8d8;
+		--line: #40586a;
+		--panel: #1b2534;
+		--well: #334259;
+		--display: #0d3845;
+		--grid: #2cb6bd5e;
+		--target: #59e4e938;
+		--selection: #645331;
 	}
 
-	@keyframes pokemon-block-grid-drift {
-		from {
-			background-position: 0 0;
-		}
-
-		to {
-			background-position: var(--pokemon-grid-size) var(--pokemon-grid-size);
-		}
-	}
-
-	.pokemon-block > * {
-		position: relative;
-		z-index: 1;
-	}
-
-	.pokemon-block__topbar,
 	.pokemon-block__title {
-		position: relative;
-		border: 0.24rem solid #183432;
-		background: rgb(9 44 38 / 0.36);
-		box-shadow: none;
-	}
-
-	.pokemon-block__topbar {
 		display: flex;
-		min-height: 0.75rem;
-		justify-content: space-between;
-		overflow: hidden;
-	}
-
-	.pokemon-block__topbar span {
-		width: 22%;
-		background: linear-gradient(180deg, transparent 48%, rgb(11 35 36 / 0.72) 48% 100%);
-		clip-path: polygon(0 0, 88% 0, 100% 100%, 0 100%);
-	}
-
-	.pokemon-block__topbar span:last-child {
-		transform: scaleX(-1);
-	}
-
-	.pokemon-block__title {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
-		gap: 0.4rem;
-		min-height: 1.55rem;
-		padding: 0.18rem 0.45rem;
-	}
-
-	.pokemon-block__title p {
-		margin: 0;
-		color: #efffee;
-		font-size: clamp(0.68rem, 2.6vw, 0.86rem);
-		font-weight: 900;
-		letter-spacing: -0.02em;
-		text-shadow:
-			0.08rem 0.08rem 0 #1b4f42,
-			-0.04rem -0.04rem 0 #1b4f42;
+		gap: 0.65rem;
+		padding: 0.58rem 0.4rem 0.14rem;
+		color: white;
+		text-shadow: 2px 2px var(--rim);
+		font-size: 1.875rem;
 	}
 
 	.pokemon-block__ball {
-		width: 1.05rem;
+		display: grid;
+		place-items: center;
+		width: 1.5rem;
 		aspect-ratio: 1;
-		border: 0.24rem solid #192c31;
-		border-radius: 999px;
-		background:
-			linear-gradient(180deg, #ef3939 0 45%, #182b31 45% 55%, #f4fbf3 55% 100%);
-		box-shadow: none;
+		background: linear-gradient(#ff5b55 42%, var(--edge) 42% 58%, #fff 58%);
+		border: 2px solid var(--edge);
+		border-radius: 50%;
+	}
+
+	.pokemon-block__ball::after {
+		content: '';
+		width: 0.65rem;
+		aspect-ratio: 1;
+		background: white;
+		border: 2px solid var(--edge);
+		border-radius: 50%;
+	}
+
+	.pokemon-block__index {
+		display: flex;
+		gap: 4px;
+		margin-left: auto;
+		padding: 5px 9px;
+		border-radius: 3px;
+		background: var(--edge);
+		transform: skewX(-20deg);
+	}
+
+	.pokemon-block__index span {
+		width: clamp(5px, 1.8cqw, 10px);
+		height: 0.6rem;
+		background: #617183;
+	}
+
+	.pokemon-block__index .current {
+		background: #ffdc54;
 	}
 
 	.pokemon-block__screen {
 		display: grid;
-		min-height: 0;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 0.45rem;
-	}
-
-	.pokemon-block__portrait-panel,
-	.pokemon-block__info-panel,
-	.pokemon-block__flavor-panel {
-		position: relative;
-		border: 0.26rem solid #183a2f;
-		background: rgb(224 255 209 / 0.22);
-		box-shadow: none;
+		grid-template-columns: minmax(0, 47fr) minmax(0, 53fr);
+		grid-template-rows: 1fr auto;
+		border: 3px solid var(--edge);
+		border-radius: 0.45rem;
+		overflow: hidden;
+		background: var(--panel);
 	}
 
 	.pokemon-block__portrait-panel {
+		position: relative;
 		display: grid;
-		min-height: 10rem;
 		place-items: center;
 		overflow: hidden;
-		background: rgb(224 255 209 / 0.14);
+		background: var(--display);
+		border-right: 2px solid var(--edge);
 	}
 
-	.pokemon-block__scanline {
+	.pokemon-block__portrait-panel::before {
+		content: '';
 		position: absolute;
-		inset: 15% 8% auto;
-		height: 0.16rem;
-		background: #1b6044;
-		box-shadow:
-			0 1.7rem 0 rgb(27 96 68 / 0.5),
-			0 3.4rem 0 rgb(27 96 68 / 0.3);
+		inset: -24px;
+		background-image:
+			linear-gradient(to right, var(--grid) 1px, transparent 1px),
+			linear-gradient(var(--grid) 1px, transparent 1px);
+		background-size: 24px 24px;
+		animation: dex-grid 10s linear infinite;
 	}
 
-	.pokemon-block__team {
-		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: 0.35rem;
-	}
-
-	.pokemon-block__sprite-button {
-		display: grid;
-		min-width: 0;
-		min-height: 3.4rem;
-		place-items: center;
-		gap: 0;
-		border: 0.24rem solid #253338;
-		border-radius: 0;
-		background: rgb(229 255 209 / 0.22);
-		color: #0d221b;
-		cursor: pointer;
-		font: inherit;
-		font-size: clamp(0.52rem, 2vw, 0.66rem);
-		font-weight: 900;
-		line-height: 1;
-		padding: 0.12rem;
-		text-shadow: none;
-		text-transform: capitalize;
-		box-shadow: none;
-		transition:
-			filter 140ms ease,
-			background-color 140ms ease;
-	}
-
-	.pokemon-block__sprite-button:hover,
-	.pokemon-block__sprite-button:focus-visible,
-	.pokemon-block__sprite-button--selected {
-		filter: brightness(1.06) saturate(1.05);
-		transform: none;
-	}
-
-	.pokemon-block__sprite-button:hover {
-		cursor: var(--pokemon-cry-cursor, pointer);
-	}
-
-	.pokemon-block__sprite-button:focus-visible {
-		outline: 0.16rem solid #111f25;
-		outline-offset: 0.12rem;
-	}
-
-	.pokemon-block__sprite-button--selected {
-		border-color: #102d28;
-		background: rgb(201 255 155 / 0.34);
-		box-shadow: none;
-	}
-
-	.pokemon-block__sprite {
-		width: clamp(2.2rem, 13vw, 3.2rem);
-		height: clamp(2.2rem, 13vw, 3.2rem);
-		object-fit: contain;
-		image-rendering: pixelated;
-		filter: none;
-	}
-
-	.pokemon-block__info-panel {
-		display: grid;
-		align-content: start;
-		gap: 0.35rem;
-		padding: 0.5rem;
-	}
-
-	.pokemon-block__identity {
-		display: grid;
-		grid-template-columns: auto minmax(0, 1fr);
-		align-items: center;
-		gap: 0.35rem;
-	}
-
-	.pokemon-block__identity span,
-	.pokemon-block__classification,
-	.pokemon-block__status,
-	.pokemon-block__stats dt {
-		margin: 0;
-		color: #3f4a4b;
-		font-size: clamp(0.62rem, 2.1vw, 0.76rem);
-		font-weight: 900;
-		letter-spacing: -0.04em;
-		text-transform: uppercase;
-	}
-
-	.pokemon-block h2 {
-		margin: 0;
-		color: #1d2527;
-		font-size: clamp(0.88rem, 3.5vw, 1.18rem);
-		font-weight: 900;
-		line-height: 1;
-		text-transform: capitalize;
-		text-shadow: 0.05rem 0.05rem 0 rgb(255 255 255 / 0.6);
-	}
-
-	.pokemon-block__classification {
-		color: #263133;
-		text-transform: none;
+	@keyframes dex-grid {
+		to {
+			transform: translate(24px, 24px);
+		}
 	}
 
 	.pokemon-block__portrait-slot {
 		position: relative;
-		width: min(68%, 10rem);
+		display: grid;
+		place-items: center;
+		width: min(98%, 14rem);
 		aspect-ratio: 1;
+	}
+
+	.pokemon-block__portrait-slot::before,
+	.pokemon-block__portrait-slot::after {
+		content: '';
+		position: absolute;
+		width: 86%;
+		aspect-ratio: 1;
+		border: clamp(4px, 1.6cqw, 9px) solid var(--target);
+		border-radius: 50%;
+	}
+
+	.pokemon-block__portrait-slot::after {
+		width: 36%;
+		box-shadow:
+			-22cqw 0 0 -7cqw var(--target),
+			22cqw 0 0 -7cqw var(--target);
+	}
+
+	.pokemon-block__portrait,
+	.pokemon-block__sprite {
+		position: relative;
 		z-index: 1;
+		image-rendering: pixelated;
+		width: 100%;
+		aspect-ratio: 1;
+		object-fit: contain;
 	}
 
 	.pokemon-block__portrait {
-		width: 100%;
-		height: 100%;
-		object-fit: contain;
-		filter: drop-shadow(0.28rem 0.42rem 0 rgb(45 56 56 / 0.28));
+		filter: drop-shadow(3px 5px 0 #14314045);
 	}
 
-	.pokemon-block__portrait--sprite {
-		image-rendering: pixelated;
+	.pokemon-block__info-panel {
+		display: grid;
+		align-content: center;
+		gap: 0.4rem;
+		padding: 0.65rem clamp(0.4rem, 2.8cqw, 0.95rem);
+		font-size: clamp(1.15rem, 5cqw, 1.5rem);
+	}
+
+	.pokemon-block__identity {
+		display: flex;
+		align-items: baseline;
+		flex-wrap: wrap;
+		gap: 0 0.55rem;
+	}
+
+	.pokemon-block__identity span,
+	.pokemon-block__classification,
+	.pokemon-block__stats dt {
+		color: var(--caption);
+	}
+
+	.pokemon-block h2 {
+		font: inherit;
+		font-size: clamp(1.5rem, 7cqw, 2.25rem);
+		text-shadow: 1px 2px var(--well);
 	}
 
 	.pokemon-block__types {
 		display: flex;
-		flex-wrap: wrap;
-		gap: 0.25rem;
+		gap: 0.35rem;
+		margin-block: 0.12rem 0.28rem;
 	}
 
 	.pokemon-block__types span {
-		min-width: 3.1rem;
-		border: 0.2rem solid #24383a;
-		background: rgb(124 233 156 / 0.24);
-		color: #112020;
-		font-size: clamp(0.54rem, 1.8vw, 0.68rem);
-		font-weight: 900;
+		min-width: min(38%, 4.6rem);
+		background: #66747e;
+		box-shadow:
+			inset 0 2px #ffffff60,
+			inset 0 -2px #0004;
+		border-radius: 4px;
+		color: white;
+		font-size: 0.91em;
 		line-height: 1;
-		padding: 0.18rem 0.3rem;
+		padding: 0.1rem 0.3rem 0.2rem;
 		text-align: center;
 		text-transform: uppercase;
-		text-shadow: 0.04rem 0.04rem 0 rgb(255 255 255 / 0.42);
+		text-shadow: 1px 1px #0009;
 	}
 
-	.pokemon-block__stats {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 0.18rem;
-		margin: 0;
+	.pokemon-block__types [data-type='poison'] {
+		background: #9b4aa5;
+	}
+	.pokemon-block__types [data-type='fighting'] {
+		background: #be5037;
+	}
+	.pokemon-block__types [data-type='dark'] {
+		background: #67544d;
+	}
+	.pokemon-block__types [data-type='bug'] {
+		background: #708628;
+	}
+	.pokemon-block__types [data-type='flying'] {
+		background: #697dbc;
+	}
+	.pokemon-block__types [data-type='rock'] {
+		background: #94732a;
+	}
+	.pokemon-block__types [data-type='fairy'] {
+		background: #c64c85;
 	}
 
 	.pokemon-block__stats div {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		gap: 0.28rem;
+		display: flex;
+		justify-content: space-between;
 		align-items: baseline;
-		border-bottom: 0.08rem solid rgb(43 54 56 / 0.3);
+		flex-wrap: wrap;
+		gap: 0 0.2rem;
+		padding-block: 0.21rem;
+		border-top: 1px dashed var(--line);
 	}
-
 	.pokemon-block__stats dd {
-		margin: 0;
-		min-width: 0;
-		font-size: clamp(0.62rem, 2.2vw, 0.78rem);
-		font-weight: 900;
-		overflow: hidden;
-		text-align: right;
-		text-overflow: ellipsis;
-		text-transform: capitalize;
-		white-space: nowrap;
+		margin-left: auto;
 	}
 
 	.pokemon-block__flavor-panel {
+		grid-column: 1 / -1;
 		display: grid;
-		grid-template-columns: minmax(0, 1fr);
 		align-items: center;
-		gap: 0.35rem;
-		min-height: 4rem;
-		padding: 0.42rem 0.5rem;
+		min-height: 4.1em;
+		border-top: 2px solid var(--edge);
+		background: var(--well);
+		padding: 0.4rem 0.8rem;
+		font-size: clamp(1.3rem, 5.15cqw, 1.55rem);
+		line-height: 1.06;
 	}
 
-	.pokemon-block__flavor-panel p {
-		margin: 0;
-		min-width: 0;
-		max-width: 100%;
-		font-size: clamp(0.84rem, 3.2vw, 1.08rem);
-		font-weight: 900;
-		line-height: 1.12;
-		overflow-wrap: break-word;
-		text-shadow: 0.04rem 0.04rem 0 rgb(255 255 255 / 0.58);
+	.pokemon-block__team {
+		display: grid;
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+		gap: 3px;
+		background: var(--edge);
+		border: 3px solid var(--edge);
+		border-radius: 0.45rem 0.45rem 0.9rem 0.9rem;
+		overflow: hidden;
 	}
 
-	@media (min-width: 48rem) {
-		.pokemon-block {
-			height: 100%;
-			min-height: 100%;
-			gap: 0.35rem;
-			padding: 0.38rem;
+	.pokemon-block__sprite-button {
+		display: grid;
+		place-items: center;
+		padding: 0.2rem 0 0.32rem;
+		min-height: 44px;
+		background: var(--well);
+		cursor:
+			url('/cursors/audio-speaker.svg') 16 16,
+			pointer;
+		font: inherit;
+		font-size: clamp(1rem, 3.9cqw, 1.25rem);
+	}
+
+	.pokemon-block__sprite {
+		width: min(100%, 3.25rem);
+	}
+
+	.pokemon-block__sprite-button--selected {
+		background: var(--selection);
+		box-shadow: inset 0 0 0 3px #ffae2e;
+	}
+
+	.pokemon-block__sprite-button:focus-visible {
+		outline: 3px solid var(--ink);
+		outline-offset: -5px;
+	}
+
+	@container (max-width: 27rem) {
+		.pokemon-block__sprite-button span {
+			display: none;
 		}
-
+		.pokemon-block__sprite-button {
+			padding: 0;
+		}
 		.pokemon-block__screen {
-			grid-template-columns: minmax(0, 0.94fr) minmax(10rem, 1.06fr);
-			grid-template-rows: minmax(0, 1fr) auto;
-			gap: 0.35rem;
+			grid-template-columns: 41% 59%;
 		}
-
-		.pokemon-block__flavor-panel {
-			grid-column: 1 / -1;
-			min-height: 4.65rem;
-		}
-
-		.pokemon-block__portrait-panel {
-			min-height: 0;
-		}
-
-		.pokemon-block__team {
-			grid-template-columns: repeat(6, minmax(0, 1fr));
-		}
-
-		.pokemon-block__sprite-button {
-			min-height: 2.65rem;
-			font-size: 0.52rem;
-		}
-
-		.pokemon-block__sprite {
-			width: clamp(1.75rem, 3.8vw, 2.45rem);
-			height: clamp(1.75rem, 3.8vw, 2.45rem);
-		}
-
 		.pokemon-block__portrait-slot {
-			width: min(72%, 9.5rem);
+			width: 112%;
+			max-width: none;
 		}
-
-		.pokemon-block__info-panel {
-			padding: 0.45rem;
-		}
-
-		.pokemon-block__flavor-panel p {
-			font-size: clamp(0.84rem, 1.72vw, 1rem);
+		.pokemon-block__flavor-panel {
+			min-height: 5em;
 		}
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.pokemon-block::before {
-			animation: none;
+	@container (max-width: 20rem) {
+		.pokemon-block__team {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
-
 		.pokemon-block__sprite-button {
-			transition: none;
+			display: flex;
+			justify-content: center;
+		}
+		.pokemon-block__sprite {
+			width: 2.6rem;
+		}
+		.pokemon-block__types {
+			flex-wrap: wrap;
+		}
+		.pokemon-block__title {
+			font-size: 1.5rem;
+		}
+		.pokemon-block__index {
+			gap: 2px;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.pokemon-block__portrait-panel::before {
+			animation: none;
 		}
 	}
 </style>

@@ -34,3 +34,44 @@ test('Houston leaves its card before the achievement unlocks', async ({ page }) 
 	await expect(page.locator('canvas:popover-open')).toHaveCount(0);
 	await expect.poll(() => unlocked(page)).toEqual(['houston-we-have-liftoff']);
 });
+
+test('the default team works without a PokéAPI connection', async ({ page }) => {
+	const requests: string[] = [];
+	await page.route('https://pokeapi.co/**', (route) => {
+		requests.push(route.request().url());
+		return route.abort();
+	});
+	await page.goto('/');
+	const details = page.getByRole('region', { name: 'Selected Pokémon details' });
+	await expect(details).toContainText('Toxic Mouth Pokémon');
+	await page.getByRole('button', { name: 'Show Yanma details' }).focus();
+	await expect(details).toContainText('Clear Wing Pokémon');
+	await expect(details).toContainText('Speed Boost');
+	expect(requests).toEqual([]);
+});
+
+test('keyboard selection survives a slow JavaScript load', async ({ page }) => {
+	let resume!: () => void;
+	const scripts = new Promise<void>((resolve) => {
+		resume = resolve;
+	});
+	await page.route('**/*', async (route) => {
+		if (route.request().resourceType() === 'script') await scripts;
+		await route.continue();
+	});
+
+	const yanma = page.getByRole('button', { name: 'Show Yanma details' });
+	try {
+		await page.goto('/', { waitUntil: 'commit' });
+		await yanma.focus();
+		await expect(yanma).toBeFocused();
+	} finally {
+		resume();
+	}
+
+	await expect(yanma).toHaveAttribute('aria-pressed', 'true');
+	await expect(yanma).toBeFocused();
+	await expect(page.getByRole('region', { name: 'Selected Pokémon details' })).toContainText(
+		'Clear Wing Pokémon'
+	);
+});

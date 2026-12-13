@@ -4,7 +4,7 @@ const ACHIEVEMENT_DEFINITIONS = {
 	'doodle-artist': { name: 'Doodle Artist' },
 	'houston-we-have-liftoff': { name: 'Houston, We Have Liftoff' },
 	'sticky-icky': { name: 'Sticky Icky' },
-	'pokemon-professor': { name: 'Pokemon Professor' }
+	'pokemon-professor': { name: 'Pokémon Professor' }
 } as const;
 
 export type AchievementId = keyof typeof ACHIEVEMENT_DEFINITIONS;

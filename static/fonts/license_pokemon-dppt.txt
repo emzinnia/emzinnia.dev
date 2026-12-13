@@ -1,0 +1,6 @@
+﻿The FontStruction “Pokemon DPPt”
+(https://fontstruct.com/fontstructions/show/1951915) by “aztecwarrior28” is
+licensed under a Creative Commons Attribution Share Alike license
+(http://creativecommons.org/licenses/by-sa/3.0/).
+
+Web version for The Emma Dex, subset to Latin characters and converted from the PokéCiv TTF to WOFF2. This version is licensed under the same CC BY-SA 3.0 license.
