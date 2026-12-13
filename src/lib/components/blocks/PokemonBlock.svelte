@@ -1,189 +1,31 @@
 <script lang="ts">
 	import { asset } from '$app/paths';
 	import { achievementsStore } from '$lib/stores/achievementsStore.svelte';
-	import { onMount } from 'svelte';
+	import { onDestroy } from 'svelte';
 	import { party } from '$lib/registry/party';
 
-	type Pokemon = {
-		id: number;
-		name: string;
-	};
+	type Member = (typeof party)[number];
+	let { class: className = '' }: { class?: string } = $props();
+	let selected = $state.raw<Member>(party[0]);
+	let activeCry: HTMLAudioElement | undefined;
 
-	type PokemonDetails = (typeof party)[number];
-
-	type PokemonApiResponse = {
-		abilities: { ability: { name: string } }[];
-		base_experience: number;
-		height: number;
-		id: number;
-		name: string;
-		types: { type: { name: string } }[];
-		weight: number;
-	};
-
-	type PokemonSpeciesApiResponse = {
-		flavor_text_entries: {
-			flavor_text: string;
-			language: { name: string };
-			version: { name: string };
-		}[];
-		genera: {
-			genus: string;
-			language: { name: string };
-		}[];
-	};
-
-	type Props = {
-		class?: string;
-		team?: Pokemon[];
-	};
-
-	const pokeApiBaseUrl = 'https://pokeapi.co/api/v2/pokemon';
-	const pokeApiSpeciesBaseUrl = 'https://pokeapi.co/api/v2/pokemon-species';
-	const preferredFlavorTextVersions = ['black', 'white', 'black-2', 'white-2'];
-	const pokemonCryUrls: Partial<Record<number, string>> = {
-		123: asset('/audio/pokemon-cries/123.ogg'),
-		193: asset('/audio/pokemon-cries/193.ogg'),
-		261: asset('/audio/pokemon-cries/261.ogg'),
-		446: asset('/audio/pokemon-cries/446.ogg'),
-		453: asset('/audio/pokemon-cries/453.ogg'),
-		719: asset('/audio/pokemon-cries/719.ogg')
-	};
-
-	let { class: className = '', team = party }: Props = $props();
-
-	const detailsCache = $state<Record<number, PokemonDetails>>(
-		Object.fromEntries(party.map((member) => [member.id, member]))
-	);
-	let activeCry: HTMLAudioElement | null = null;
-	let selectedPokemonId = $state<number | null>(null);
-	let loadingId = $state<number | null>(null);
-	let error = $state<string | null>(null);
-	const activePokemonId = $derived(selectedPokemonId ?? team[0]?.id ?? null);
-
-	const selectedPokemon = $derived(
-		activePokemonId ? (team.find((pokemon) => pokemon.id === activePokemonId) ?? null) : null
-	);
-
-	const selectedDetails = $derived(
-		activePokemonId ? (detailsCache[activePokemonId] ?? null) : null
-	);
-
-	function getPokemonSpriteUrl(id: number): string {
+	function spriteUrl(id: number) {
 		return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
 	}
 
-	function formatPokemonName(name: string): string {
-		return name
-			.split(/[-\s]+/)
-			.filter(Boolean)
-			.map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-			.join(' ');
-	}
-
-	function formatPokemonHeight(heightMeters: number): string {
-		return `${heightMeters.toFixed(1)} m`;
-	}
-
-	function formatPokemonWeight(weightKilograms: number): string {
-		return `${weightKilograms.toFixed(1)} kg`;
-	}
-
-	function normalizeFlavorText(text: string): string {
-		return text.replace(/\s+/g, ' ').replace(/\f/g, ' ').trim();
-	}
-
-	function getFlavorText(data: PokemonSpeciesApiResponse): string {
-		const englishEntries = data.flavor_text_entries.filter((entry) => entry.language.name === 'en');
-		const preferredEntry = englishEntries.find((entry) =>
-			preferredFlavorTextVersions.includes(entry.version.name)
-		);
-
-		return normalizeFlavorText(preferredEntry?.flavor_text ?? englishEntries[0]?.flavor_text ?? '');
-	}
-
-	function getGenus(data: PokemonSpeciesApiResponse): string {
-		return data.genera.find((entry) => entry.language.name === 'en')?.genus ?? 'Pokémon';
-	}
-
-	function playPokemonCry(button: HTMLButtonElement) {
-		const cry = button.querySelector<HTMLAudioElement>('[data-pokemon-cry]');
-
-		if (!cry) {
-			return false;
-		}
+	function activate(pokemon: Member, button: HTMLButtonElement) {
+		selected = pokemon;
+		const cry = button.querySelector('audio');
+		if (!cry) return;
 
 		activeCry?.pause();
 		activeCry = cry;
 		cry.currentTime = 0;
 		void cry.play().catch(() => {});
-		return true;
+		achievementsStore.unlock('pokemon-professor', { animateIfPriorUnlocks: true });
 	}
 
-	function rewardPokemonProfessorSticker() {
-		achievementsStore.unlock('pokemon-professor', {
-			animateIfPriorUnlocks: true
-		});
-	}
-
-	async function fetchPokemonDetails(id: number): Promise<PokemonDetails> {
-		const [response, speciesResponse] = await Promise.all([
-			fetch(`${pokeApiBaseUrl}/${id}`),
-			fetch(`${pokeApiSpeciesBaseUrl}/${id}`)
-		]);
-
-		if (!response.ok || !speciesResponse.ok) {
-			throw new Error('Unable to load Pokédex info.');
-		}
-
-		const data: PokemonApiResponse = await response.json();
-		const speciesData: PokemonSpeciesApiResponse = await speciesResponse.json();
-
-		return {
-			ability: formatPokemonName(data.abilities[0]?.ability.name ?? '—'),
-			baseExperience: data.base_experience,
-			flavorText: getFlavorText(speciesData),
-			genus: getGenus(speciesData),
-			heightMeters: data.height / 10,
-			id: data.id,
-			name: formatPokemonName(data.name),
-			types: data.types.map((type) => type.type.name),
-			weightKilograms: data.weight / 10
-		};
-	}
-
-	async function selectPokemon(id: number) {
-		selectedPokemonId = id;
-		error = null;
-
-		if (detailsCache[id] || loadingId === id) {
-			return;
-		}
-
-		loadingId = id;
-
-		try {
-			detailsCache[id] = await fetchPokemonDetails(id);
-		} catch (fetchError) {
-			if (selectedPokemonId === id)
-				error = fetchError instanceof Error ? fetchError.message : 'Unable to load Pokédex info.';
-		} finally {
-			if (loadingId === id) loadingId = null;
-		}
-	}
-
-	function activatePokemon(id: number, button: HTMLButtonElement) {
-		void selectPokemon(id);
-
-		if (playPokemonCry(button)) {
-			rewardPokemonProfessorSticker();
-		}
-	}
-
-	onMount(() => {
-		if (activePokemonId && !selectedDetails) void selectPokemon(activePokemonId);
-		return () => activeCry?.pause();
-	});
+	onDestroy(() => activeCry?.pause());
 </script>
 
 <div class={['pokemon-block', className]} role="group" aria-label="Pokémon team block">
@@ -191,107 +33,92 @@
 		<span class="pokemon-block__ball" aria-hidden="true"></span>
 		<p>The Emma Dex</p>
 		<div class="pokemon-block__index" aria-hidden="true">
-			{#each team as member (member.id)}
-				<span class={{ current: member.id === activePokemonId }}></span>
+			{#each party as member (member.id)}
+				<span class={{ current: member.id === selected.id }}></span>
 			{/each}
 		</div>
 	</div>
 
-	{#if selectedPokemon}
-		<div class="pokemon-block__screen" aria-live="polite">
-			<section class="pokemon-block__portrait-panel" aria-label="Selected Pokémon portrait">
-				<div class="pokemon-block__portrait-slot">
-					<img
-						class="pokemon-block__portrait pokemon-block__portrait--sprite"
-						src={getPokemonSpriteUrl(selectedPokemon.id)}
-						alt=""
-						loading="lazy"
-						aria-hidden="true"
-					/>
+	<div class="pokemon-block__screen" aria-live="polite">
+		<section class="pokemon-block__portrait-panel" aria-label="Selected Pokémon portrait">
+			<div class="pokemon-block__portrait-slot">
+				<img
+					class="pokemon-block__portrait"
+					src={spriteUrl(selected.id)}
+					alt=""
+					loading="lazy"
+					aria-hidden="true"
+				/>
+			</div>
+		</section>
+
+		<section class="pokemon-block__info-panel" aria-label="Selected Pokémon details">
+			<div class="pokemon-block__identity">
+				<span>#{String(selected.id).padStart(3, '0')}</span>
+				<h2>{selected.name}</h2>
+			</div>
+
+			<p class="pokemon-block__classification">{selected.genus}</p>
+
+			<div class="pokemon-block__types" role="group" aria-label="Pokémon types">
+				{#each selected.types as type (type)}
+					<span data-type={type}>{type}</span>
+				{/each}
+			</div>
+
+			<dl class="pokemon-block__stats">
+				<div>
+					<dt>Height</dt>
+					<dd>{selected.heightMeters.toFixed(1)} m</dd>
 				</div>
-			</section>
-
-			<section class="pokemon-block__info-panel" aria-label="Selected Pokémon details">
-				<div class="pokemon-block__identity">
-					<span>#{String(selectedPokemon.id).padStart(3, '0')}</span>
-					<h2>{selectedDetails?.name ?? selectedPokemon.name}</h2>
+				<div>
+					<dt>Weight</dt>
+					<dd>{selected.weightKilograms.toFixed(1)} kg</dd>
 				</div>
+				<div>
+					<dt>Base XP</dt>
+					<dd>{selected.baseExperience}</dd>
+				</div>
+				<div>
+					<dt>Ability</dt>
+					<dd>{selected.ability}</dd>
+				</div>
+			</dl>
+		</section>
 
-				{#if loadingId === selectedPokemon.id}
-					<p class="pokemon-block__status">Loading Pokédex info...</p>
-				{:else if error}
-					<p class="pokemon-block__status">{error}</p>
-				{:else if selectedDetails}
-					<p class="pokemon-block__classification">{selectedDetails.genus}</p>
-
-					<div class="pokemon-block__types" role="group" aria-label="Pokémon types">
-						{#each selectedDetails.types as type (type)}
-							<span data-type={type}>{type}</span>
-						{/each}
-					</div>
-
-					<dl class="pokemon-block__stats">
-						<div>
-							<dt>Height</dt>
-							<dd>{formatPokemonHeight(selectedDetails.heightMeters)}</dd>
-						</div>
-						<div>
-							<dt>Weight</dt>
-							<dd>{formatPokemonWeight(selectedDetails.weightKilograms)}</dd>
-						</div>
-						<div>
-							<dt>Base XP</dt>
-							<dd>{selectedDetails.baseExperience}</dd>
-						</div>
-						<div>
-							<dt>Ability</dt>
-							<dd>{selectedDetails.ability}</dd>
-						</div>
-					</dl>
-				{:else}
-					<p class="pokemon-block__status">Hover, focus, or tap a teammate for details.</p>
-				{/if}
-			</section>
-
-			<section class="pokemon-block__flavor-panel" aria-label="Pokédex description">
-				<p>
-					{selectedDetails?.flavorText ||
-						'Choose a teammate to open the regional Pokédex registration file.'}
-				</p>
-			</section>
-		</div>
-	{/if}
+		<section class="pokemon-block__flavor-panel" aria-label="Pokédex description">
+			<p>{selected.flavorText}</p>
+		</section>
+	</div>
 
 	<div class="pokemon-block__team" role="group" aria-label="Pokémon team">
-		{#each team as pokemon (pokemon.id)}
+		{#each party as pokemon (pokemon.id)}
 			<!-- Keyboard focus can reach the server-rendered team before handlers attach. -->
 			<button
 				{@attach (button) => {
-					if (button === document.activeElement) void selectPokemon(pokemon.id);
+					if (button === document.activeElement) selected = pokemon;
 				}}
 				type="button"
-				class={[
-					'pokemon-block__sprite-button',
-					activePokemonId === pokemon.id && 'pokemon-block__sprite-button--selected'
-				]}
-				aria-pressed={activePokemonId === pokemon.id}
+				class="pokemon-block__sprite-button"
+				aria-pressed={selected.id === pokemon.id}
 				aria-label={`Show ${pokemon.name} details`}
-				onclick={(event) => activatePokemon(pokemon.id, event.currentTarget)}
-				onfocus={() => selectPokemon(pokemon.id)}
-				onpointerenter={() => selectPokemon(pokemon.id)}
+				onclick={(event) => activate(pokemon, event.currentTarget)}
+				onfocus={() => (selected = pokemon)}
+				onpointerenter={() => (selected = pokemon)}
 			>
 				<img
 					class="pokemon-block__sprite"
-					src={getPokemonSpriteUrl(pokemon.id)}
+					src={spriteUrl(pokemon.id)}
 					alt=""
 					loading="lazy"
 					aria-hidden="true"
 				/>
 				<span>{pokemon.name}</span>
-				{#if pokemonCryUrls[pokemon.id]}
-					<audio data-pokemon-cry src={pokemonCryUrls[pokemon.id]} preload="none" aria-hidden="true"
-					></audio>
-				{/if}
+				<audio
+					src={asset(`/audio/pokemon-cries/${pokemon.id}.ogg`)}
+					preload="none"
+					aria-hidden="true"
+				></audio>
 			</button>
 		{/each}
 	</div>
@@ -614,7 +441,7 @@
 		width: min(100%, 3.25rem);
 	}
 
-	.pokemon-block__sprite-button--selected {
+	.pokemon-block__sprite-button[aria-pressed='true'] {
 		background: var(--selection);
 		box-shadow: inset 0 0 0 3px #ffae2e;
 	}

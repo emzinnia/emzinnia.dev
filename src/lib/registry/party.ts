@@ -1,4 +1,3 @@
-// Keep the displayed PokéAPI fields local for the six permanent team members.
 export const party = [
 	{
 		id: 453,
@@ -72,4 +71,4 @@ export const party = [
 		flavorText:
 			'The sharp scythes on its forearms become increasingly sharp by cutting through hard objects.'
 	}
-];
+] as const;
