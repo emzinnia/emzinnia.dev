@@ -80,13 +80,13 @@
 		hasDrawing = false;
 	}
 
-	function finishSubmitArt() {
+	function finishClear() {
 		isPeeling = false;
 		clearDrawingCanvas();
 		peelCompletionTimer = undefined;
 	}
 
-	function handleSubmitArt() {
+	function clearPage() {
 		if (isPeeling) return;
 
 		achievementsStore.unlock('doodle-artist', {
@@ -96,10 +96,7 @@
 		clearPeelCompletionTimer();
 		isPeeling = true;
 
-		peelCompletionTimer = globalThis.setTimeout(
-			finishSubmitArt,
-			prefersReducedMotion() ? 120 : 920
-		);
+		peelCompletionTimer = globalThis.setTimeout(finishClear, prefersReducedMotion() ? 120 : 920);
 	}
 
 	onDestroy(() => {
@@ -244,18 +241,14 @@
 
 <div class={['doodle-block', className]}>
 	<div class="doodle-block__header">
+		<h2>Doodle pad</h2>
 		{#if hasDrawing}
-			<button
-				type="button"
-				class="doodle-block__submit"
-				disabled={isPeeling}
-				onclick={handleSubmitArt}
-			>
-				Submit My Art
+			<button type="button" class="doodle-block__clear" disabled={isPeeling} onclick={clearPage}>
+				Clear
 			</button>
 		{/if}
 
-		<div class="doodle-block__tools" aria-label="Drawing tools">
+		<div class="doodle-block__tools" role="group" aria-label="Drawing tools">
 			<button
 				type="button"
 				class={['doodle-block__tool', selectedTool === 'pencil' && 'doodle-block__tool--selected']}
@@ -274,10 +267,7 @@
 						class="doodle-block__pencil-stroke"
 						d="M4 20l4.7-1.1L19.8 7.8a2 2 0 0 0 0-2.8l-.8-.8a2 2 0 0 0-2.8 0L5.1 15.3 4 20z"
 					/>
-					<path
-						class="doodle-block__pencil-stroke"
-						d="M14.8 5.6l3.6 3.6M5.1 15.3l3.6 3.6"
-					/>
+					<path class="doodle-block__pencil-stroke" d="M14.8 5.6l3.6 3.6M5.1 15.3l3.6 3.6" />
 				</svg>
 			</button>
 			<button
@@ -287,7 +277,12 @@
 				aria-label="Use eraser tool"
 				onclick={() => (selectedTool = 'eraser')}
 			>
-				<svg class="doodle-block__tool-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+				<svg
+					class="doodle-block__tool-icon"
+					viewBox="0 0 24 24"
+					aria-hidden="true"
+					focusable="false"
+				>
 					<path
 						d="M4.7 14.3 12 7a2.2 2.2 0 0 1 3.1 0L20 11.9a2.2 2.2 0 0 1 0 3.1l-4.7 4.7H8.6l-3.9-3.9a1.1 1.1 0 0 1 0-1.5z"
 						fill="none"
@@ -309,22 +304,13 @@
 		</div>
 	</div>
 
-	<div
-		class={[
-			'doodle-block__paper',
-			isPeeling && 'doodle-block__paper--peeling'
-		]}
-	>
-		<canvas
-			{@attach setupDrawingPad}
-			class="doodle-block__canvas"
-			aria-label="Drawing canvas"
-		>
+	<div class={['doodle-block__paper', isPeeling && 'doodle-block__paper--peeling']}>
+		<canvas {@attach setupDrawingPad} class="doodle-block__canvas" aria-label="Drawing canvas">
 			Drawing canvas
 		</canvas>
 	</div>
 
-	<div class="doodle-block__palette" aria-label="Drawing colors">
+	<div class="doodle-block__palette" role="group" aria-label="Drawing colors">
 		{#each colors as color (color.name)}
 			<button
 				type="button"
@@ -349,26 +335,26 @@
 		display: grid;
 		grid-template-rows: auto minmax(0, 1fr) auto;
 		gap: 0.8rem;
-		min-height: min(34rem, calc(140vw - 2rem));
+		min-height: 0;
 		min-width: 0;
 		overflow: hidden;
 		border: 1px solid rgb(15 23 42 / 0.12);
 		border-radius: 1.5rem;
-		background:
-			radial-gradient(circle at 18% 12%, rgb(255 255 255 / 0.94), transparent 9rem),
-			linear-gradient(135deg, #ffffff, #fbfdff 58%, #f7fafc);
+		background: #b9ceff;
 		color: #172033;
 		padding: 0.9rem;
-		box-shadow:
-			inset 0 0 0 1px rgb(255 255 255 / 0.82),
-			0 1rem 2rem rgb(15 23 42 / 0.07);
 	}
 
 	.doodle-block__header {
 		display: flex;
-		gap: 0.75rem;
+		gap: 0.45rem;
 		align-items: center;
 		justify-content: flex-start;
+	}
+
+	.doodle-block__header h2 {
+		font: 400 clamp(1.05rem, 4vw, 1.35rem)/1.2 var(--font-serif);
+		letter-spacing: -0.04em;
 	}
 
 	.doodle-block__tools {
@@ -379,22 +365,21 @@
 		margin-left: auto;
 	}
 
-	.doodle-block__submit {
+	.doodle-block__clear {
 		border: 1px solid rgb(23 32 51 / 0.18);
 		border-radius: 999px;
 		background: rgb(255 255 255 / 0.9);
 		color: #172033;
 		cursor: pointer;
 		font: inherit;
-		font-family: 'Noto Sans', sans-serif;
+		font-family: var(--font-sans);
 		font-size: 0.78rem;
 		font-weight: 800;
 		letter-spacing: 0.02em;
-		padding: 0.45rem 0.75rem;
-		box-shadow: 0 0.25rem 0 rgb(15 23 42 / 0.08);
+		padding: 0.45rem 0.55rem;
 	}
 
-	.doodle-block__submit:disabled {
+	.doodle-block__clear:disabled {
 		cursor: wait;
 		opacity: 0.62;
 	}
@@ -418,7 +403,6 @@
 		font-size: 0.78rem;
 		font-weight: 800;
 		letter-spacing: 0.02em;
-		box-shadow: 0 0.25rem 0 rgb(15 23 42 / 0.08);
 	}
 
 	.doodle-block__tool-icon {
@@ -435,16 +419,14 @@
 		stroke: currentColor;
 		stroke-linecap: round;
 		stroke-linejoin: round;
-		stroke-width: 2.25
+		stroke-width: 2.25;
 	}
 
 	.doodle-block__tool--selected {
 		border-color: #172033;
-		background: rgb(15 23 42 / 0.04);
+		background: white;
 		color: #172033;
-		box-shadow:
-			inset 0 0 0 1px #172033,
-			0 0.25rem 0 rgb(15 23 42 / 0.08);
+		box-shadow: inset 0 0 0 1px #172033;
 	}
 
 	.doodle-block__paper {
@@ -455,13 +437,9 @@
 		border: 1px solid rgb(15 23 42 / 0.14);
 		border-radius: 1.05rem;
 		background:
-			linear-gradient(rgb(15 23 42 / 0.035) 1px, transparent 1px),
-			linear-gradient(90deg, rgb(15 23 42 / 0.03) 1px, transparent 1px),
-			#ffffff;
+			linear-gradient(rgb(35 59 132 / 0.09) 1px, transparent 1px),
+			linear-gradient(90deg, rgb(35 59 132 / 0.09) 1px, transparent 1px), #ffffff;
 		background-size: 1.25rem 1.25rem;
-		box-shadow:
-			inset 0 0 0 1px rgb(255 255 255 / 0.9),
-			inset 0 -0.8rem 2rem rgb(15 23 42 / 0.035);
 	}
 
 	.doodle-block__paper::after {
@@ -471,8 +449,18 @@
 		width: 38%;
 		border-radius: 55% 0 0 55%;
 		background:
-			linear-gradient(90deg, rgb(255 255 255 / 0), rgb(255 255 255 / 0.9) 42%, rgb(207 216 228 / 0.82)),
-			linear-gradient(180deg, rgb(255 255 255 / 0.75), rgb(143 155 177 / 0.24) 56%, rgb(15 23 42 / 0.18));
+			linear-gradient(
+				90deg,
+				rgb(255 255 255 / 0),
+				rgb(255 255 255 / 0.9) 42%,
+				rgb(207 216 228 / 0.82)
+			),
+			linear-gradient(
+				180deg,
+				rgb(255 255 255 / 0.75),
+				rgb(143 155 177 / 0.24) 56%,
+				rgb(15 23 42 / 0.18)
+			);
 		box-shadow:
 			-1.4rem 0 2.2rem rgb(15 23 42 / 0.16),
 			inset 0.55rem 0 0.8rem rgb(255 255 255 / 0.75),
@@ -495,6 +483,8 @@
 	}
 
 	.doodle-block__canvas {
+		position: absolute;
+		inset: 0;
 		display: block;
 		width: 100%;
 		height: 100%;
@@ -510,12 +500,17 @@
 
 	.doodle-block__swatch {
 		position: relative;
-		aspect-ratio: 1;
-		min-height: 1.65rem;
-		border-color: rgb(15 23 42 / 0.22);
+		height: clamp(1.7rem, 7vw, 2.25rem);
+		cursor: pointer;
+		border: 1px solid rgb(15 23 42 / 0.22);
 		border-radius: 0.45rem;
 		background: var(--swatch-color);
 		box-shadow: none;
+	}
+
+	.doodle-block__swatch[aria-pressed='true'] {
+		outline: 2px solid #172033;
+		outline-offset: 1px;
 	}
 
 	.doodle-block__swatch-label {
@@ -538,8 +533,8 @@
 		32% {
 			opacity: 1;
 			filter: drop-shadow(-0.8rem 0.9rem 1.2rem rgb(15 23 42 / 0.12));
-			transform: perspective(50rem) translate3d(0.45rem, -0.35rem, 0) rotateX(3deg)
-				rotateY(-9deg) rotateZ(1deg) scale(0.995);
+			transform: perspective(50rem) translate3d(0.45rem, -0.35rem, 0) rotateX(3deg) rotateY(-9deg)
+				rotateZ(1deg) scale(0.995);
 		}
 
 		68% {
@@ -591,7 +586,6 @@
 		.doodle-block__paper--peeling::after {
 			animation: none;
 		}
-
 	}
 
 	@keyframes doodle-paper-fade {
