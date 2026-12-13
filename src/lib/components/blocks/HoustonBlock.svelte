@@ -1,10 +1,11 @@
 <script lang="ts">
+	import LocationCaption from './LocationCaption.svelte';
 	import { asset } from '$app/paths';
 	import houstonDayPlate from '$lib/images/optimized/houston-day.webp';
 	import houstonNightPlate from '$lib/images/optimized/houston-night.webp';
 	import { theme } from '$lib/stores';
 	import { achievementsStore } from '$lib/stores/achievementsStore.svelte';
-	import { onDestroy } from 'svelte';
+	import { visibleFrames } from '../visibleFrames';
 	import * as THREE from 'three';
 	import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
@@ -12,34 +13,21 @@
 		class?: string;
 	}
 
-	type RocketAnimation = {
-		basePosition: THREE.Vector3;
-		group: THREE.Group;
-		launchStartedAt: number | null;
-	};
-
-	type RocketStageController = {
-		launch: () => void;
-	};
-
 	let { class: className }: HoustonBlockProps = $props();
 	let hasScene = $state(false);
-	let loadFailed = $state(false);
 	let countdown = $state<number | null>(null);
 	let hasLiftedOff = $state(false);
-	let isLaunching = $state(false);
 	let liftoffNoteVisible = $state(false);
 	let liftoffNoteX = $state(160);
 	let liftoffNoteY = $state(160);
 	let isDark = $derived($theme === 'dark');
 	let skylineImage = $derived(isDark ? houstonNightPlate : houstonDayPlate);
 	let skylineAlt = $derived(isDark ? 'Houston skyline at night' : 'Houston skyline during daytime');
-	let canPressRocket = $derived(hasScene && !loadFailed && !hasLiftedOff && !isLaunching);
+	let canPressRocket = $derived(hasScene && !hasLiftedOff && countdown === null);
 
 	const rocketModel = asset('/simple_rocket.glb');
 	const liftoffAchievementId = 'houston-we-have-liftoff';
-	let rocketStageController: RocketStageController | null = null;
-	let countdownTimer: ReturnType<typeof globalThis.setTimeout> | undefined;
+	let launch: (() => void) | undefined;
 
 	function updateLiftoffNote(event: PointerEvent) {
 		if (!canPressRocket) return;
@@ -53,55 +41,12 @@
 		liftoffNoteVisible = false;
 	}
 
-	function cancelCountdownTimer() {
-		if (countdownTimer === undefined) return;
-
-		globalThis.clearTimeout(countdownTimer);
-		countdownTimer = undefined;
-	}
-
-	function completeCountdown() {
-		countdown = 0;
-		rocketStageController?.launch();
-
-		countdownTimer = globalThis.setTimeout(() => {
-			countdown = null;
-			hasLiftedOff = true;
-			isLaunching = false;
-			countdownTimer = undefined;
-		}, 620);
-	}
-
-	function tickCountdown(nextCount: number) {
-		countdown = nextCount;
-
-		if (nextCount <= 0) {
-			completeCountdown();
-			return;
-		}
-
-		countdownTimer = globalThis.setTimeout(() => {
-			tickCountdown(nextCount - 1);
-		}, 760);
-	}
-
 	function startLiftoff() {
-		if (!canPressRocket) return;
-
+		if (!canPressRocket || !launch) return;
 		hideLiftoffNote();
-		cancelCountdownTimer();
-		isLaunching = true;
-
-		achievementsStore.unlock(liftoffAchievementId, {
-			animateIfPriorUnlocks: true
-		});
-
-		tickCountdown(5);
+		countdown = 5;
+		launch();
 	}
-
-	onDestroy(() => {
-		cancelCountdownTimer();
-	});
 
 	function addUnique<T>(items: T[], item: T) {
 		if (!items.includes(item)) items.push(item);
@@ -137,172 +82,187 @@
 		});
 	}
 
-	function prepareRocket(rocket: THREE.Object3D) {
-		rocket.traverse((child) => {
-			if (!(child instanceof THREE.Mesh)) return;
-
-			child.castShadow = true;
-			child.receiveShadow = true;
-			child.material = Array.isArray(child.material)
-				? child.material.map((material) => prepareMaterial(material))
-				: prepareMaterial(child.material);
-		});
-	}
-
-	function prepareMaterial(material: THREE.Material) {
-		const next = material.clone();
-
-		if (next instanceof THREE.MeshStandardMaterial) {
-			next.roughness = Math.max(next.roughness, 0.52);
-			next.metalness = Math.min(next.metalness, 0.22);
-			next.envMapIntensity = 0.42;
-		}
-
-		return next;
-	}
-
-	function normalizeRocket(rocket: THREE.Object3D, targetHeight: number) {
-		const bounds = new THREE.Box3().setFromObject(rocket);
-		const size = bounds.getSize(new THREE.Vector3());
-		const center = bounds.getCenter(new THREE.Vector3());
-		const height = Math.max(size.y, size.x, size.z, 1);
-
-		rocket.position.sub(center);
-		rocket.scale.setScalar(targetHeight / height);
-	}
-
 	function setupRocketStage(canvas: HTMLCanvasElement) {
-		let frame = 0;
-		let lastTime = performance.now();
 		let disposed = false;
-		let sourceModel: THREE.Group | null = null;
-		const animatedRockets: RocketAnimation[] = [];
-
+		let ready = false;
+		let elapsed: number | null = null;
+		let lastIdleFrame = 0;
+		let flightHeight = 0;
+		let flightDrift = 0;
+		const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 		const scene = new THREE.Scene();
 		const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
-		camera.position.set(0, 0.15, 8);
+		camera.position.z = 8;
+		let renderer: THREE.WebGLRenderer;
+		try {
+			renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, canvas });
+		} catch {
+			return;
+		}
 
-		const renderer = new THREE.WebGLRenderer({
-			alpha: true,
-			antialias: true,
-			canvas,
-			powerPreference: 'high-performance'
+		const rocket = new THREE.Group();
+		const exhaust = new THREE.Group();
+		const key = new THREE.DirectionalLight('#fff1d5', 4.0);
+		key.position.set(-3, 4, 5);
+		const rim = new THREE.DirectionalLight('#a5ccff', 2);
+		rim.position.set(3, 2, -4);
+		scene.add(rocket, key, rim, new THREE.HemisphereLight('#fff5ea', '#b4ccff', 3.5));
+
+		const smokeShape = new THREE.IcosahedronGeometry(1, 1);
+		const smoke = Array.from({ length: 16 }, () => {
+			const puff = new THREE.Mesh(
+				smokeShape,
+				new THREE.MeshBasicMaterial({
+					color: '#fff4df',
+					transparent: true,
+					depthWrite: false
+				})
+			);
+			puff.visible = false;
+			scene.add(puff);
+			return puff;
 		});
-		renderer.outputColorSpace = THREE.SRGBColorSpace;
-		renderer.setClearColor(0x000000, 0);
 
-		const root = new THREE.Group();
-		scene.add(root);
+		const tickMs = 760;
+		const countdownMs = 5 * tickMs;
+		const flightMs = 1850;
 
-		const ambientLight = new THREE.HemisphereLight('#ffe5b4', '#7da8ff', 2.7);
-		scene.add(ambientLight);
+		// Preserve the card's projection while expanding the drawing area over the page.
+		function openSky() {
+			const { left, top, width, height } = canvas.getBoundingClientRect();
+			const skyWidth = Math.min(window.innerWidth, width * 2);
+			const skyLeft = Math.max(0, Math.min(left, window.innerWidth - skyWidth));
+			const skyHeight = Math.max(height, top + height * 1.25);
+			const worldHeight =
+				2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+			flightHeight = (top / height + 1.2) * worldHeight;
+			flightDrift = Math.min(
+				3.1,
+				((window.innerWidth - left - width * 0.75) / height) * worldHeight * 0.75
+			);
 
-		const keyLight = new THREE.DirectionalLight('#fff1c7', 4);
-		keyLight.position.set(-3, 4, 5);
-		scene.add(keyLight);
+			if (!canvas.showPopover) return;
+			canvas.popover = 'manual';
+			canvas.style.left = skyLeft + 'px';
+			canvas.style.width = skyWidth + 'px';
+			canvas.style.height = skyHeight + 'px';
+			canvas.showPopover();
+			renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+			renderer.setSize(skyWidth, skyHeight, false);
+			camera.setViewOffset(width, height, skyLeft - left, -top, skyWidth, skyHeight);
+		}
 
-		const rimLight = new THREE.DirectionalLight('#74b9ff', 2);
-		rimLight.position.set(3, 2, -4);
-		scene.add(rimLight);
+		function render(time: number, delta: number) {
+			if (!ready || hasLiftedOff) return false;
+			const still = reducedMotion.matches;
+			if (elapsed === null && !still && time - lastIdleFrame < 32) return true;
+			lastIdleFrame = time;
+			if (elapsed !== null) {
+				elapsed += delta;
+				const remaining = Math.max(0, Math.ceil((countdownMs - elapsed) / tickMs));
+				countdown = remaining;
+				if (!still && remaining === 0 && !flightHeight) openSky();
+				if (elapsed >= countdownMs + (still ? 600 : flightMs)) {
+					renderer.clear();
+					if (flightHeight) canvas.hidePopover?.();
+					countdown = null;
+					hasLiftedOff = true;
+					achievementsStore.unlock(liftoffAchievementId, { animateIfPriorUnlocks: true });
+					return false;
+				}
+			}
 
-		const resize = () => {
+			const t = still ? 0 : time / 1000;
+			const ignition = THREE.MathUtils.smoothstep(elapsed ?? 0, countdownMs - 850, countdownMs);
+			const progress = Math.max(0, ((elapsed ?? 0) - countdownMs) / flightMs);
+			const lift = progress * progress;
+			const shake = still ? 0 : ignition * (1 - progress) * 0.024;
+			const baseX = camera.aspect * 1.06;
+			rocket.position.set(
+				baseX + lift * lift * flightDrift + Math.sin(t * 94) * shake,
+				0.12 + Math.sin(t * 1.3) * 0.08 * (1 - ignition) + lift * flightHeight,
+				0
+			);
+			// Rotate around the local long axis so the nose follows the flight path.
+			rocket.rotation.set(
+				-0.08,
+				-0.22 + Math.sin(t * 0.85) * 0.48,
+				-0.2 + ignition * 0.18 - Math.atan2(2 * lift * flightDrift, flightHeight),
+				'ZXY'
+			);
+			rocket.visible = !still || countdown !== 0;
+			exhaust.scale.y = (0.7 + ignition * 2.6) * (1 + Math.sin(t * 38) * 0.09);
+
+			for (const [i, puff] of smoke.entries()) {
+				const age = (progress - i * 0.037) / 0.42;
+				puff.visible = !still && age >= 0 && age < 1 && progress > 0;
+				if (!puff.visible) continue;
+				const launchHeight = (i * 0.037) ** 2;
+				puff.position.set(
+					baseX + launchHeight ** 2 * flightDrift + Math.cos(i * 2.4) * age * 0.95,
+					-1.4 + launchHeight * flightHeight - age * 0.72,
+					-0.1
+				);
+				puff.scale.setScalar(0.11 + age * 0.46);
+				puff.material.opacity = (1 - age) * 0.76;
+			}
+
+			renderer.render(scene, camera);
+			return elapsed !== null || !still;
+		}
+
+		const frames = visibleFrames(canvas, render);
+		const resizeObserver = new ResizeObserver(() => {
+			if (flightHeight) return;
 			const { width, height } = canvas.getBoundingClientRect();
-			if (width <= 0 || height <= 0) return;
-
+			if (!width || !height) return;
 			renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 			renderer.setSize(width, height, false);
 			camera.aspect = width / height;
 			camera.updateProjectionMatrix();
-		};
-
-		const resizeObserver = new ResizeObserver(resize);
+			lastIdleFrame = 0;
+			frames.wake();
+		});
 		resizeObserver.observe(canvas);
-		resize();
+		reducedMotion.addEventListener('change', frames.wake);
 
-		const loader = new GLTFLoader();
-		loader.load(
-			rocketModel,
-			(gltf) => {
-				if (disposed) {
-					disposeObject(gltf.scene);
-					return;
-				}
-
-				sourceModel = gltf.scene;
-
-				const rocket = sourceModel.clone(true);
-				const group = new THREE.Group();
-
-				prepareRocket(rocket);
-				normalizeRocket(rocket, 3.3);
-
-				group.position.set(1.05, -0.08, -0.2);
-				group.rotation.set(-0.18, -0.46, -0.32);
-				group.add(rocket);
-				root.add(group);
-
-				animatedRockets.push({
-					basePosition: group.position.clone(),
-					group,
-					launchStartedAt: null
-				});
-
-				hasScene = true;
-			},
-			undefined,
-			() => {
-				loadFailed = true;
+		new GLTFLoader().load(rocketModel, ({ scene: model }) => {
+			if (disposed) {
+				disposeObject(model);
+				return;
 			}
-		);
-
-		const render = (time: number) => {
-			const delta = Math.min((time - lastTime) / 1000, 0.05);
-			const seconds = time / 1000;
-			lastTime = time;
-
-			for (const rocket of animatedRockets) {
-				if (rocket.launchStartedAt !== null) {
-					const progress = Math.min((time - rocket.launchStartedAt) / 1900, 1);
-					const lift = progress * progress;
-
-					rocket.group.position.x = rocket.basePosition.x + lift * 4.9;
-					rocket.group.position.y = rocket.basePosition.y + lift * 6.6;
-					rocket.group.position.z = rocket.basePosition.z - lift * 2.2;
-					rocket.group.rotation.y += 1.1 * delta;
-					rocket.group.rotation.z = -0.38 - lift * 0.9;
-					rocket.group.scale.setScalar(1 - lift * 0.22);
-					continue;
-				}
-
-				rocket.group.position.y = rocket.basePosition.y + Math.sin(seconds * 0.82) * 0.12;
-				rocket.group.rotation.y += 0.34 * delta;
-				rocket.group.rotation.z = -0.32 + Math.sin(seconds * 0.62) * 0.035;
+			const flame = model.getObjectByName('flame');
+			const nozzle = model.getObjectByName('engine_nozzle');
+			if (flame instanceof THREE.Mesh && nozzle) {
+				// Stretch the plume from the nozzle, never from the center of the flame.
+				exhaust.position.y = new THREE.Box3().setFromObject(nozzle).min.y;
+				model.add(exhaust);
+				exhaust.attach(flame);
+				flame.material = flame.material.clone();
+				flame.material.emissive.set('#ff8900');
+				flame.material.emissiveIntensity = 1.25;
 			}
+			model.scale.setScalar(0.9);
+			rocket.add(model);
+			ready = true;
+			hasScene = true;
+			frames.wake();
+		});
 
-			renderer.render(scene, camera);
-			frame = requestAnimationFrame(render);
+		launch = () => {
+			elapsed = 0;
+			frames.wake();
 		};
-
-		frame = requestAnimationFrame(render);
-
-		const controller = {
-			launch: () => {
-				const startedAt = performance.now();
-				for (const rocket of animatedRockets) {
-					rocket.launchStartedAt = startedAt;
-				}
-			}
-		};
-		rocketStageController = controller;
 
 		return () => {
 			disposed = true;
-			cancelAnimationFrame(frame);
-			if (rocketStageController === controller) rocketStageController = null;
+			launch = undefined;
+			frames.dispose();
+			reducedMotion.removeEventListener('change', frames.wake);
 			resizeObserver.disconnect();
-			disposeObject(root);
-			if (sourceModel) disposeObject(sourceModel);
+			disposeObject(scene);
 			renderer.dispose();
+			renderer.forceContextLoss();
 		};
 	}
 </script>
@@ -316,28 +276,28 @@
 		decoding="async"
 	/>
 
-	<div class="houston-block__stage" class:houston-block__stage--ready={hasScene} aria-hidden="true">
-		<canvas {@attach setupRocketStage} class="houston-block__canvas"></canvas>
-		{#if loadFailed}
-			<div class="houston-block__fallback"></div>
-		{/if}
-	</div>
+	{#if !hasLiftedOff}
+		<div
+			class={['houston-block__stage', hasScene && 'houston-block__stage--ready']}
+			aria-hidden="true"
+		>
+			<canvas {@attach setupRocketStage} class="houston-block__canvas"></canvas>
+		</div>
 
-	<div class="houston-block__scrim" aria-hidden="true"></div>
-
-	<button
-		type="button"
-		class="houston-block__rocket-trigger"
-		aria-label="Press rocket for liftoff"
-		disabled={!canPressRocket}
-		data-testid="houston-liftoff-trigger"
-		onclick={startLiftoff}
-		onpointerenter={updateLiftoffNote}
-		onpointermove={updateLiftoffNote}
-		onpointerleave={hideLiftoffNote}
-		onfocus={() => (canPressRocket ? (liftoffNoteVisible = true) : undefined)}
-		onblur={hideLiftoffNote}
-	></button>
+		<button
+			type="button"
+			class="houston-block__rocket-trigger"
+			aria-label="Press rocket for liftoff"
+			disabled={!canPressRocket}
+			data-testid="houston-liftoff-trigger"
+			onclick={startLiftoff}
+			onpointerenter={updateLiftoffNote}
+			onpointermove={updateLiftoffNote}
+			onpointerleave={hideLiftoffNote}
+			onfocus={() => (canPressRocket ? (liftoffNoteVisible = true) : undefined)}
+			onblur={hideLiftoffNote}
+		></button>
+	{/if}
 
 	{#if countdown !== null}
 		<div
@@ -345,15 +305,16 @@
 			data-testid="houston-liftoff-countdown"
 			aria-live="polite"
 		>
-			<span>Mission control</span>
-			<strong>{countdown}</strong>
+			{#if countdown > 0}
+				<span>Mission control</span>
+				<strong>{countdown}</strong>
+			{:else}
+				<strong class="houston-block__go">Liftoff!</strong>
+			{/if}
 		</div>
 	{/if}
 
-	<div class="houston-block__label">
-		<span class="font-serif text-xl text-white drop-shadow-lg">From</span>
-		<span class="font-serif text-lg text-white/90 drop-shadow-lg">Houston, TX</span>
-	</div>
+	<LocationCaption label="From" city="Houston, TX" />
 </div>
 
 <span
@@ -372,18 +333,14 @@
 <style>
 	.houston-block {
 		position: relative;
-		min-height: min(22rem, calc(100vw - 2rem));
 		overflow: hidden;
-		border: 1px solid var(--border-color);
 		border-radius: 1.5rem;
 		background: #0b1b2c;
 		isolation: isolate;
 	}
 
 	.houston-block__image,
-	.houston-block__stage,
-	.houston-block__scrim,
-	.houston-block__fallback {
+	.houston-block__stage {
 		position: absolute;
 		inset: 0;
 	}
@@ -401,7 +358,7 @@
 	.houston-block__stage {
 		z-index: 10;
 		pointer-events: none;
-		filter: drop-shadow(0 1.75rem 2rem rgb(0 0 0 / 0.42));
+		filter: drop-shadow(0 0.3rem 0.4rem rgb(0 0 0 / 0.16));
 	}
 
 	.houston-block__canvas {
@@ -412,34 +369,25 @@
 		transition: opacity 420ms ease;
 	}
 
+	.houston-block__canvas:popover-open {
+		position: fixed;
+		inset: 0 auto auto 0;
+		z-index: 100;
+		pointer-events: none;
+		background: transparent;
+		border: 0;
+		margin: 0;
+		padding: 0;
+		max-height: none;
+		max-width: none;
+		filter: drop-shadow(0 0.4rem 0.5rem rgb(0 0 0 / 22%));
+	}
+	.houston-block__canvas::backdrop {
+		pointer-events: none;
+	}
+
 	.houston-block__stage--ready .houston-block__canvas {
 		opacity: 1;
-	}
-
-	.houston-block__fallback {
-		background:
-			radial-gradient(circle at 64% 36%, rgb(255 245 197 / 0.22), transparent 32%),
-			radial-gradient(circle at 72% 58%, rgb(82 163 255 / 0.18), transparent 26%);
-	}
-
-	.houston-block__scrim {
-		z-index: 20;
-		background:
-			linear-gradient(180deg, rgb(4 17 31 / 0.28), transparent 34%),
-			linear-gradient(0deg, rgb(1 8 15 / 0.72), rgb(1 8 15 / 0.18) 54%, transparent),
-			linear-gradient(90deg, rgb(1 8 15 / 0.56), transparent 58%);
-		pointer-events: none;
-	}
-
-	.houston-block__label {
-		position: absolute;
-		inset: 0;
-		z-index: 30;
-		display: flex;
-		align-items: flex-end;
-		justify-content: space-between;
-		padding: 1.25rem;
-		pointer-events: none;
 	}
 
 	.houston-block__rocket-trigger {
@@ -447,7 +395,7 @@
 		z-index: 40;
 		top: 9%;
 		right: 4%;
-		width: min(48%, 12rem);
+		width: 50%;
 		height: 78%;
 		padding: 0;
 		background: transparent;
@@ -469,7 +417,7 @@
 
 	.houston-block__countdown {
 		position: absolute;
-		inset: 0;
+		inset: 0 52% 8% 0;
 		z-index: 35;
 		display: grid;
 		place-content: center;
@@ -477,13 +425,15 @@
 		gap: 0.35rem;
 		color: white;
 		text-align: center;
-		text-shadow: 0 0.15rem 0.8rem rgb(0 0 0 / 0.72);
+		text-shadow:
+			0 2px 1px #142949,
+			0 0 8px #142949;
 		pointer-events: none;
 	}
 
 	.houston-block__countdown span {
 		font-family: var(--font-sans);
-		font-size: 0.68rem;
+		font-size: clamp(0.52rem, 1.65vw, 0.68rem);
 		font-weight: 850;
 		letter-spacing: 0.12em;
 		text-transform: uppercase;
@@ -491,8 +441,12 @@
 
 	.houston-block__countdown strong {
 		font-family: var(--font-sans);
-		font-size: clamp(4.6rem, 20vw, 8rem);
+		font-size: clamp(3rem, 16vw, 5rem);
 		line-height: 0.9;
+	}
+
+	.houston-block__countdown .houston-block__go {
+		font-size: clamp(1.1rem, 4.5vw, 1.7rem);
 	}
 
 	.houston-block__liftoff-note {
@@ -511,7 +465,6 @@
 		background: var(--card-bg);
 		border: 1px solid color-mix(in srgb, var(--transit-yellow-500) 58%, var(--border-color));
 		border-radius: 999px;
-		box-shadow: 0 0.8rem 1.8rem color-mix(in srgb, var(--caroline-blue-500) 22%, transparent);
 		opacity: 0;
 		pointer-events: none;
 		transform: translate(0.85rem, 0.85rem) scale(0.96);
@@ -523,12 +476,6 @@
 	.houston-block__liftoff-note--visible {
 		opacity: 1;
 		transform: translate(0.85rem, 0.85rem) scale(1);
-	}
-
-	@media (min-width: 48rem) {
-		.houston-block {
-			min-height: 100%;
-		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
