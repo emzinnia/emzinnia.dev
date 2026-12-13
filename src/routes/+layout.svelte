@@ -22,8 +22,8 @@
 	}
 
 	onMount(() => {
-		theme.init();
 		achievementsStore.init();
+		return theme.init();
 	});
 </script>
 
@@ -31,25 +31,19 @@
 	<link rel="icon" type="image/png" href={asset('/favicon.png')} />
 	<script>
 		(function () {
-			const settingsKey = 'emzinnia:user-settings';
-			let stored = null;
+			const root = document.documentElement;
+			let stored;
 			try {
-				const raw = localStorage.getItem(settingsKey);
-				if (raw) {
-					const parsed = JSON.parse(raw);
-					if (parsed?.theme === 'light' || parsed?.theme === 'dark') {
-						stored = parsed.theme;
-					}
-				}
+				stored = localStorage.getItem('theme');
+				const settings = JSON.parse(localStorage.getItem('emzinnia:user-settings'));
+				if (settings?.theme === 'light' || settings?.theme === 'dark') stored = settings.theme;
 			} catch {}
-			stored = stored || localStorage.getItem('theme');
-			const preferred = window.matchMedia('(prefers-color-scheme: dark)').matches
-				? 'dark'
-				: 'light';
-			const theme = stored || preferred;
-			if (theme === 'dark') {
-				document.documentElement.classList.add('dark');
-			}
+			const automatic = stored !== 'light' && stored !== 'dark';
+			root.toggleAttribute('data-system-theme', automatic);
+			root.classList.toggle(
+				'dark',
+				automatic ? window.matchMedia('(prefers-color-scheme: dark)').matches : stored === 'dark'
+			);
 		})();
 	</script>
 </svelte:head>

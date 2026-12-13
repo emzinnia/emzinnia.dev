@@ -147,3 +147,20 @@ test('a sticker survives a reload and returns to the tray when cleared', async (
 	await expect(placed).toHaveCount(0);
 	await expect(sticker).toBeVisible();
 });
+
+test('the theme follows the system until the reader chooses a preference', async ({ page }) => {
+	await page.emulateMedia({ colorScheme: 'light' });
+	await page.goto('/');
+	const toDark = page.getByRole('button', { name: 'Switch to dark mode' });
+	const toLight = page.getByRole('button', { name: 'Switch to light mode' });
+	await expect(toDark).toBeVisible();
+	await page.emulateMedia({ colorScheme: 'dark' });
+	await expect(toLight).toBeVisible();
+	await toLight.click();
+	await page.emulateMedia({ colorScheme: 'light' });
+	await page.emulateMedia({ colorScheme: 'dark' });
+	await expect(toDark).toBeVisible();
+	await page.reload();
+	await expect(page.locator('html')).not.toHaveClass(/dark/);
+	await expect(toDark).toBeVisible();
+});

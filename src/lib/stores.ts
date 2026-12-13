@@ -1,101 +1,50 @@
-import { browser } from '$app/environment';
 import { writable } from 'svelte/store';
 
-export type ThemeMode = 'light' | 'dark';
+type ThemeMode = 'light' | 'dark';
+const settingsKey = 'emzinnia:user-settings';
+const { subscribe, set } = writable<ThemeMode>('light');
 
-const SETTINGS_KEY = 'emzinnia:user-settings';
-const LEGACY_THEME_KEY = 'theme';
-
-function isThemeMode(value: string | null | undefined): value is ThemeMode {
-	return value === 'light' || value === 'dark';
+function applyTheme(mode: ThemeMode) {
+	document.documentElement.classList.toggle('dark', mode === 'dark');
+	set(mode);
 }
 
-function readStoredTheme(): ThemeMode | null {
-	if (!browser) return null;
-
+function saveTheme(mode: ThemeMode) {
 	try {
-		const rawSettings = localStorage.getItem(SETTINGS_KEY);
-		if (rawSettings) {
-			const parsed = JSON.parse(rawSettings) as { theme?: unknown };
-			if (typeof parsed.theme === 'string' && isThemeMode(parsed.theme)) {
-				return parsed.theme;
-			}
-		}
+		const settings = JSON.parse(localStorage.getItem(settingsKey) ?? '{}');
+		localStorage.setItem(settingsKey, JSON.stringify({ ...settings, theme: mode }));
 	} catch {
-		// Ignore stale or malformed settings from earlier site versions.
+		// A malformed settings record can still fall back to the legacy key.
 	}
-
-	const legacyTheme = localStorage.getItem(LEGACY_THEME_KEY);
-	return isThemeMode(legacyTheme) ? legacyTheme : null;
-}
-
-function getSystemTheme(): ThemeMode {
-	return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-}
-
-function getResolvedTheme(): ThemeMode {
-	if (!browser) return 'light';
-	return readStoredTheme() ?? getSystemTheme();
-}
-
-function applyTheme(value: ThemeMode) {
-	if (!browser) return;
-	document.documentElement.classList.toggle('dark', value === 'dark');
-}
-
-function persistTheme(value: ThemeMode) {
-	if (!browser) return;
-
 	try {
-		const rawSettings = localStorage.getItem(SETTINGS_KEY);
-		const parsed = rawSettings ? (JSON.parse(rawSettings) as Record<string, unknown>) : {};
-		localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...parsed, theme: value }));
-		localStorage.setItem(LEGACY_THEME_KEY, value);
+		localStorage.setItem('theme', mode);
 	} catch {
-		localStorage.setItem(LEGACY_THEME_KEY, value);
+		// Theme switching also works when storage is blocked.
 	}
-}
-
-// Match the server markup until the root layout calls init() after hydration.
-const { subscribe, set: setThemeStore, update: updateThemeStore } = writable<ThemeMode>('light');
-
-let hasThemeListener = false;
-
-function handleSystemThemeChange(event: MediaQueryListEvent) {
-	if (readStoredTheme()) return;
-
-	const nextTheme: ThemeMode = event.matches ? 'dark' : 'light';
-	applyTheme(nextTheme);
-	setThemeStore(nextTheme);
 }
 
 export const theme = {
 	subscribe,
-	set: (value: ThemeMode) => {
-		persistTheme(value);
-		applyTheme(value);
-		setThemeStore(value);
+	init() {
+		// The head script resolves the initial preference before first paint.
+		const root = document.documentElement;
+		if (!root.hasAttribute('data-system-theme')) {
+			set(root.classList.contains('dark') ? 'dark' : 'light');
+			return;
+		}
+		const media = window.matchMedia('(prefers-color-scheme: dark)');
+		function followSystem() {
+			if (root.hasAttribute('data-system-theme')) applyTheme(media.matches ? 'dark' : 'light');
+		}
+		followSystem();
+		media.addEventListener('change', followSystem);
+		return () => media.removeEventListener('change', followSystem);
 	},
-	toggle: () => {
-		updateThemeStore((current) => {
-			const nextTheme: ThemeMode = current === 'light' ? 'dark' : 'light';
-			persistTheme(nextTheme);
-			applyTheme(nextTheme);
-			return nextTheme;
-		});
-	},
-	init: () => {
-		if (!browser) return;
-
-		const initialTheme = getResolvedTheme();
-		applyTheme(initialTheme);
-		setThemeStore(initialTheme);
-
-		if (hasThemeListener) return;
-
-		window
-			.matchMedia('(prefers-color-scheme: dark)')
-			.addEventListener('change', handleSystemThemeChange);
-		hasThemeListener = true;
+	toggle() {
+		const root = document.documentElement;
+		const mode = root.classList.contains('dark') ? 'light' : 'dark';
+		root.removeAttribute('data-system-theme');
+		applyTheme(mode);
+		saveTheme(mode);
 	}
 };
