@@ -2,7 +2,7 @@
 alwaysApply: true
 ---
 
-# **Cursor Rules — Svelte 5 / Tailwind / Vite / Vitest / ESLint / Playwright / Prisma**
+# **Cursor Rules — Svelte 5 / Tailwind / Vite / Vitest / ESLint / Playwright**
 
 ## **General Principles**
 
@@ -64,29 +64,6 @@ alwaysApply: true
 
 ---
 
-# **Prisma Database Practices**
-
-### **Schema Design**
-
-* Use meaningful naming conventions: singular model names, camelCase fields.
-* Add indexes explicitly when beneficial.
-* Prefer `@relation` fields for clarity over implicit relations.
-* Avoid unnecessary cascading deletes unless the domain guarantees it.
-
-### **Queries**
-
-* Co-locate database logic in `lib/server/db/*`.
-* Avoid business logic inside API routes.
-* Use `PrismaClient` via a singleton pattern.
-* Assume typed queries enforce correctness—do not add redundant runtime validations.
-
-### **Migrations**
-
-* Migrate often, in small steps.
-* Never manually edit migration SQL unless absolutely required.
-
----
-
 # **Vitest**
 
 ### **Unit Test Style**
@@ -96,13 +73,6 @@ alwaysApply: true
 * Use `describe` blocks meaningfully to communicate intent.
 * Prefer `assert` over `expect` when clarity improves.
 * Do not mock unnecessarily; prefer realistic data.
-
-### **Svelte Component Tests**
-
-* Keep DOM queries semantic (`getByRole`, `getByLabelText`).
-* Don’t test Tailwind classes; test visible behavior.
-
----
 
 # **Playwright E2E**
 
@@ -129,8 +99,7 @@ alwaysApply: true
 
   * TypeScript rules,
   * Svelte plugin,
-  * Tailwind class sorting plugin,
-  * Prettier for formatting.
+  * Prettier for formatting and Tailwind class sorting.
 * Enforce consistent import ordering.
 * Ban default exports except for Svelte components.
 * Do not disable lint rules unless there is strong justification.
@@ -139,24 +108,9 @@ alwaysApply: true
 
 # **Architecture & Project Structure**
 
-### **Directory Structure**
-
-```
-src/
-  lib/
-    components/
-    stores/
-    utils/
-    server/
-      db/
-      services/
-  routes/
-  styles/
-```
-
 ### **Principles**
 
-* Keep domain logic in `lib/server/services`, not routes.
+* Keep server logic in `src/lib/server`.
 * Keep utilities pure; avoid hidden side effects.
 * Return typed values everywhere—never `any`.
 * Never put environment-dependent behavior in shared client/server modules.
@@ -245,4 +199,3 @@ When Cursor generates code:
 * Implement complicated abstractions prematurely.
 * Use default exports (except Svelte components).
 * Add CSS files unless unavoidable.
-

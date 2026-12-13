@@ -1,16 +1,19 @@
 # emzinnia.dev
 
-Personal site built with [SvelteKit](https://kit.svelte.dev/) and Svelte 5 (runes). This branch is a redesign in progress.
-
-## Prerequisites
-
-- Node.js (see `.nvmrc` if present, or use a current LTS)
+Personal site built with [SvelteKit](https://svelte.dev/docs/kit) and Svelte 5.
 
 ## Setup
 
+Use a current Node.js LTS release and run the following commands.
+
 ```bash
-npm install
+npm ci
+npm run dev
 ```
+
+The changelog uses `GITHUB_ACCESS_TOKEN` from the server environment. Set `GITHUB_REPOSITORY` to `owner/repo` to override the default repository. The rest of the site works without these settings.
+
+For browser tests, install Chromium once with `npx playwright install chromium`.
 
 ## Scripts
 
@@ -28,6 +31,6 @@ npm install
 
 When a fixed heading or its font changes, update the text in `scripts/subset-fonts.mjs` and run `npm run fonts`. The full fonts are available for additional characters.
 
-## AI / contributors
+## Contributing
 
 See [AGENTS.md](AGENTS.md) for tooling notes (e.g. Svelte MCP, conventions).
