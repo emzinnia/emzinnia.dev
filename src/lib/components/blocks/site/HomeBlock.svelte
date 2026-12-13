@@ -1,7 +1,6 @@
 <script lang="ts">
 	import LocationCaption from '../LocationCaption.svelte';
-	import { onMount, type Component } from 'svelte';
-	import type { Attachment } from 'svelte/attachments';
+	import { onMount } from 'svelte';
 	import { theme } from '$lib/stores';
 	import seattleDaySmall from '$lib/images/optimized/seattle-day-small.avif';
 	import seattleNightSmall from '$lib/images/optimized/seattle-night-small.avif';
@@ -27,33 +26,11 @@
 	let isDark = $derived($theme === 'dark');
 	let reflectionImage = $derived(isDark ? seattleNightPlate : seattleDayPlate);
 	let imageAlt = $derived(isDark ? 'Seattle skyline at night' : 'Seattle skyline during daytime');
-	let SpaceNeedleModel = $state<Component<{
-		variant: 'overlay';
-		reflectionImage: string;
-		reflectionIsDark: boolean;
-	}> | null>(null);
-	let isLoadingModel = false;
+	let modelRequested = $state(false);
 
-	async function loadModel() {
-		if (SpaceNeedleModel || isLoadingModel) return;
-
-		isLoadingModel = true;
-		const module = await import('$lib/components/hero/SpaceNeedleHeroModel.svelte');
-		SpaceNeedleModel = module.default;
+	function requestModel() {
+		modelRequested = true;
 	}
-
-	const loadModelOnIntent: Attachment<HTMLDivElement> = (element) => {
-		const handleIntent = () => void loadModel();
-		element.addEventListener('pointerenter', handleIntent, { once: true });
-		element.addEventListener('pointerdown', handleIntent, { once: true });
-		element.addEventListener('focusin', handleIntent, { once: true });
-
-		return () => {
-			element.removeEventListener('pointerenter', handleIntent);
-			element.removeEventListener('pointerdown', handleIntent);
-			element.removeEventListener('focusin', handleIntent);
-		};
-	};
 </script>
 
 <div class="home-block relative overflow-hidden rounded-3xl {className}">
@@ -86,13 +63,17 @@
 	</picture>
 
 	<div
-		{@attach loadModelOnIntent}
+		onpointerenter={requestModel}
+		onpointerdown={requestModel}
+		onfocusin={requestModel}
 		class="home-model"
 		role="group"
 		aria-label="Interactive Space Needle model"
 	>
-		{#if SpaceNeedleModel}
-			<SpaceNeedleModel variant="overlay" {reflectionImage} reflectionIsDark={isDark} />
+		{#if modelRequested}
+			{#await import('$lib/components/hero/SpaceNeedleHeroModel.svelte') then { default: SpaceNeedleModel }}
+				<SpaceNeedleModel {reflectionImage} reflectionIsDark={isDark} />
+			{/await}
 		{/if}
 	</div>
 
@@ -112,16 +93,12 @@
 		height: 100%;
 		object-fit: cover;
 		object-position: center 40%;
-		opacity: 1;
-		transition: opacity 0.6s ease-in-out;
 	}
 
 	.home-model {
 		position: absolute;
 		inset: 0;
 		z-index: 10;
-		opacity: 1;
 		filter: drop-shadow(0 2rem 2.5rem rgb(0 0 0 / 0.32));
-		pointer-events: auto;
 	}
 </style>

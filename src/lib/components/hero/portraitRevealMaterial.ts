@@ -152,7 +152,6 @@ const fragmentShader = `
  varying vec2 vSurfaceUv;
  varying vec2 vBrushUv;
  varying float vRipple;
-		// Simplex noise for organic blob shape
 		vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
 		vec2 mod289(vec2 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
 		vec3 permute(vec3 x) { return mod289(((x*34.0)+1.0)*x); }
@@ -165,19 +164,16 @@ const fragmentShader = `
 			vec2 simplexCell = floor(v + dot(v, simplexConstants.yy));
 			vec2 corner0Offset = v - simplexCell + dot(simplexCell, simplexConstants.xx);
 
-			// Choose which neighboring corner comes second inside this simplex triangle.
 			vec2 cornerStep = (corner0Offset.x > corner0Offset.y)
 				? vec2(1.0, 0.0)
 				: vec2(0.0, 1.0);
 			vec4 cornerOffsets = corner0Offset.xyxy + simplexConstants.xxzz;
 			cornerOffsets.xy -= cornerStep;
 
-			// Hash the three corners so each one gets a stable gradient direction.
 			simplexCell = mod289(simplexCell);
 			vec3 gradientHash = permute(permute(simplexCell.y + vec3(0.0, cornerStep.y, 1.0))
 				+ simplexCell.x + vec3(0.0, cornerStep.x, 1.0));
 
-			// Weight each corner contribution based on its distance from the sample point.
 			vec3 cornerFalloff = max(0.5 - vec3(
 				dot(corner0Offset, corner0Offset),
 				dot(cornerOffsets.xy, cornerOffsets.xy),
@@ -207,7 +203,6 @@ const fragmentShader = `
   // similar depth. World-space X/Y also preserve the face proportions on mobile.
   float distanceAlongSurface = surfaceDistance(vBrushUv, vSurfaceUv);
 
-  // Small, surface-anchored variations give the boundary a soft organic edge.
   float flow = snoise(uv * 9.0 + vec2(uTime * 0.035, -uTime * 0.025));
   float detail = snoise(uv * 22.0 - vec2(uTime * 0.025, 0.0));
   float distanceToEdge = distanceAlongSurface + (flow + detail * 0.3) * uNoiseAmplitude * uProgress
@@ -217,7 +212,6 @@ const fragmentShader = `
   float mask = (1.0 - smoothstep(radius - feather, radius + feather, distanceToEdge)) * uProgress;
 
   vec3 rgb = mix(texture2D(uTexture1, uv).rgb, texture2D(uTexture2, uv).rgb, mask);
-  // Subtle crest highlights and trough shadows make the surface waves readable.
   rgb += vRipple * vec3(0.16, 0.20, 0.23);
   float luminance = dot(rgb, vec3(0.299, 0.587, 0.114));
   rgb = mix(vec3(luminance), rgb, uSaturationBoost);

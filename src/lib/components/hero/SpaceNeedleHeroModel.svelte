@@ -1,18 +1,8 @@
 <script lang="ts">
 	import { visibleFrames } from '../visibleFrames';
-	import defaultReflectionImage from '$lib/images/optimized/seattle-day.webp';
 	import spaceNeedleModel from '$lib/assets/models/space_needle_v2_reference_study.glb';
 	import * as THREE from 'three';
 	import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-
-	type Props = {
-		canvasSize?: number | null;
-		variant?: 'hero' | 'overlay';
-		/** Seattle plate currently visible behind the model, also used as the PMREM reflection source. */
-		reflectionImage?: string;
-		/** True when the visible Seattle plate is the dark/night version. */
-		reflectionIsDark?: boolean;
-	};
 
 	type ChromePart = 'spire' | 'windowBand' | 'deck' | 'base' | 'body';
 	type ChromeReflectionUniforms = {
@@ -68,15 +58,12 @@
 	};
 
 	let {
-		canvasSize = null,
-		variant = 'hero',
-		reflectionImage = defaultReflectionImage,
-		reflectionIsDark = false
-	}: Props = $props();
-
-	const canvasStyle = $derived(
-		canvasSize ? `width: ${canvasSize}px; height: ${canvasSize}px;` : undefined
-	);
+		reflectionImage,
+		reflectionIsDark
+	}: {
+		reflectionImage: string;
+		reflectionIsDark: boolean;
+	} = $props();
 
 	function canUseWebGL(): boolean {
 		if (typeof document === 'undefined') return false;
@@ -709,15 +696,7 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 	}
 </script>
 
-<div
-	class={[
-		'space-needle-hero',
-		canvasSize && 'space-needle-hero--sized',
-		variant === 'overlay' && 'space-needle-hero--overlay'
-	]}
-	style={canvasStyle}
-	aria-hidden="true"
->
+<div class="space-needle-hero" aria-hidden="true">
 	<div
 		{@attach setupSpaceNeedle(reflectionImage, reflectionIsDark)}
 		class="space-needle-hero__canvas"
@@ -735,21 +714,6 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 
 	.space-needle-hero {
 		overflow: hidden;
-		background:
-			radial-gradient(circle at 38% 38%, rgba(255, 181, 145, 0.22), transparent 28%),
-			radial-gradient(circle at 64% 58%, rgba(87, 105, 255, 0.18), transparent 30%),
-			linear-gradient(180deg, #2a0d15 0%, #100914 100%);
-	}
-
-	.space-needle-hero--sized {
-		position: relative;
-		inset: auto;
-		max-width: 100vw;
-		max-height: 100vw;
-	}
-
-	.space-needle-hero--overlay {
-		background: transparent;
 	}
 
 	.space-needle-hero__canvas {
@@ -770,19 +734,8 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 
 	.space-needle-hero__glow {
 		z-index: 2;
-		background:
-			radial-gradient(
-				circle at 48% 48%,
-				transparent 0 18%,
-				rgba(255, 139, 99, 0.16) 42%,
-				transparent 68%
-			),
-			linear-gradient(90deg, rgba(255, 255, 255, 0.1), transparent 24% 100%);
 		mix-blend-mode: screen;
 		pointer-events: none;
-	}
-
-	.space-needle-hero--overlay .space-needle-hero__glow {
 		background:
 			radial-gradient(
 				circle at 50% 46%,
