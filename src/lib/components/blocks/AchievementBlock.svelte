@@ -13,12 +13,10 @@
 
 	let { class: className = '' }: Props = $props();
 	let achievementsDialog: HTMLDialogElement | undefined;
-	let isAchievementsDialogOpen = $state(false);
 	let isClaimInProgress = $state(false);
-	let highlightedAchievementId = $state<string | null>(null);
+	let highlightClaim = $state(false);
 
 	const hasClaimedAchievement = $derived(achievementsStore.hasUnlocked(achievementUnlockerId));
-	const unlockedAchievements = $derived(achievementsStore.getUnlockedInDisplayOrder());
 	const claimButtonLabel = $derived(
 		isClaimInProgress
 			? 'Claiming…'
@@ -37,38 +35,13 @@
 		};
 	};
 
-	function openAchievementsDialog(highlightId: string | null = null) {
-		if (!achievementsDialog) {
-			return;
-		}
-
-		if (isAchievementsDialogOpen && achievementsDialog.open) {
-			return;
-		}
-
-		highlightedAchievementId = highlightId;
-		isAchievementsDialogOpen = true;
-		achievementsDialog.showModal();
-	}
-
-	function closeAchievementsDialog() {
-		achievementsDialog?.close();
-		isAchievementsDialogOpen = false;
-		highlightedAchievementId = null;
-	}
-
-	function handleAchievementsDialogClose() {
-		isAchievementsDialogOpen = false;
-		highlightedAchievementId = null;
-	}
-
 	function handleClaimButtonClick() {
-		if (isClaimInProgress || isAchievementsDialogOpen) {
+		if (isClaimInProgress || achievementsDialog?.open) {
 			return;
 		}
 
 		if (hasClaimedAchievement) {
-			openAchievementsDialog();
+			achievementsDialog?.showModal();
 			return;
 		}
 
@@ -79,7 +52,8 @@
 			onComplete: async () => {
 				isClaimInProgress = false;
 				await tick();
-				openAchievementsDialog(achievementUnlockerId);
+				highlightClaim = true;
+				achievementsDialog?.showModal();
 			}
 		});
 	}
@@ -101,21 +75,25 @@
 <dialog
 	{@attach attachAchievementsDialog}
 	aria-labelledby="achievements-dialog-title"
-	onclose={handleAchievementsDialogClose}
+	onclose={() => (highlightClaim = false)}
 >
 	<header>
 		<div>
 			<h2 id="achievements-dialog-title">Achievements</h2>
-			<p>{unlockedAchievements.length} of {ACHIEVEMENT_IDS.length} unlocked</p>
+			<p>{achievementsStore.unlockedCount} of {ACHIEVEMENT_IDS.length} unlocked</p>
 		</div>
-		<button type="button" aria-label="Close achievements dialog" onclick={closeAchievementsDialog}>
+		<button
+			type="button"
+			aria-label="Close achievements dialog"
+			onclick={() => achievementsDialog?.close()}
+		>
 			<span aria-hidden="true">×</span>
 		</button>
 	</header>
 	<ul aria-label="Achievements">
 		{#each ACHIEVEMENT_IDS as id (id)}
 			{@const unlocked = achievementsStore.hasUnlocked(id)}
-			<li class={{ unlocked, earned: highlightedAchievementId === id }}>
+			<li class={{ unlocked, earned: highlightClaim && id === achievementUnlockerId }}>
 				{#if unlocked}
 					<div class="badge"><AchievementBadge /></div>
 					{achievementsStore.getName(id)}

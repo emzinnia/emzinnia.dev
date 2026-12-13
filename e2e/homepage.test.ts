@@ -95,3 +95,24 @@ test('reduced motion opens the article without a roll', async ({ page }) => {
 		)
 	).toBe(false);
 });
+
+test('a claimed article achievement persists in the homepage dialog', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.goto('/article/redesigning-article');
+	const claim = page.getByRole('button', { name: 'this achievement.' });
+	await claim.click();
+	await expect(claim).toBeDisabled();
+	await page.reload();
+	await expect(claim).toBeDisabled();
+	await page.getByRole('link', { name: 'Home', exact: true }).click();
+	await page.getByRole('button', { name: 'Claim My Achievement' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Achievements' });
+	await expect(dialog).toContainText('Read The First Article');
+	await expect(dialog).toContainText(/2 of \d+ unlocked/);
+	await page.keyboard.press('Escape');
+	await expect(dialog).not.toBeVisible();
+	await page.getByRole('button', { name: 'View My Achievements' }).click();
+	await expect(dialog).toBeVisible();
+	await dialog.getByRole('button', { name: 'Close achievements dialog' }).click();
+	await expect(dialog).not.toBeVisible();
+});

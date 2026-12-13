@@ -167,7 +167,7 @@
 					if (flightHeight) canvas.hidePopover?.();
 					countdown = null;
 					hasLiftedOff = true;
-					achievementsStore.unlock(liftoffAchievementId, { animateIfPriorUnlocks: true });
+					achievementsStore.unlock(liftoffAchievementId);
 					return false;
 				}
 			}

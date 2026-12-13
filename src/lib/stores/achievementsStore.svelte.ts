@@ -1,9 +1,6 @@
 import { browser } from '$app/environment';
-import {
-	ACHIEVEMENT_IDS,
-	type AchievementId,
-	getAchievementName
-} from '$lib/types/achievements';
+import { SvelteSet } from 'svelte/reactivity';
+import { ACHIEVEMENT_IDS, type AchievementId, getAchievementName } from '$lib/types/achievements';
 
 const STORAGE_KEY = 'emzinnia:achievements';
 const STORED_STATE_VERSION = 1;
@@ -21,7 +18,6 @@ type ActiveInterlude = {
 
 type UnlockOptions = {
 	animate?: boolean;
-	animateIfPriorUnlocks?: boolean;
 	onComplete?: () => void;
 };
 
@@ -41,8 +37,7 @@ function isStoredState(value: unknown): value is StoredState {
 }
 
 class AchievementsStore {
-	unlockedIds = $state<Set<AchievementId>>(new Set());
-	lastUnlockedId = $state<AchievementId | null>(null);
+	private readonly unlockedIds = new SvelteSet<AchievementId>();
 	activeInterlude = $state<ActiveInterlude | null>(null);
 	initialized = false;
 
@@ -60,7 +55,7 @@ class AchievementsStore {
 			const parsed = JSON.parse(raw) as unknown;
 			if (!isStoredState(parsed)) return;
 
-			this.unlockedIds = new Set(parsed.unlocked);
+			for (const id of parsed.unlocked) this.unlockedIds.add(id);
 		} catch {
 			// Ignore stale achievement data.
 		}
@@ -70,41 +65,22 @@ class AchievementsStore {
 		return this.unlockedIds.has(id);
 	}
 
-	hasAnyUnlocked(): boolean {
-		return this.unlockedIds.size > 0;
-	}
-
-	getUnlockedInDisplayOrder(): AchievementId[] {
-		return ACHIEVEMENT_IDS.filter((id) => this.unlockedIds.has(id));
+	get unlockedCount() {
+		return this.unlockedIds.size;
 	}
 
 	getName(id: AchievementId): string {
 		return getAchievementName(id);
 	}
 
-	private prefersReducedMotion() {
-		return (
-			browser &&
-			typeof window.matchMedia === 'function' &&
-			window.matchMedia('(prefers-reduced-motion: reduce)').matches
-		);
-	}
-
 	unlock(id: AchievementId, options: UnlockOptions = {}) {
 		if (this.hasUnlocked(id)) return;
 
-		const hadPriorUnlocks = this.hasAnyUnlocked();
-		const nextUnlocked = new Set(this.unlockedIds);
-		nextUnlocked.add(id);
-		this.unlockedIds = nextUnlocked;
-		this.lastUnlockedId = id;
+		const animate = options.animate ?? this.unlockedCount > 0;
+		this.unlockedIds.add(id);
 		this.persist();
 
-		const shouldAnimate =
-			!this.prefersReducedMotion() &&
-			(options.animate === true || (options.animateIfPriorUnlocks === true && hadPriorUnlocks));
-
-		if (shouldAnimate) {
+		if (animate && browser && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
 			this.interludeKey += 1;
 			this.activeInterlude = {
 				id,
@@ -123,14 +99,14 @@ class AchievementsStore {
 		onComplete?.();
 	}
 
-	persist() {
+	private persist() {
 		if (!browser) return;
 
 		localStorage.setItem(
 			STORAGE_KEY,
 			JSON.stringify({
 				version: STORED_STATE_VERSION,
-				unlocked: this.getUnlockedInDisplayOrder()
+				unlocked: ACHIEVEMENT_IDS.filter((id) => this.hasUnlocked(id))
 			} satisfies StoredState)
 		);
 	}

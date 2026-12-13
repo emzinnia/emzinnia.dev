@@ -22,7 +22,7 @@
 		activeCry = cry;
 		cry.currentTime = 0;
 		void cry.play().catch(() => {});
-		achievementsStore.unlock('pokemon-professor', { animateIfPriorUnlocks: true });
+		achievementsStore.unlock('pokemon-professor');
 	}
 
 	onDestroy(() => activeCry?.pause());

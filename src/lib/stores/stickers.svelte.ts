@@ -368,7 +368,7 @@ class StickerBoard {
 
 	placeFromKeyboard(sticker: StickerDefinition) {
 		this.place(sticker, window.innerWidth / 2, window.innerHeight / 2);
-		achievementsStore.unlock('sticky-icky', { animateIfPriorUnlocks: true });
+		achievementsStore.unlock('sticky-icky');
 		this.persist();
 	}
 
@@ -448,7 +448,7 @@ class StickerBoard {
 			return;
 		}
 		if (gesture.kind === 'move' && gesture.isNew) {
-			achievementsStore.unlock('sticky-icky', { animateIfPriorUnlocks: true });
+			achievementsStore.unlock('sticky-icky');
 		}
 		this.persist();
 	}

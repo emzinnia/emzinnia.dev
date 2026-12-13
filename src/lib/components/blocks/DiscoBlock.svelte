@@ -63,7 +63,7 @@
 	function countClick() {
 		clicks += 1;
 		if (clicks === clicksToUnlock) {
-			achievementsStore.unlock('boogie-all-night-long', { animateIfPriorUnlocks: true });
+			achievementsStore.unlock('boogie-all-night-long');
 		}
 	}
 

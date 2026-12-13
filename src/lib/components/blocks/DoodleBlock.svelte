@@ -89,9 +89,7 @@
 	function clearPage() {
 		if (isPeeling) return;
 
-		achievementsStore.unlock('doodle-artist', {
-			animateIfPriorUnlocks: true
-		});
+		achievementsStore.unlock('doodle-artist');
 
 		clearPeelCompletionTimer();
 		isPeeling = true;
