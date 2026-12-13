@@ -124,8 +124,10 @@
 						<path fill="#ffab99" d="M3 0h1v1H3z" />
 						<path fill="#ffe492" d="M4 0h1v1H4z" />
 					</svg>
-					It was with me through the “flat” era, when skeuomorphism died its gruesome death. I went with a beautiful palette of seafoam green and sanguine pastels. I ripped my profile
-					picture straight from my ex’s Instagram. I posted it on a design feedback forum once and it got ripped to shreds. :')
+					It was with me through the “flat” era, when skeuomorphism died its gruesome death. I went with
+					a beautiful palette of seafoam green and sanguine pastels. I ripped my profile picture straight
+					from my ex’s Instagram. I posted it on a design feedback forum once and it got ripped to shreds.
+					:')
 					<svg viewBox="0 0 740 90" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
 						<circle cx="530" cy="49" r="38" fill="#ffe492" />
 						<path

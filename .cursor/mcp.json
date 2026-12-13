@@ -1,21 +1,13 @@
 {
-  "mcpServers": {
-    "svelte": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "@sveltejs/mcp"
-      ]
-    },
-    "codegraph": {
-      "type": "stdio",
-      "command": "codegraph",
-      "args": [
-        "serve",
-        "--mcp",
-        "--path",
-        "/Users/emma/Code/emzinnia.dev"
-      ]
-    }
-  }
+	"mcpServers": {
+		"svelte": {
+			"command": "npx",
+			"args": ["-y", "@sveltejs/mcp"]
+		},
+		"codegraph": {
+			"type": "stdio",
+			"command": "codegraph",
+			"args": ["serve", "--mcp", "--path", "/Users/emma/Code/emzinnia.dev"]
+		}
+	}
 }
