@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { visibleFrames } from '../visibleFrames';
 	import defaultReflectionImage from '$lib/images/optimized/seattle-day.webp';
 	import spaceNeedleModel from '$lib/assets/models/space_needle_v2_reference_study.glb';
 	import * as THREE from 'three';
@@ -414,8 +415,7 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 			let envLoadId = 0;
 			let disposed = false;
 			let loadedModel: THREE.Object3D | null = null;
-			let frame = 0;
-			let lastTime = performance.now();
+			const frames = visibleFrames(host, render);
 
 			function rebuildReflectionEnvironment() {
 				const loadId = ++envLoadId;
@@ -442,6 +442,7 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 					texture.minFilter = THREE.LinearFilter;
 					texture.magFilter = THREE.LinearFilter;
 					reflectionTexture = texture;
+					frames.wake();
 					chromeReflectionUniforms.map.value = texture;
 					envRenderTarget = pmremGenerator.fromEquirectangular(texture);
 					scene.environment = envRenderTarget.texture;
@@ -517,6 +518,7 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 			};
 
 			const handlePointerMove = (event: PointerEvent) => {
+				frames.wake();
 				if (!isDragging) {
 					setTargetFromPointer(event);
 					return;
@@ -549,6 +551,7 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 			};
 
 			const handlePointerUp = (event: PointerEvent) => {
+				frames.wake();
 				if (!isDragging) return;
 
 				isDragging = false;
@@ -572,6 +575,7 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 			const handlePointerLeave = () => {
 				if (isDragging) return;
 
+				frames.wake();
 				targetRotation.x = baseRotation.x;
 				targetRotation.y = baseRotation.y;
 				targetRotation.z = baseRotation.z;
@@ -582,6 +586,7 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 				if (width <= 0 || height <= 0) return;
 
 				renderer.setSize(width, height, false);
+				frames.wake();
 				chromeReflectionUniforms.viewport.value.set(
 					renderer.domElement.width,
 					renderer.domElement.height
@@ -629,11 +634,11 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 				modelFrame.add(loadedModel);
 				modelRoot.add(modelFrame);
 				fitCameraToObject(camera, modelFrame);
+				frames.wake();
 			});
 
-			const render = (time: number) => {
-				const delta = Math.min((time - lastTime) / 1000, 0.05);
-				lastTime = time;
+			function render(_time: number, deltaMs: number) {
+				const delta = Math.min(deltaMs / 1000, 0.05);
 
 				if (!isDragging) {
 					const velocityMagnitude = Math.hypot(
@@ -664,14 +669,18 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 				}
 
 				renderer.render(scene, camera);
-				frame = requestAnimationFrame(render);
-			};
-
-			frame = requestAnimationFrame(render);
+				return (
+					!isDragging &&
+					(Math.hypot(angularVelocity.x, angularVelocity.y, angularVelocity.z) > 0.01 ||
+						Math.abs(targetRotation.x - modelRoot.rotation.x) > 0.001 ||
+						Math.abs(targetRotation.y - modelRoot.rotation.y) > 0.001 ||
+						Math.abs(targetRotation.z - modelRoot.rotation.z) > 0.001)
+				);
+			}
 
 			return () => {
 				disposed = true;
-				cancelAnimationFrame(frame);
+				frames.dispose();
 				resizeObserver.disconnect();
 				host.removeEventListener('pointerdown', handlePointerDown);
 				host.removeEventListener('pointermove', handlePointerMove);
