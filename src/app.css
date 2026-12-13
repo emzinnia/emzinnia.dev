@@ -66,6 +66,7 @@ target font's ascent and descent divided by that scale. */
 		color-scheme: light dark;
 
 		/* Theme-aware semantic colors */
+		--site-header-height: clamp(4rem, 6vw, 4.75rem);
 		--site-gap: clamp(0.875rem, 1.7vw, 1.25rem);
 		--site-width: min(68rem, 100% - 2 * clamp(1rem, 4vw, 2rem));
 		--page-bg: #f5f0e8;

@@ -5,16 +5,13 @@
 	import { injectAnalytics } from '@vercel/analytics/sveltekit';
 	import { injectSpeedInsights } from '@vercel/speed-insights/sveltekit';
 	import { asset } from '$app/paths';
-	import { page } from '$app/state';
 	import AchievementInterlude from '$lib/components/blocks/AchievementInterlude.svelte';
 	import { achievementsStore } from '$lib/stores/achievementsStore.svelte';
 	import StickerLayer from '$lib/components/stickers/StickerLayer.svelte';
-	import { Header, HeaderLogo, HeaderNav, HeaderNavItem } from '$lib/components/ui/header';
-	import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte';
+	import SiteHeader from '$lib/components/ui/SiteHeader.svelte';
 	import { browser, dev } from '$app/environment';
 
 	let { children } = $props();
-	const isHomeRoute = $derived(page.url.pathname === '/');
 
 	// Local previews have no Vercel endpoints and should not produce analytics events.
 	const localPreview =
@@ -57,19 +54,7 @@
 	</script>
 </svelte:head>
 
-<Header sticky class="p-0 md:p-0">
-	<div class="site-bar">
-		<HeaderLogo class="gap-2">
-			<span class="wordmark">emzinnia</span>
-		</HeaderLogo>
-		<HeaderNav class="gap-3 sm:gap-5">
-			{#if !isHomeRoute}
-				<HeaderNavItem href="/">Home</HeaderNavItem>
-			{/if}
-			<ThemeToggle class="shrink-0" />
-		</HeaderNav>
-	</div>
-</Header>
+<SiteHeader />
 
 <main>
 	{@render children()}
@@ -85,24 +70,6 @@
 {/if}
 
 <style>
-	.site-bar {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		width: var(--site-width);
-		min-height: clamp(4rem, 6vw, 4.75rem);
-		margin: auto;
-	}
-
-	.wordmark {
-		font:
-			400 1.65rem/1 'Wordmark',
-			'DM Serif Text',
-			'Wordmark Fallback',
-			var(--font-serif);
-		letter-spacing: -0.045em;
-	}
-
 	main {
 		min-height: calc(100svh - var(--site-header-height, 4rem));
 	}

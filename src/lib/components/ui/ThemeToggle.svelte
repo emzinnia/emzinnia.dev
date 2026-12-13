@@ -1,34 +1,21 @@
 <script lang="ts">
 	import { theme } from '$lib/stores';
-	import { cn } from '$lib/utils';
-	import type { ClassValue } from 'svelte/elements';
 
-	interface ThemeToggleProps {
-		class?: ClassValue;
-	}
-
-	let { class: className }: ThemeToggleProps = $props();
 	let isDark = $derived($theme === 'dark');
 </script>
 
 <button
 	type="button"
 	onclick={() => theme.toggle()}
-	class={cn(
-		'relative h-8 w-14 rounded-full p-1 transition-all duration-300',
-		'border-2 border-(--border-color)',
-		'bg-(--page-bg-subtle) hover:bg-(--page-bg-muted)',
-		'focus:outline-none focus-visible:ring-2 focus-visible:ring-(--caroline-blue-600)',
-		className
-	)}
+	class="relative h-8 w-14 shrink-0 rounded-full border-2 border-(--border-color) bg-(--page-bg-subtle) p-1 transition-all duration-300 hover:bg-(--page-bg-muted) focus:outline-none focus-visible:ring-2 focus-visible:ring-(--caroline-blue-600)"
 	aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
 >
 	<span
-		class={cn(
+		class={[
 			'absolute top-1 h-5 w-5 rounded-full transition-all duration-300 ease-out',
 			'flex items-center justify-center text-sm',
 			isDark ? 'translate-x-6 bg-(--text-primary)' : 'translate-x-0 bg-(--liver-brown-700)'
-		)}
+		]}
 	>
 		{#if isDark}
 			<svg class="h-3 w-3 text-(--page-bg)" fill="currentColor" viewBox="0 0 20 20">
