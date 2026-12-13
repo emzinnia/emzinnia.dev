@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { onNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import AchievementBadge from '$lib/components/blocks/AchievementBadge.svelte';
+	import { achievementsStore } from '$lib/stores/achievementsStore.svelte';
 	import marble from '$lib/images/optimized/doric-marble.webp';
 	import roll from '$lib/images/optimized/doric-roll.webp';
 	import olive from '$lib/images/optimized/olive-sprig.webp';
@@ -9,6 +11,8 @@
 	let { mode = 'tile' }: { mode?: 'tile' | 'page' } = $props();
 	const articleRoute = '/article/redesigning-article';
 	const articleHref = resolve(articleRoute);
+	const articleAchievement = 'read-the-first-article';
+	const claimed = $derived(achievementsStore.hasUnlocked(articleAchievement));
 	let frames: HTMLImageElement | undefined;
 
 	// Muybridge's plate 626, animated by Waugsberg. The GIF's 15 frames are
@@ -213,6 +217,38 @@
 					AI has blown apart everything we used to gatekeep—about design, about technology, about
 					writing, about creating. The only way to preserve the humanity of this website is to make
 					it wildly human, to let it reflect every creative craving I’ve ever had.
+				</p>
+				<p>
+					Pat yourself on the back—you’ve earned
+					<button
+						class="redesigning__claim"
+						type="button"
+						disabled={claimed}
+						onclick={() => achievementsStore.unlock(articleAchievement, { animate: true })}
+					>
+						<span aria-hidden="true">
+							{#if claimed}
+								<svg
+									viewBox="0 0 20 20"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2.5"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								>
+									<path d="m3 10 4 4 10-10" />
+								</svg>
+							{:else}
+								<AchievementBadge />
+							{/if}
+						</span>
+						this achievement.
+					</button>
+					<span class="redesigning__claim-status" role="status">
+						{#if claimed}
+							Unlocked “{achievementsStore.getName(articleAchievement)}”
+						{/if}
+					</span>
 				</p>
 				<p>
 					I hope you enjoy this redesign as much as I’ve enjoyed making it—and as much as I’ll enjoy
@@ -455,6 +491,45 @@
 		width: 4.62em;
 		height: 1.05em;
 		vertical-align: -0.15em;
+	}
+
+	.redesigning__claim {
+		display: inline-flex;
+		align-items: center;
+		vertical-align: middle;
+		gap: 0.35em;
+		padding: 0.24em 0.65em 0.24em 0.45em;
+		border-radius: 2em;
+		background: #ffdb5d;
+		color: #251b51;
+		font: 700 0.93em/1.35 var(--font-sans);
+		cursor: pointer;
+	}
+
+	.redesigning__claim span {
+		width: 1.25em;
+	}
+
+	.redesigning__claim:enabled:hover {
+		background: #ffc532;
+	}
+
+	.redesigning__claim:focus-visible {
+		outline: 3px solid var(--lapis);
+		outline-offset: 3px;
+	}
+
+	.redesigning__claim:disabled {
+		background: #d9efd8;
+		color: #164929;
+		cursor: default;
+	}
+
+	.redesigning__claim-status {
+		display: block;
+		color: #225636;
+		font-size: 0.84em;
+		font-weight: 600;
 	}
 
 	.redesigning p {
