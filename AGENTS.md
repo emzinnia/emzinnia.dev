@@ -17,6 +17,10 @@ After calling the list-sections tool, you MUST analyze the returned documentatio
 Analyzes Svelte code and returns issues and suggestions.
 You MUST use this tool whenever writing Svelte code before sending it to the user. Keep calling it until no issues or suggestions are returned.
 
+## Commits
+
+Create a separate Git commit for each completed unit of change. Keep each commit focused on one purpose and include the tests, assets, and documentation it needs. Verify the change, review the staged diff for unrelated edits, and use a descriptive Conventional Commit message.
+
 <!-- CODEGRAPH_START -->
 ## CodeGraph
 
