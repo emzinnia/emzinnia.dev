@@ -1,4 +1,4 @@
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import { achievementsStore } from '$lib/stores/achievementsStore.svelte';
 
 type StickerId = string;

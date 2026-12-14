@@ -1,4 +1,4 @@
-import { env } from '$env/dynamic/private';
+import { GITHUB_REPOSITORY } from '$app/env/private';
 import { parseCommitMessage } from '$lib/changelog/parseCommitMessage';
 import type { ChangelogEntry, ChangelogResponse } from '$lib/types/changelog';
 
@@ -80,7 +80,7 @@ let cached:
 	| undefined;
 
 export function getGitHubChangelog() {
-	const slug = env.GITHUB_REPOSITORY?.trim() || DEFAULT_REPOSITORY;
+	const slug = GITHUB_REPOSITORY || DEFAULT_REPOSITORY;
 	if (!cached || cached.slug !== slug || cached.expires <= Date.now()) {
 		const result = fetchChangelog(slug).catch(() => {
 			// Transport and JSON errors can contain raw upstream data.

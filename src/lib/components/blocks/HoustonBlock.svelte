@@ -25,7 +25,7 @@
 	let skylineAlt = $derived(isDark ? 'Houston skyline at night' : 'Houston skyline during daytime');
 	let canPressRocket = $derived(hasScene && !hasLiftedOff && countdown === null);
 
-	const rocketModel = asset('/simple_rocket.glb');
+	const rocketModel = asset('simple_rocket.glb');
 	const liftoffAchievementId = 'houston-we-have-liftoff';
 	let launch: (() => void) | undefined;
 

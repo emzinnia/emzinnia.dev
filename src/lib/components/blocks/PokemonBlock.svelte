@@ -115,7 +115,7 @@
 				/>
 				<span>{pokemon.name}</span>
 				<audio
-					src={asset(`/audio/pokemon-cries/${pokemon.id}.ogg`)}
+					src={asset(`audio/pokemon-cries/${pokemon.id}.ogg`)}
 					preload="none"
 					aria-hidden="true"
 				></audio>

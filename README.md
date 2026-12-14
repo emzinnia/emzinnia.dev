@@ -4,7 +4,7 @@ Personal site built with [SvelteKit](https://svelte.dev/docs/kit) and Svelte 5.
 
 ## Setup
 
-Use a current Node.js LTS release and run the following commands.
+Use a current Node.js LTS release (22.17 or newer) and run the following commands.
 
 ```bash
 npm ci
@@ -30,6 +30,15 @@ For browser tests, install Chromium once with `npx playwright install chromium`.
 | `npm run fonts`     | Rebuild display fonts and license file   |
 
 When a fixed heading or its font changes, update the text in `scripts/subset-fonts.mjs` and run `npm run fonts`. The full fonts are available for additional characters.
+
+## Dependency maintenance
+
+Keep `package-lock.json` and `bun.lock` in sync. Run `npm ci`, `npm audit`, and `bun audit` after dependency changes. Include development packages because the framework and build tools are installed there.
+
+Two overrides currently keep the build on patched versions.
+
+- `@sveltejs/kit` uses the project's version. The optional peer range in `@vercel/analytics` still targets Kit 1 and 2, so the layout uses the framework-independent API with `afterNavigate`.
+- `tar` stays on 8.x until the Vercel adapter's `@mapbox/node-pre-gyp` dependency accepts a patched release.
 
 ## Contributing
 

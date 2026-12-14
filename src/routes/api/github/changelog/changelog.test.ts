@@ -12,7 +12,7 @@ const commit = {
 const upstream = vi.fn<typeof fetch>();
 const log = vi.fn();
 const env = vi.hoisted(() => ({ GITHUB_REPOSITORY: '', GITHUB_ACCESS_TOKEN: 'must-not-be-used' }));
-vi.mock('$env/dynamic/private', () => ({ env }));
+vi.mock('$app/env/private', () => env);
 
 beforeEach(() => {
 	vi.resetModules();

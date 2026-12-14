@@ -1,4 +1,4 @@
-import type { Handle } from '@sveltejs/kit';
+import type { Handle } from '@sveltejs/kit/hooks';
 import portrait from '$lib/images/optimized/me.avif';
 import paper from '$lib/images/optimized/article-concrete-texture.avif';
 

@@ -2,22 +2,32 @@
 	import '../app.css';
 	import { theme } from '$lib/stores';
 	import { onMount } from 'svelte';
-	import { injectAnalytics } from '@vercel/analytics/sveltekit';
-	import { injectSpeedInsights } from '@vercel/speed-insights/sveltekit';
+	import { inject, pageview } from '@vercel/analytics';
+	import { injectSpeedInsights } from '@vercel/speed-insights/sveltekit-next';
+	import { afterNavigate } from '$app/navigation';
 	import { asset } from '$app/paths';
 	import AchievementInterlude from '$lib/components/blocks/AchievementInterlude.svelte';
 	import { achievementsStore } from '$lib/stores/achievementsStore.svelte';
 	import StickerLayer from '$lib/components/stickers/StickerLayer.svelte';
 	import SiteHeader from '$lib/components/ui/SiteHeader.svelte';
-	import { browser, dev } from '$app/environment';
+	import { browser, dev } from '$app/env';
 
 	let { children } = $props();
 
-	// Local previews have no Vercel endpoints and should not produce analytics events.
-	const localPreview =
-		browser && !dev && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-	if (browser && !localPreview) {
-		injectAnalytics({ mode: dev ? 'development' : 'production' });
+	// Keep debug scripts off the dev server and local previews.
+	if (browser && !dev && !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+		// The Analytics SvelteKit 2 entry point still depends on the removed $app/stores.
+		inject(
+			{
+				framework: 'sveltekit',
+				disableAutoTrack: true,
+				basePath: import.meta.env.VITE_VERCEL_OBSERVABILITY_BASEPATH
+			},
+			import.meta.env.VITE_VERCEL_OBSERVABILITY_CLIENT_CONFIG
+		);
+		afterNavigate(({ to }) => {
+			if (to?.route.id) pageview({ route: to.route.id, path: to.url.pathname });
+		});
 		injectSpeedInsights();
 	}
 
@@ -28,7 +38,7 @@
 </script>
 
 <svelte:head>
-	<link rel="icon" type="image/png" href={asset('/favicon.png')} />
+	<link rel="icon" type="image/png" href={asset('favicon.png')} />
 	<script>
 		(function () {
 			const root = document.documentElement;
