@@ -75,5 +75,10 @@ export const homepageBlocks: HomepageBlock[] = [
 	...artworkBlocks,
 	{ id: 'achievement', kind: 'achievement', settings: { ariaLabel: 'Achievement unlocked' } },
 	{ id: 'doodle', kind: 'doodle', settings: { ariaLabel: 'Doodle pad' } },
-	{ id: 'changelog', kind: 'changelog', settings: { ariaLabel: 'Recent project changelog' } }
+	{ id: 'changelog', kind: 'changelog', settings: { ariaLabel: 'Recent project changelog' } },
+	{
+		id: 'visitor-counter',
+		kind: 'visitor-counter',
+		settings: { labelledBy: 'visitor-counter-heading' }
+	}
 ];

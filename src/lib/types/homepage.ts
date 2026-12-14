@@ -14,6 +14,7 @@ export type HomepageBlock = { id: string } & (
 				| 'redesigning-article'
 				| 'sticker'
 				| 'changelog'
+				| 'visitor-counter'
 				| 'welcome-internet';
 			settings?: HomepageBlockSettings;
 	  }

@@ -11,7 +11,8 @@ const homepageBlockLabels: Record<HomepageBlockKind, string> = {
 	doodle: 'Doodle Pad',
 	sticker: 'Sticker Tray',
 	achievement: 'Achievement',
-	changelog: 'Changelog'
+	changelog: 'Changelog',
+	'visitor-counter': 'Visitor Counter'
 };
 
 export function getHomepageBlockLabel(block: HomepageBlock): string {

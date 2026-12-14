@@ -6,6 +6,7 @@
 	import DiscoBlock from '$lib/components/blocks/DiscoBlock.svelte';
 	import DoodleBlock from '$lib/components/blocks/DoodleBlock.svelte';
 	import PokemonBlock from '$lib/components/blocks/PokemonBlock.svelte';
+	import VisitorCounterBlock from '$lib/components/blocks/VisitorCounterBlock.svelte';
 	import WelcomeInternetBlock from '$lib/components/blocks/WelcomeInternetBlock.svelte';
 	import HomeBlock from '$lib/components/blocks/site/HomeBlock.svelte';
 	import { homepageBlocksStore } from '$lib/stores/homepageBlocksStore.svelte';
@@ -54,6 +55,8 @@
 					<DoodleBlock class="h-full w-full" />
 				{:else if block.kind === 'achievement'}
 					<AchievementBlock class="h-full w-full" />
+				{:else if block.kind === 'visitor-counter'}
+					<VisitorCounterBlock />
 				{:else if block.kind === 'artwork'}
 					<ArtworkBlock
 						class="h-full w-full"
@@ -136,7 +139,8 @@
 			height: auto;
 		}
 
-		[data-kind='welcome-internet'] {
+		[data-kind='welcome-internet'],
+		[data-kind='visitor-counter'] {
 			grid-column: 1 / -1;
 		}
 
