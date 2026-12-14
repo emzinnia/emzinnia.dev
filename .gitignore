@@ -20,11 +20,10 @@ node_modules
 .DS_Store
 Thumbs.db
 
-# Env
+# Keep local credentials out of Git in every mode, including tests.
 .env
 .env.*
 !.env.example
-!.env.test
 
 # Vite
 vite.config.js.timestamp-*
