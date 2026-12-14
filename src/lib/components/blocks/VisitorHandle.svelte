@@ -9,24 +9,24 @@
 	const pull = new Spring(0, { stiffness: 0.14, damping: 0.44, precision: 0.001 });
 	let releaseTimer: number;
 	let moved = false;
-	let drag:
-		| {
-				id: number;
-				start: number;
-				travel: number;
-				lastY: number;
-				time: number;
-				speed: number;
-				fired: boolean;
-		  }
-		| undefined;
+	let drag = $state.raw<{
+		id: number;
+		start: number;
+		travel: number;
+		lastY: number;
+		time: number;
+		speed: number;
+		fired: boolean;
+	}>();
+	// Direct manipulation still works with reduced motion, without the automatic swing.
+	const depth = $derived(prefersReducedMotion.current && !drag ? 0 : pull.current);
 
 	function grab(event: PointerEvent & { currentTarget: HTMLButtonElement }) {
 		if (drag || !event.isPrimary || event.button !== 0) return;
 		const button = event.currentTarget;
 		button.setPointerCapture(event.pointerId);
 		clearTimeout(releaseTimer);
-		void pull.set(pull.current, { instant: true });
+		void pull.set(depth, { instant: true });
 		const travel = button.getBoundingClientRect().height * stroke;
 		moved = false;
 		drag = {
@@ -98,7 +98,7 @@
 	aria-label="Pull the visitor counter handle"
 	title="Pull down for more visitors"
 	style:--stroke={stroke}
-	style:--pull={pull.current}
+	style:--pull={depth}
 	onpointerdown={grab}
 	onpointermove={move}
 	onpointerup={release}
