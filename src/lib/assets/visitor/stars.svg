@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 90" preserveAspectRatio="none" shape-rendering="crispEdges">
+  <defs>
+    <g id="spark">
+      <path fill="#f49981" d="M3 1h1v2h1v1h2v1H5v1H4v2H3V6H2V5H0V4h2V3h1z"/>
+      <path fill="#ffd982" d="M3 0h1v2h1v1h2v1H5v1H4v2H3V5H2V4H0V3h2V2h1z"/>
+      <path fill="#fffcdb" d="M3 1h1v4H3zM2 3h3v1H2z"/>
+    </g>
+    <path id="cross" fill="#b1adff" d="M2 0h1v2h2v1H3v2H2V3H0V2h2z"/>
+  </defs>
+  <path fill="#6775d4" d="M8 7h1v1H8zM3 29h1v1H3zM30 5h1v1h-1zM32 8h1v1h-1zM47 21h1v1h-1zM63 12h1v1h-1zM80 8h1v1h-1zM92 16h1v1h-1zM115 7h1v1h-1zM130 11h1v1h-1zM149 6h1v1h-1zM156 34h1v1h-1zM152 67h1v1h-1zM175 4h1v1h-1zM198 9h1v1h-1zM225 5h1v1h-1zM258 3h1v1h-1zM285 5h1v1h-1zM305 11h1v1h-1zM328 6h1v1h-1zM349 8h1v1h-1zM354 31h1v1h-1zM340 60h1v1h-1zM8 47h1v1H8zM15 63h1v1h-1zM4 59h1v1H4z"/>
+  <path fill="#e9e2fc" d="M24 19h1v1h-1zM53 11h1v1h-1zM87 4h1v1h-1zM104 21h1v1h-1zM145 19h1v1h-1zM155 13h1v1h-1zM147 46h1v1h-1zM11 40h1v1h-1zM190 6h1v1h-1zM251 7h1v1h-1zM293 9h1v1h-1zM345 4h1v1h-1zM350 54h1v1h-1z"/>
+  <use href="#spark" x="10" y="10"/>
+  <use href="#spark" x="146" y="50"/>
+  <use href="#spark" x="317" y="3"/>
+  <use href="#cross" x="11" y="49"/>
+  <use href="#cross" x="70" y="15"/>
+  <use href="#cross" x="152" y="18"/>
+  <use href="#cross" x="209" y="5"/>
+  <use href="#cross" x="347" y="61"/>
+
+  <!-- Streak across the sky above the sign-off. -->
+  <path fill="#515ec3" d="M105 14h3v-1h3v-1h3v-1h3v-1h4V9h3v1h-2v1h-3v1h-3v1h-3v1h-3v1h-5zM125 8h2v1h-2z"/>
+  <path fill="#ae91f2" d="M105 14h4v-1h3v-1h3v1h-2v1h-3v1h-5zM117 11h1v1h-1z"/>
+  <path fill="#ffbdab" d="M102 15h4v-1h3v1h-2v1h-5z"/>
+  <use href="#spark" x="99" y="12"/>
+</svg>

@@ -107,110 +107,66 @@
 	onclick={activate}
 >
 	<span class="shaft"></span>
-	<span class="knob">
-		<svg
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			stroke-width="3.2"
-			stroke-linejoin="round"
-			stroke-linecap="round"
-			aria-hidden="true"
-		>
-			<path d="m5 5 7 6 7-6m-14 8 7 6 7-6" />
-		</svg>
-	</span>
+	<span class="knob"></span>
 </button>
 
 <style>
 	button {
-		--pivot: 55%;
+		--pivot: 53%;
 		--reach: calc(var(--stroke) * 50%);
 		/* The ball sweeps towards us as the arm swings past the axle. */
 		--depth: sin(calc(clamp(0, var(--pull), 1) * 180deg));
 		position: absolute;
-		inset: 0 0 0 auto;
-		width: max(11cqw, 44px);
+		inset: calc(4 * var(--unit)) 0 calc(4 * var(--unit)) auto;
+		width: max(calc(22 * var(--unit)), 44px);
 		touch-action: none;
 		user-select: none;
 		cursor: grab;
-		color: #fff8d3;
 	}
 
 	button:active {
 		cursor: grabbing;
 	}
 
-	button::before,
-	button::after,
 	.shaft {
-		content: '';
 		position: absolute;
-		border: max(1px, 0.32cqw) solid #1a1427;
-	}
-
-	button::before {
-		right: 3cqw;
-		top: var(--pivot);
-		transform: translateY(-50%);
-		width: 10cqw;
-		height: 41%;
-		border-radius: 1.4cqw;
-		background: linear-gradient(#854020, #ffd274 23%, #ffefac 38%, #cd7b30 68%, #63302a);
-		box-shadow: 0 0.6cqw 0 #171841;
+		right: calc(8 * var(--unit));
+		top: calc(var(--pivot) - var(--reach));
+		width: calc(6 * var(--unit));
+		height: var(--reach);
+		background: linear-gradient(
+			90deg,
+			#19122d 0 16.67%,
+			#ec873a 16.67% 33.33%,
+			#fffabd 33.33% 50%,
+			#ffca59 50% 66.67%,
+			#9a3f2f 66.67% 83.33%,
+			#19122d 83.33%
+		);
+		transform-origin: bottom;
+		transform: scaleY(calc(1 - 2 * var(--pull)));
 	}
 
 	button::after {
-		right: 5.3cqw;
+		content: '';
+		position: absolute;
+		right: calc(2 * var(--unit));
 		top: var(--pivot);
-		transform: translate(50%, -50%);
-		width: 5.7cqw;
-		aspect-ratio: 1;
-		border-radius: 50%;
-		background: radial-gradient(circle at 32% 25%, #fff7ce, #de944a 45%, #653021);
-		box-shadow: 0 0.4cqw 0 #54281e;
-	}
-
-	.shaft {
-		right: 4cqw;
-		top: calc(var(--pivot) - var(--reach));
-		width: 2.6cqw;
-		height: var(--reach);
-		border-radius: 1cqw;
-		background: linear-gradient(90deg, #8f5025, #ffdf82 26%, #fff6cb 46%, #9c5026);
-		transform-origin: bottom;
-		transform: scaleY(calc(1 - 2 * var(--pull)));
+		transform: translateY(-50%);
+		width: calc(24 * var(--unit));
+		aspect-ratio: 6 / 5;
+		background: url('$lib/assets/visitor/hub.svg') center / contain no-repeat;
 	}
 
 	.knob {
 		position: absolute;
 		top: calc(var(--pivot) + (2 * var(--pull) - 1) * var(--reach));
-		right: calc(5.3cqw - 1.15cqw * var(--depth));
+		right: calc((11 - 2 * var(--depth)) * var(--unit));
 		transform: translate(50%, -50%) scale(calc(1 + 0.17 * var(--depth)));
 		z-index: 1;
-		display: grid;
-		place-items: center;
-		width: max(9.5cqw, 1.75rem);
+		width: calc(20 * var(--unit));
 		aspect-ratio: 1;
-		border-radius: 50%;
-		border: max(1px, 0.32cqw) solid #401324;
-		background: radial-gradient(
-			circle at 34% 18%,
-			#ffdaaa,
-			#ff6051 17%,
-			#eb2231 49%,
-			#920f2b 74%,
-			#510c24
-		);
-		box-shadow:
-			inset 0 0.25cqw 0.4cqw #fff8,
-			0 0.6cqw 0 #5a1231,
-			0 calc(1.3cqw + var(--depth) * 1cqw) 1cqw #110f3f66;
-	}
-
-	.knob svg {
-		width: 54%;
-		filter: drop-shadow(0 0.2cqw 0.15cqw #7a121d);
+		background: url('$lib/assets/visitor/knob.svg') center / contain no-repeat;
 	}
 
 	button:focus-visible {

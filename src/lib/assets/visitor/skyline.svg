@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 36" shape-rendering="crispEdges">
+  <defs>
+    <pattern id="dusk" width="2" height="2" patternUnits="userSpaceOnUse">
+      <path fill="#343f9f" d="M0 0h1v1H0zM1 1h1v1H1z"/>
+    </pattern>
+    <pattern id="windows" width="9" height="9" patternUnits="userSpaceOnUse">
+      <path fill="#5059a8" d="M0 1h2v1H0zM6 1h2v1H6zM3 4h2v1H3zM0 7h2v1H0zM3 7h2v1H3z"/>
+      <path fill="#e99292" d="M3 1h2v1H3zM6 7h2v1H6z"/>
+    </pattern>
+    <g id="tower">
+      <path fill="#28205d" d="M1 17h4v-2h3V9h1v6h2v2h3v19H1z"/>
+      <path fill="#a578ca" d="M8 9h1v2H8zM4 17h1v1H4z"/>
+      <path fill="#6257a9" d="M2 18h11v1H2zM4 20h1v13H4zM7 20h1v13H7z"/>
+      <path fill="#ffbb8d" d="M2 18h6v1H2zM4 23h1v2H4zM7 21h1v1H7z"/>
+      <path fill="#141845" d="M10 19h4v17h-4z"/>
+    </g>
+    <g id="roof">
+      <path fill="#1e1b53" d="M0 24h3v-2h5v2h2v12H0z"/>
+      <path fill="url(#windows)" d="M1 25h8v11H1z"/>
+    </g>
+  </defs>
+
+  <!-- Dithered twilight and distant clouds. -->
+  <path fill="url(#dusk)" d="M0 7h360v3H0z"/>
+  <path fill="#343f9f" d="M0 10h360v26H0z"/>
+  <path fill="#4648ab" d="M0 14h55v1h37v-2h46v1h32v2h74v-2h65v1h35v-1h16v22H0z"/>
+  <path fill="#6655b4" d="M0 19h360v17H0z"/>
+  <path fill="#9d62bb" d="M0 23h360v13H0z"/>
+  <path fill="#da76a4" d="M0 27h360v9H0z"/>
+  <path fill="#ffab91" d="M0 30h360v6H0z"/>
+  <path fill="#835bb7" d="M12 19h11v-1h8v-2h14v1h8v2h10v1H12zM92 21h5v-1h10v-2h15v1h4v2h5v1H92zM289 18h14v-2h12v-1h8v2h6v1h11v2h-51z"/>
+  <path fill="#b575c1" d="M25 20h29v1H25zM58 20h6v1h-6zM95 22h19v1H95zM121 18h14v1h-14zM305 20h34v1h-34z"/>
+  <path fill="#ffa18e" d="M38 24h19v1H38zM81 27h11v1H81zM117 26h16v1h-16zM319 25h13v1h-13z"/>
+
+  <!-- Two rows of rooftops behind the dark foreground. -->
+  <path fill="#564595" d="M0 24h14v1h8v3h8v-7h6v5h6v-3h7v6h8v-1h3v-4h4v3h10v-5h9v3h3v4h9v-2h4v-3h4v6h12v-3h8v-2h8v5h5v-9h9v5h6v-3h6v5h10v-7h12v3h8v5h5v-6h6v-2h8v6h10v-2h11v-3h8v7h12v-3h9v-4h4v3h12v3h5v-5h11v5h16v-8h7v6h12v-2h5v5h9v-7h6v4h9v-2h8v12H0z"/>
+  <path fill="#352c7c" d="M0 27h9v-5h6v8h9v-5h11v4h11v-4h8v6h8v-3h8v2h8v-4h9v4h5v-7h7v-3h3v8h9v3h16v-2h6v-4h6v-2h9v9h8v-3h18v-3h17v4h20v-5h8v5h20v-7h7v6h12v-4h9v6h24v-2h10v-4h14v5h15v-2h7v-4h11v4h12v8H0z"/>
+  <path fill="#9480dc" d="M9 23h4v1H9zM26 27h3v1h-3zM30 22h5v1h-5zM76 24h1v1h-1zM79 24h1v1h-1zM94 24h3v1h-3zM138 23h3v1h-3zM306 22h4v1h-4zM337 25h5v1h-5z"/>
+
+  <use href="#tower" x="-3"/>
+  <use href="#roof" x="19"/>
+  <use href="#roof" x="69" y="3"/>
+  <use href="#roof" x="104"/>
+  <use href="#tower" x="143" y="-3"/>
+  <use href="#roof" x="187"/>
+  <use href="#roof" x="251"/>
+  <use href="#tower" x="307" y="6"/>
+  <use href="#roof" x="331"/>
+  <use href="#tower" x="350" y="-4"/>
+  <path fill="#181746" d="M0 32h12v-4h5v-2h4v6h6v-3h6v5h6v-2h9v-2h5v-4h5v-2h3v2h5v8h16v-5h9v3h8v-1h12v-4h6v4h7v-3h10v5h8v-6h7v3h6v4h9v-7h8v4h12v-5h8v7h12v-3h9v-5h7v7h17v-4h7v6h11v-2h7v-4h7v5h7v-6h6v1h5v4h8v-3h9v3h9v-6h7v4h9v3h7v-6h5v-2h3v2h3v5h7v-4h5v3h9v5H0z"/>
+  <path fill="url(#windows)" d="M12 29h8v7h-8zM53 27h12v8H53zM84 30h6v6h-6zM112 28h4v7h-4zM125 29h8v7h-8zM143 28h5v8h-5zM166 28h5v6h-5zM212 27h6v9h-6zM269 29h6v7h-6zM304 27h6v9h-6zM328 29h7v7h-7zM345 29h3v7h-3z"/>
+  <path fill="#ffcd8b" d="M15 31h1v1h-1zM22 28h2v1h-2zM42 33h2v1h-2zM54 28h4v1h-4zM72 31h1v1h-1zM86 33h2v1h-2zM115 32h1v1h-1zM146 31h1v1h-1zM159 6h1v1h-1zM186 33h2v1h-2zM228 34h3v1h-3zM265 34h1v1h-1zM303 32h2v1h-2zM333 28h2v1h-2zM358 5h1v1h-1z"/>
+</svg>

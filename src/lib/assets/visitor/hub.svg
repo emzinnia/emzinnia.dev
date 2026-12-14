@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 20" shape-rendering="crispEdges">
+  <!-- Brass socket and the end of the axle. The left edge sits inside the case. -->
+  <path fill="#130f2d" d="M0 0h19v1h2v2h2v3h1v8h-1v3h-2v2h-2v1H0z"/>
+  <path fill="#8d323d" d="M0 2h18v16H0z"/>
+  <path fill="#d66737" d="M0 3h17v12H0z"/>
+  <path fill="#ffb343" d="M0 3h17v9H0z"/>
+  <path fill="#ffea89" d="M0 4h16v3H0z"/>
+  <path fill="#834131" d="M6 2h2v16H6z"/>
+  <path fill="#311632" d="M13 1h6v1h2v2h1v2h1v8h-1v2h-1v2h-2v1h-6v-1h-2v-2H9v-3H8V7h1V4h2V2h2z"/>
+  <path fill="#b85531" d="M13 2h5v1h2v2h1v2h1v6h-1v2h-1v2h-2v1h-5v-1h-2v-3h-1V6h1V4h2z"/>
+  <path fill="#ffbc4b" d="M13 2h5v1h1v2h2v7h-1v2h-2v1h-5v-1h-2V6h1V4h1z"/>
+  <path fill="#fff6b7" d="M13 3h4v1h-3v2h-2V5h1zM11 7h1v3h-1z"/>
+  <path fill="#f18438" d="M18 16h-5v-1h5zM20 12h1v2h-1z"/>
+  <path fill="#7e363b" d="M14 6h4v2h1v4h-1v1h-4v-1h-1V8h1z"/>
+  <path fill="#38213c" d="M14 7h4v4h-4z"/>
+  <path fill="#ffe894" d="M14 12h4v1h-4zM15 7h2v1h-2z"/>
+</svg>
