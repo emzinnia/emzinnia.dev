@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import VisitorHandle from './VisitorHandle.svelte';
@@ -7,12 +7,12 @@
 
 	const faces = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 	const format = new Intl.NumberFormat('en-US');
-	let playing = $derived(!prefersReducedMotion.current);
 	let visible = $state(false);
+	const moving = $derived(visible && !prefersReducedMotion.current);
 	let reels = $state.raw(reelPositions(visitorDigits(0)));
-	const playLabel = $derived(playing ? 'Pause visitor counter' : 'Start visitor counter');
 	const reading = $derived(reels.map((position) => position % 10).join(''));
 	let rush = $state.raw<ReturnType<typeof visitorRush>>();
+	let payoutTimer: number;
 	let turns = $state(0);
 	let bonus = 0;
 	let lastTick = 0;
@@ -23,6 +23,11 @@
 		rush = visitorRush(strength);
 		bonus += rush.visitors;
 		reels = reelPositions(visitorDigits(lastTick, bonus), reels);
+		// A stationary payout also needs to clear, even with all motion disabled.
+		clearTimeout(payoutTimer);
+		payoutTimer = window.setTimeout(() => (rush = undefined), rush.duration + 800);
+		if (!moving) return;
+
 		// Whole extra turns land on the correct digits. Limit the winding
 		// speed when the handle is pulled again before the reels settle.
 		turns += Math.min(rush.turns, Math.round((now - lastPull) / 150));
@@ -34,14 +39,17 @@
 		lastTick = Date.now();
 		reels = reelPositions(visitorDigits(lastTick));
 	});
+	onDestroy(() => clearTimeout(payoutTimer));
 
 	const watchCounter: Attachment<HTMLDivElement> = (element) => {
-		if (!playing) return;
+		if (prefersReducedMotion.current) return;
 
 		let timer: number;
+		let inView = false;
 		function advance() {
 			window.clearTimeout(timer);
-			if (!visible || document.hidden) return;
+			visible = inView && !document.hidden;
+			if (!visible) return;
 
 			lastTick = Date.now();
 			reels = reelPositions(visitorDigits(lastTick, bonus), reels);
@@ -49,12 +57,13 @@
 		}
 
 		const observer = new IntersectionObserver(([entry]) => {
-			visible = entry.isIntersecting;
+			inView = entry.isIntersecting;
 			advance();
 		});
 		observer.observe(element);
 		document.addEventListener('visibilitychange', advance);
 		return () => {
+			visible = false;
 			observer.disconnect();
 			document.removeEventListener('visibilitychange', advance);
 			window.clearTimeout(timer);
@@ -65,30 +74,17 @@
 <div id="visitor-counter">
 	<div class="signoff">
 		<h2 id="visitor-counter-heading">Thanks for visiting <em>my website!</em></h2>
-		<div class="machine" {@attach watchCounter} style:--rush-time={(rush?.duration ?? 0) + 'ms'}>
+		<div
+			class={['machine', { moving }]}
+			{@attach watchCounter}
+			style:--rush-time={(rush?.duration ?? 0) + 'ms'}
+		>
 			<div class="case">
-				<button
-					class="label"
-					type="button"
-					aria-label={playLabel}
-					title={playLabel}
-					onclick={() => (playing = !playing)}
-				>
-					<span
-						>Visitors
-						<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-							{#if playing}
-								<path d="M5 4h5v16H5zm9 0h5v16h-5z" />
-							{:else}
-								<path d="M6 3v18l15-9z" />
-							{/if}
-						</svg>
-					</span>
-				</button>
+				<div class="label">Visitors</div>
 				<span class="sr-only" aria-live="off"
 					>{format.format(Number(reading))} imaginary visitors</span
 				>
-				<div class={['window', { playing: playing && visible }]} aria-hidden="true">
+				<div class="window" aria-hidden="true">
 					{#each reels as position, index (index)}
 						<div
 							class="reel"
@@ -109,10 +105,8 @@
 			</div>
 			{#if rush}
 				{#key rush}
-					<div class="bonus" aria-hidden="true" onanimationend={() => (rush = undefined)}>
-						+{format.format(rush.visitors)}
-					</div>
-					{#if playing && visible && !prefersReducedMotion.current}
+					<div class="bonus" aria-hidden="true">+{format.format(rush.visitors)}</div>
+					{#if moving}
 						<div class="shower" aria-hidden="true">
 							{#each Array.from({ length: rush.turns * 5 }, (_, i) => i) as i (i)}
 								<i
@@ -197,8 +191,6 @@
 	}
 
 	.label {
-		pointer-events: auto;
-		cursor: pointer;
 		width: 100%;
 		display: flex;
 		align-items: center;
@@ -211,25 +203,6 @@
 		text-indent: 0.32em;
 		text-transform: uppercase;
 		text-shadow: 0 0.25cqw #4c2620;
-	}
-
-	.label span {
-		display: flex;
-		align-items: center;
-		gap: 0.35em;
-	}
-
-	.label svg {
-		width: 1.08em;
-	}
-
-	.label:hover {
-		color: #fff9db;
-	}
-
-	.label:focus-visible {
-		outline: 2px solid white;
-		border-radius: 0.5rem;
 	}
 
 	.case::before,
@@ -301,7 +274,7 @@
 	.reel {
 		position: relative;
 		flex: 1;
-		/* Cancel an in-flight spin immediately when paused or scrolled away. */
+		/* Cancel an in-flight spin immediately on reduced motion or scroll away. */
 		transition: none;
 		background: linear-gradient(#d9b795, #fff2cc 26%, #fffef1 44%, #f9e6bb 74%, #dcbe98);
 		box-shadow:
@@ -318,14 +291,20 @@
 		color: #b51d32;
 	}
 
-	.playing .reel {
-		transition:
-			--visitor-angle var(--step-time, 195ms) cubic-bezier(0.25, 0.02, 0.38, 1),
-			--visitor-spin calc(var(--rush-time) + var(--lag)) cubic-bezier(0.15, 0.12, 0.22, 1);
-	}
+	@media (prefers-reduced-motion: no-preference) {
+		.moving .reel {
+			transition:
+				--visitor-angle var(--step-time, 195ms) cubic-bezier(0.25, 0.02, 0.38, 1),
+				--visitor-spin calc(var(--rush-time) + var(--lag)) cubic-bezier(0.15, 0.12, 0.22, 1);
+		}
 
-	.playing .reel:nth-last-child(n + 5) {
-		--step-time: 460ms;
+		.moving .reel:nth-last-child(n + 5) {
+			--step-time: 460ms;
+		}
+
+		.moving .bonus {
+			animation: payout calc(var(--rush-time) + 800ms) both;
+		}
 	}
 
 	.reel span {
@@ -354,7 +333,12 @@
 		color: #ffeb92;
 		text-shadow: 0 0.3cqw #814126;
 		pointer-events: none;
-		animation: payout calc(var(--rush-time) + 800ms) both;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.shower {
+			display: none;
+		}
 	}
 
 	@keyframes payout {
