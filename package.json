@@ -9,7 +9,7 @@
 		"build": "vite build",
 		"preview": "vite preview",
 		"prepare": "husky && (svelte-kit sync || true)",
-		"commit": "cz",
+		"commit": "commit",
 		"commitlint": "commitlint",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
@@ -22,6 +22,7 @@
 	"devDependencies": {
 		"@commitlint/cli": "^21.0.1",
 		"@commitlint/config-conventional": "^21.0.1",
+		"@commitlint/prompt-cli": "^21.3.0",
 		"@commitlint/types": "^21.2.0",
 		"@eslint/compat": "^1.4.0",
 		"@eslint/js": "^9.39.1",
@@ -32,8 +33,6 @@
 		"@tailwindcss/vite": "^4.1.17",
 		"@types/node": "^24",
 		"@types/three": "^0.182.0",
-		"commitizen": "^4.3.1",
-		"cz-conventional-changelog": "^3.3.0",
 		"eslint": "^9.39.1",
 		"eslint-config-prettier": "^10.1.8",
 		"eslint-plugin-svelte": "^3.13.0",
@@ -64,10 +63,5 @@
 	"overrides": {
 		"estree-walker": "^2.0.2",
 		"svelte": "$svelte"
-	},
-	"config": {
-		"commitizen": {
-			"path": "cz-conventional-changelog"
-		}
 	}
 }
