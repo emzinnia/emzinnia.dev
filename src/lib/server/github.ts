@@ -2,85 +2,92 @@ import { env } from '$env/dynamic/private';
 import { parseCommitMessage } from '$lib/changelog/parseCommitMessage';
 import type { ChangelogEntry, ChangelogResponse } from '$lib/types/changelog';
 
-const GITHUB_REST_URL = 'https://api.github.com';
-const DEFAULT_REPOSITORY = {
-	owner: 'EmmaRamirez',
-	name: 'emmaramirez.me'
-} as const;
+const DEFAULT_REPOSITORY = 'emzinnia/emzinnia.dev';
 const CHANGELOG_COMMIT_LIMIT = 24;
+const REPOSITORY = /^([a-z\d-]{1,39})\/([a-z\d._-]{1,100})$/i;
 
 interface GitHubCommitResponse {
 	commit: {
 		author: { date: string };
 		message: string;
 	};
-	html_url: string;
 	sha: string;
 }
 
-function getGitHubAccessToken() {
-	const token = env.GITHUB_ACCESS_TOKEN?.trim();
-
-	if (!token) {
-		throw new Error('GITHUB_ACCESS_TOKEN is not set.');
+function normalizeCommit(item: GitHubCommitResponse, repositoryUrl: string): ChangelogEntry {
+	const { sha, commit } = item;
+	if (
+		typeof sha !== 'string' ||
+		!/^([a-f\d]{40}|[a-f\d]{64})$/i.test(sha) ||
+		typeof commit?.message !== 'string' ||
+		typeof commit.author?.date !== 'string' ||
+		!Number.isFinite(Date.parse(commit.author.date))
+	) {
+		throw new Error('Invalid commit data');
 	}
 
-	return token;
-}
-
-function getRepository() {
-	const configured = env.GITHUB_REPOSITORY?.trim();
-
-	if (!configured) {
-		return DEFAULT_REPOSITORY;
-	}
-
-	const [owner, name] = configured.split('/');
-
-	if (!owner || !name) {
-		throw new Error('GITHUB_REPOSITORY must be in owner/repo format.');
-	}
-
-	return { owner, name };
-}
-
-function normalizeCommit({ sha, commit, html_url }: GitHubCommitResponse): ChangelogEntry {
 	return {
 		sha,
 		shortSha: sha.slice(0, 7),
 		...parseCommitMessage(commit.message),
 		date: commit.author.date,
-		url: html_url
+		url: `${repositoryUrl}/commit/${sha}`
 	};
 }
 
-export async function getGitHubChangelog(): Promise<ChangelogResponse> {
-	const repository = getRepository();
-	const url = new URL(`${GITHUB_REST_URL}/repos/${repository.owner}/${repository.name}/commits`);
+async function fetchChangelog(slug: string): Promise<ChangelogResponse | null> {
+	const match = REPOSITORY.exec(slug);
+	if (!match || match[2] === '.' || match[2] === '..') {
+		console.error('[github-changelog] GITHUB_REPOSITORY must be in owner/repo format.');
+		return null;
+	}
+
+	const [, owner, name] = match;
+	const repository = { owner, name, url: `https://github.com/${slug}` };
+	const url = new URL(`https://api.github.com/repos/${slug}/commits`);
 	url.searchParams.set('per_page', String(CHANGELOG_COMMIT_LIMIT));
 
+	// This response is public. Never grant it access to a private repository.
 	const response = await fetch(url, {
 		headers: {
 			accept: 'application/vnd.github+json',
-			authorization: `Bearer ${getGitHubAccessToken()}`,
-			'x-github-api-version': '2022-11-28'
+			'x-github-api-version': '2026-03-10'
 		},
+		credentials: 'omit',
+		redirect: 'error',
+		signal: AbortSignal.timeout(5_000),
 		cache: 'no-store'
 	});
 
 	if (!response.ok) {
-		const details = await response.text();
-		throw new Error(`GitHub API request failed (${response.status}): ${details}`);
+		console.error('[github-changelog] GitHub returned HTTP', response.status);
+		return null;
 	}
 
-	const payload = (await response.json()) as GitHubCommitResponse[];
+	const payload: unknown = await response.json();
+	if (!Array.isArray(payload) || payload.length > CHANGELOG_COMMIT_LIMIT) return null;
 
 	return {
-		repository: {
-			...repository,
-			url: `https://github.com/${repository.owner}/${repository.name}`
-		},
-		commits: payload.map(normalizeCommit),
+		repository,
+		commits: payload.map((item) => normalizeCommit(item, repository.url)),
 		fetchedAt: new Date().toISOString()
 	};
+}
+
+// Share one public request per instance, even on cache misses with different query strings.
+let cached:
+	| { slug: string; expires: number; result: Promise<ChangelogResponse | null> }
+	| undefined;
+
+export function getGitHubChangelog() {
+	const slug = env.GITHUB_REPOSITORY?.trim() || DEFAULT_REPOSITORY;
+	if (!cached || cached.slug !== slug || cached.expires <= Date.now()) {
+		const result = fetchChangelog(slug).catch(() => {
+			// Transport and JSON errors can contain raw upstream data.
+			console.error('[github-changelog] Unable to load public commits.');
+			return null;
+		});
+		cached = { slug, expires: Date.now() + 90_000, result };
+	}
+	return cached.result;
 }

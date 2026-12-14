@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-The changelog uses `GITHUB_ACCESS_TOKEN` from the server environment. Set `GITHUB_REPOSITORY` to `owner/repo` to override the default repository. The rest of the site works without these settings.
+The changelog reads public commits from `emzinnia/emzinnia.dev` without credentials. To use a different public repository, set `GITHUB_REPOSITORY` to its current `owner/repo` name. Redirects and private repositories are unsupported. Remove any old `GITHUB_ACCESS_TOKEN` setting used only by this site.
 
 For browser tests, install Chromium once with `npx playwright install chromium`.
 
