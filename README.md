@@ -17,17 +17,18 @@ For browser tests, install Chromium once with `npx playwright install chromium`.
 
 ## Scripts
 
-| Command             | Description                              |
-| ------------------- | ---------------------------------------- |
-| `npm run dev`       | Start the Vite dev server                |
-| `npm run build`     | Production build                         |
-| `npm run preview`   | Preview the production build             |
-| `npm run check`     | `svelte-check` + sync                    |
-| `npm run test`      | Unit tests (Vitest) and E2E (Playwright) |
-| `npm run test:unit` | Vitest only                              |
-| `npm run test:e2e`  | Playwright only                          |
-| `npm run lint`      | Prettier + ESLint                        |
-| `npm run fonts`     | Rebuild display fonts and license file   |
+| Command                 | Description                                                   |
+| ----------------------- | ------------------------------------------------------------- |
+| `npm run dev`           | Start the Vite dev server                                     |
+| `npm run build`         | Production build                                              |
+| `npm run preview`       | Preview the production build                                  |
+| `npm run check`         | `svelte-check` + sync                                         |
+| `npm run test`          | Unit tests (Vitest) and E2E (Playwright)                      |
+| `npm run test:unit`     | Vitest only                                                   |
+| `npm run test:e2e`      | Playwright only                                               |
+| `npm run test:security` | Build and check production security headers and script hashes |
+| `npm run lint`          | Prettier + ESLint                                             |
+| `npm run fonts`         | Rebuild display fonts and license file                        |
 
 When a fixed heading or its font changes, update the text in `scripts/subset-fonts.mjs` and run `npm run fonts`. The full fonts are available for additional characters.
 
@@ -39,6 +40,12 @@ Two overrides currently keep the build on patched versions.
 
 - `@sveltejs/kit` uses the project's version. The optional peer range in `@vercel/analytics` still targets Kit 1 and 2, so the layout uses the framework-independent API with `afterNavigate`.
 - `tar` stays on 8.x until the Vercel adapter's `@mapbox/node-pre-gyp` dependency accepts a patched release.
+
+## Browser security
+
+SvelteKit generates the content security policy for HTML. Vercel sets site-wide response headers, including framing protection for prerendered pages. Local development and preview servers use the same header values.
+
+Run `npm run test:security` after changing the inline theme script in `src/routes/+layout.svelte`. If its contents change, review the script and update `themeHash` in `vite.config.ts` with the hash reported by the check.
 
 ## Contributing
 
