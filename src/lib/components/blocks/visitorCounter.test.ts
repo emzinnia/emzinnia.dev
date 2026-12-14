@@ -1,5 +1,11 @@
 import { expect, it } from 'vitest';
-import { reelPositions, visitorDigits, visitorTickMs } from './visitorCounter';
+import {
+	pullStrength,
+	reelPositions,
+	visitorDigits,
+	visitorRush,
+	visitorTickMs
+} from './visitorCounter';
 
 it('reproduces the same reading within a clock tick, even after skipping ahead', () => {
 	const time = Date.UTC(2026, 11, 14, 20, 30);
@@ -33,4 +39,23 @@ it('rolls each drum forward through zero without spinning unchanged digits', () 
 	const next = reelPositions('3001', start);
 	expect(next).toEqual([3, 10, 10, 11]);
 	expect(reelPositions('3010', next)).toEqual([3, 10, 11, 20]);
+});
+
+it('ignores hand jitter, rewards a flick and caps a pull at the stop', () => {
+	expect(pullStrength(0.04, 20)).toBe(0);
+	expect(pullStrength(0.4, -2)).toBe(0.4);
+	expect(pullStrength(0.4, 10)).toBe(0.65);
+	expect(pullStrength(1.3, 3)).toBe(1);
+});
+
+it('gives a stronger pull more spins and keeps the bonus as the clock advances', () => {
+	const half = visitorRush(0.5);
+	const full = visitorRush(1);
+	expect(half.turns).toBeLessThan(full.turns);
+	expect(half.visitors).toBeLessThan(full.visitors);
+	expect(full.visitors).toBe(7_777_777_777);
+	const bonus = half.visitors + full.visitors;
+	for (const now of [0, visitorTickMs, 60_000]) {
+		expect(Number(visitorDigits(now, bonus))).toBe(Number(visitorDigits(now)) + bonus);
+	}
 });
