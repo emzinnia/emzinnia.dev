@@ -7,7 +7,7 @@ export const party = [
 		heightMeters: 0.7,
 		weightKilograms: 23,
 		baseExperience: 60,
-		ability: 'Anticipation',
+		abilities: ['Anticipation', 'Dry Skin', 'Poison Touch'],
 		flavorText:
 			'It rarely fights fairly, but that is strictly to ensure survival. It is popular as a mascot.'
 	},
@@ -19,7 +19,7 @@ export const party = [
 		heightMeters: 0.5,
 		weightKilograms: 13.6,
 		baseExperience: 56,
-		ability: 'Run Away',
+		abilities: ['Run Away', 'Quick Feet', 'Rattled'],
 		flavorText:
 			'A Pokémon with a persistent nature, it chases its chosen prey until the prey becomes exhausted.'
 	},
@@ -31,7 +31,7 @@ export const party = [
 		heightMeters: 0.6,
 		weightKilograms: 105,
 		baseExperience: 78,
-		ability: 'Pickup',
+		abilities: ['Pickup', 'Thick Fat', 'Gluttony'],
 		flavorText:
 			'In its desperation to gulp down food, it forgets about the food it has hidden under its fur.'
 	},
@@ -43,7 +43,7 @@ export const party = [
 		heightMeters: 1.2,
 		weightKilograms: 38,
 		baseExperience: 78,
-		ability: 'Speed Boost',
+		abilities: ['Speed Boost', 'Compound Eyes', 'Frisk'],
 		flavorText:
 			'It can hover in one spot by flapping its wings at high speed. It flits about to guard its territory.'
 	},
@@ -55,7 +55,7 @@ export const party = [
 		heightMeters: 0.7,
 		weightKilograms: 8.8,
 		baseExperience: 270,
-		ability: 'Clear Body',
+		abilities: ['Clear Body'],
 		flavorText:
 			'A sudden transformation of Carbink, its pink, glimmering body is said to be the loveliest sight in the whole world.'
 	},
@@ -67,7 +67,7 @@ export const party = [
 		heightMeters: 1.5,
 		weightKilograms: 56,
 		baseExperience: 100,
-		ability: 'Swarm',
+		abilities: ['Swarm', 'Technician', 'Steadfast'],
 		flavorText:
 			'The sharp scythes on its forearms become increasingly sharp by cutting through hard objects.'
 	}

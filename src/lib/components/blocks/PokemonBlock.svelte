@@ -2,12 +2,42 @@
 	import { asset } from '$app/paths';
 	import { achievementsStore } from '$lib/stores/achievementsStore.svelte';
 	import { onDestroy } from 'svelte';
+	import type { Attachment } from 'svelte/attachments';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import { party } from '$lib/registry/party';
+	import { cycleAbilities } from './abilityCycle';
 
 	type Member = (typeof party)[number];
 	let { class: className = '' }: { class?: string } = $props();
 	let selected = $state.raw<Member>(party[0]);
+	let ability = $derived<string>(selected.abilities[0]);
 	let activeCry: HTMLAudioElement | undefined;
+
+	const watchAbility: Attachment<HTMLElement> = (element) => {
+		const { abilities } = selected;
+		if (abilities.length === 1) return;
+		const reducedMotion = prefersReducedMotion.current;
+		let stop: (() => void) | undefined;
+		let visible = false;
+		function sync() {
+			stop?.();
+			if (visible && !document.hidden) {
+				stop = cycleAbilities(abilities, (text) => (ability = text), reducedMotion);
+			}
+		}
+
+		const observer = new IntersectionObserver(([entry]) => {
+			visible = entry.isIntersecting;
+			sync();
+		});
+		observer.observe(element);
+		document.addEventListener('visibilitychange', sync);
+		return () => {
+			stop?.();
+			observer.disconnect();
+			document.removeEventListener('visibilitychange', sync);
+		};
+	};
 
 	function spriteUrl(id: number) {
 		return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
@@ -81,7 +111,10 @@
 				</div>
 				<div>
 					<dt>Ability</dt>
-					<dd>{selected.ability}</dd>
+					<dd {@attach watchAbility}>
+						<span aria-hidden="true">{ability}</span>
+						<span class="sr-only">{selected.abilities.join(', ')}</span>
+					</dd>
 				</div>
 			</dl>
 		</section>
