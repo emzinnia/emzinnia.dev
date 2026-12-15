@@ -1,10 +1,10 @@
 import { get, writable } from 'svelte/store';
 import type { visitorRush } from './visitorCounter';
-import { ratchet, sampleRate, spin, theme } from './visitorScore';
+import { ratchet, sampleRate, spin } from './visitorEffects';
 
 const preference = 'emzinnia:visitor-sound';
 const enabled = writable(true);
-type Layer = 'music' | 'reels' | 'lever';
+type Layer = 'reels' | 'lever';
 type Voice = { source: AudioBufferSourceNode; volume: GainNode };
 const voices = new Map<Layer, Voice>();
 
@@ -12,7 +12,6 @@ const voices = new Map<Layer, Voice>();
 let owner: string | undefined;
 let context: AudioContext | undefined;
 let idle: number;
-let song: Float32Array | undefined;
 
 function fade({ source, volume }: Voice) {
 	const now = source.context.currentTime;
@@ -99,9 +98,7 @@ export const visitorSound = {
 	},
 	pull(id: string, rush: ReturnType<typeof visitorRush>, moving: boolean) {
 		const ctx = start(id);
-		if (!ctx) return;
-		play(ctx, 'reels', spin(rush, moving));
-		if (!voices.has('music')) play(ctx, 'music', (song ??= theme()));
+		if (ctx) play(ctx, 'reels', spin(rush, moving));
 	},
 	stop
 };
