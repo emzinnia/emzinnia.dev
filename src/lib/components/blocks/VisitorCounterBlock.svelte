@@ -3,7 +3,14 @@
 	import type { Attachment } from 'svelte/attachments';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import VisitorHandle from './VisitorHandle.svelte';
-	import { reelPositions, visitorDigits, visitorRush, visitorTickMs } from './visitorCounter';
+	import { visitorSound } from './visitorAudio';
+	import {
+		reelLagMs,
+		reelPositions,
+		visitorDigits,
+		visitorRush,
+		visitorTickMs
+	} from './visitorCounter';
 
 	let { id = 'visitor-counter', decoration }: { id?: string; decoration?: Snippet } = $props();
 
@@ -28,6 +35,7 @@
 		// A stationary payout also needs to clear, even with all motion disabled.
 		clearTimeout(payoutTimer);
 		payoutTimer = window.setTimeout(() => (rush = undefined), rush.duration + 800);
+		visitorSound.pull(id, rush, moving);
 		if (!moving) return;
 
 		// Whole extra turns land on the correct digits. Limit the winding
@@ -38,20 +46,25 @@
 
 	// Hydrate the static seed before starting any motion, even below the fold.
 	onMount(() => {
+		visitorSound.init();
 		lastTick = Date.now();
 		reels = reelPositions(visitorDigits(lastTick));
 	});
 	onDestroy(() => clearTimeout(payoutTimer));
 
 	const watchCounter: Attachment<HTMLDivElement> = (element) => {
-		if (prefersReducedMotion.current) return;
-
+		// Watch visibility even for a stationary counter so its audio never follows you.
+		const reduced = prefersReducedMotion.current;
 		let timer: number;
 		let inView = false;
 		function advance() {
 			window.clearTimeout(timer);
 			visible = inView && !document.hidden;
-			if (!visible) return;
+			if (!visible) {
+				visitorSound.stop(id);
+				return;
+			}
+			if (reduced) return;
 
 			lastTick = Date.now();
 			reels = reelPositions(visitorDigits(lastTick, bonus), reels);
@@ -69,6 +82,7 @@
 			observer.disconnect();
 			document.removeEventListener('visibilitychange', advance);
 			window.clearTimeout(timer);
+			visitorSound.stop(id);
 		};
 	};
 </script>
@@ -83,6 +97,28 @@
 			style:--rush-time={(rush?.duration ?? 0) + 'ms'}
 		>
 			<div class="case">
+				<button
+					type="button"
+					class="sound"
+					aria-label="Visitor counter sound"
+					aria-pressed={$visitorSound}
+					title={$visitorSound ? 'Mute music and sound effects' : 'Enable music and sound effects'}
+					onclick={() => visitorSound.toggle(id)}
+				>
+					<svg
+						aria-hidden="true"
+						viewBox="0 0 16 12"
+						fill="currentColor"
+						shape-rendering="crispEdges"
+					>
+						<path d="M0 4h3V3h1V2h2V1h2v10H6v-1H4V9H3V8H0z" />
+						{#if $visitorSound}
+							<path d="M9 3h2v1h1v4h-1v1H9V7h1V5H9zM13 1h2v2h1v6h-1v2h-2V9h1V3h-1z" />
+						{:else}
+							<path d="M10 3h2v2h2V3h2v2h-2v2h2v2h-2V7h-2v2h-2V7h2V5h-2z" />
+						{/if}
+					</svg>
+				</button>
 				<div class="label" aria-hidden="true">
 					{#if rush}
 						<span class="bonus">+{format.format(rush.visitors)}</span>
@@ -99,7 +135,7 @@
 							class="reel"
 							style:--visitor-angle={position * 36 + 'deg'}
 							style:--visitor-spin={turns + 'turn'}
-							style:--lag={index * 65 + 'ms'}
+							style:--lag={index * reelLagMs + 'ms'}
 						>
 							{#each faces as digit (digit)}
 								<span style:--face={digit * 36 + 'deg'}>{digit}</span>
@@ -108,7 +144,7 @@
 					{/each}
 				</div>
 			</div>
-			<VisitorHandle onpull={pullHandle} />
+			<VisitorHandle onpull={pullHandle} onnotch={(tooth) => visitorSound.click(id, tooth)} />
 			<div class="sr-only" role="status">
 				{#if rush}{format.format(rush.visitors)} extra visitors!{/if}
 			</div>
@@ -217,6 +253,39 @@
 		z-index: 1;
 		pointer-events: none;
 		background: url('$lib/assets/visitor/cabinet.svg') 0 0 / 100% 100% no-repeat;
+	}
+
+	.sound {
+		position: absolute;
+		left: calc(17 * var(--unit));
+		top: calc(12 * var(--unit));
+		transform: translate(-50%, -50%);
+		display: grid;
+		place-items: center;
+		width: max(44px, calc(18 * var(--unit)));
+		height: max(44px, calc(12 * var(--unit)));
+		pointer-events: auto;
+		cursor: pointer;
+		color: var(--pixel-ink);
+	}
+
+	.sound svg {
+		width: calc(14 * var(--unit));
+	}
+
+	.sound:focus-visible {
+		outline: none;
+	}
+
+	.sound:focus-visible svg {
+		outline: 2px solid currentColor;
+		outline-offset: 2px;
+	}
+
+	@media (hover: hover) {
+		.sound:hover svg {
+			filter: drop-shadow(0 var(--unit) #fff5d6);
+		}
 	}
 
 	.label {

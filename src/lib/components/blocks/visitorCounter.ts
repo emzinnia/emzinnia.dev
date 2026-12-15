@@ -1,4 +1,5 @@
 export const visitorTickMs = 200;
+export const reelLagMs = 65;
 
 // A very popular imaginary website. Every clock tick adds 1,123 visitors, with
 // extra rushes every fifth and thirteenth tick. Only the last 12 digits fit.

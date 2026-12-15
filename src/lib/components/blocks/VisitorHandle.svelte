@@ -3,7 +3,13 @@
 	import { prefersReducedMotion, Spring } from 'svelte/motion';
 	import { pullStrength } from './visitorCounter';
 
-	let { onpull }: { onpull: (strength: number) => void } = $props();
+	let {
+		onpull,
+		onnotch
+	}: {
+		onpull: (strength: number) => void;
+		onnotch: (tooth: number) => void;
+	} = $props();
 
 	const stroke = 0.84;
 	const pull = new Spring(0, { stiffness: 0.14, damping: 0.44, precision: 0.001 });
@@ -16,6 +22,7 @@
 		lastY: number;
 		time: number;
 		speed: number;
+		tooth: number;
 		fired: boolean;
 	}>();
 	// Direct manipulation still works with reduced motion, without the automatic swing.
@@ -36,8 +43,10 @@
 			lastY: event.clientY,
 			time: event.timeStamp,
 			speed: 0,
+			tooth: 0,
 			fired: false
 		};
+		onnotch(0);
 	}
 
 	function move(event: PointerEvent) {
@@ -51,6 +60,12 @@
 		const depth = Math.max(0, (event.clientY - drag.start) / drag.travel);
 		// Direct tracking through the stroke, then a rubber stop with a little give.
 		void pull.set(depth <= 1 ? depth : 1 + 0.06 * Math.tanh(depth - 1), { instant: true });
+		// The pawl clicks once per tooth, even if the pointer jitters on a boundary.
+		const tooth = Math.min(6, Math.floor(depth * 7));
+		if (tooth > drag.tooth && depth < 1 && !drag.fired) {
+			drag.tooth = tooth;
+			onnotch(tooth);
+		}
 		if (depth >= 1 && !drag.fired) {
 			drag.fired = true;
 			onpull(1);
@@ -68,6 +83,7 @@
 		const speed = event.timeStamp - drag.time < 90 ? drag.speed : 0;
 		const strength = pullStrength(pull.current, speed);
 		if (moved && !drag.fired && strength) onpull(strength);
+		else if (moved) onnotch(0);
 		reset();
 	}
 
