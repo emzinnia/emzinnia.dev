@@ -14,10 +14,7 @@
 		<header>
 			<div>
 				<h1>Visitor counters</h1>
-				<p>
-					Pull a handle to try it.
-					<a href={resolve('/?counter=original#visitor-counter')}>See the original</a>
-				</p>
+				<p>Minimal pixel is on the homepage. Pull any handle to try it.</p>
 			</div>
 			<div class="sizes" role="group" aria-label="Preview width">
 				<button type="button" aria-pressed={!phone} onclick={() => (phone = false)}

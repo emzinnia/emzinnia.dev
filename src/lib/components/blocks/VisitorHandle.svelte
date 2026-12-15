@@ -134,28 +134,10 @@
 		top: calc(var(--pivot) - var(--reach));
 		width: calc(6 * var(--unit));
 		height: var(--reach);
-		background: linear-gradient(
-			90deg,
-			#19122d 0 16.67%,
-			#ec873a 16.67% 33.33%,
-			#fffabd 33.33% 50%,
-			#ffca59 50% 66.67%,
-			#9a3f2f 66.67% 83.33%,
-			#19122d 83.33%
-		);
+		background: #fff9e8;
+		border-inline: calc(1.4 * var(--unit)) solid var(--pixel-ink);
 		transform-origin: bottom;
 		transform: scaleY(calc(1 - 2 * var(--pull)));
-	}
-
-	button::after {
-		content: '';
-		position: absolute;
-		right: calc(2 * var(--unit));
-		top: var(--pivot);
-		transform: translateY(-50%);
-		width: calc(24 * var(--unit));
-		aspect-ratio: 6 / 5;
-		background: url('$lib/assets/visitor/hub.svg') center / contain no-repeat;
 	}
 
 	.knob {

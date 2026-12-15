@@ -1,96 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 64" preserveAspectRatio="none" shape-rendering="crispEdges">
-  <defs>
-    <g id="lamp">
-      <path fill="#16112e" d="M2 0h4v1h1v1h1v4H7v1H6v1H2V7H1V6H0V2h1V1h1z"/>
-      <path fill="#a44932" d="M2 1h4v1h1v4H6v1H2V6H1V2h1z"/>
-      <path fill="#ffad3c" d="M2 1h4v1h1v3H6v1H2V5H1V2h1z"/>
-      <path fill="#fff58d" d="M2 1h3v1h1v3H2z"/>
-      <path fill="#fffef0" d="M2 2h2v2H2z"/>
-    </g>
-    <g id="bolt">
-      <path fill="#121026" d="M1 0h4v1h1v4H5v1H1V5H0V1h1z"/>
-      <path fill="#bc6240" d="M1 1h4v4H1z"/>
-      <path fill="#ffdb72" d="M1 1h3v3H1z"/>
-      <path fill="#fff9c4" d="M1 1h2v1H1z"/>
-      <path fill="#642f3e" d="M1 4h1V3h1V2h1V1h1v1H4v1H3v1H2v1H1z"/>
-    </g>
-    <g id="star">
-      <path fill="#e4723c" d="M3 1h1v2h1v1h2v1H5v1H4v2H3V6H2V5H0V4h2V3h1z"/>
-      <path fill="#ffe572" d="M3 0h1v2h1v1h2v1H5v1H4v2H3V5H2V4H0V3h2V2h1z"/>
-      <path fill="#fffbd6" d="M3 2h1v2H2V3h1z"/>
-    </g>
-    <g id="divider">
-      <path fill="#62445b" d="M1 0h2v26H1z"/>
-      <path fill="#ed9559" d="M1 2h1v20H1z"/>
-      <path fill="#ffd880" d="M1 7h1v9H1z"/>
-      <path fill="#392742" d="M2 2h1v22H2z"/>
-    </g>
-    <g id="trim">
-      <path fill="#191431" d="M0 0h49v1h2v1h-2v1H0z"/>
-      <path fill="#9e5e55" d="M0 3h49v1H0z"/>
-      <path fill="#ee8354" d="M0 1h46v1H0z"/>
-      <path fill="#ffe47b" d="M0 1h26v1H0z"/>
-    </g>
-  </defs>
-
-  <!-- Plinth, feet and the heavy cast edge. -->
-  <path fill="#121033" d="M5 57h163v5h-8v2h-20v-2H32v2H12v-2H5z"/>
-  <path fill="#642f49" d="M14 60h16v2H14zm128 0h16v2h-16z"/>
-  <path fill="#140f2c" d="M6 4h160v2h3v2h2v3h1v43h-1v3h-2v2h-3v2H6v-2H3v-2H1v-3H0V11h1V8h2V6h3z"/>
-  <path fill="#83363b" d="M6 6h160v2h3v3h1v43h-1v2h-3v2H6v-2H3v-2H2V11h1V8h3z"/>
-  <path fill="#db6636" d="M6 6h160v2h3v3h1v40h-1v3h-3v2H6v-2H3v-3H2V11h1V8h3z"/>
-  <path fill="#ffb641" d="M6 6h159v2h3v3h1v39h-1v2h-2v2H6v-2H4v-2H2V11h1V8h3z"/>
-  <path fill="#ffe579" d="M6 6h160v1H7v2H5v2H4v39H2V11h1V8h3zM6 53h160v1H6z"/>
-  <path fill="#fff6bc" d="M6 6h23v1H6zM3 8h3v2H3zM2 11h2v8H2zM2 21h2v2H2zM2 43h1v5H2zM137 6h14v1h-14zM153 6h4v1h-4zM6 53h36v1H6zM48 53h8v1h-8z"/>
-  <path fill="#99482e" d="M7 8h158v1h2v2h1v39h-2v2H6v-2H4V11h1V9h2z"/>
-  <path fill="#ffdf68" d="M168 12h1v18h-1zM168 34h1v5h-1zM5 55h19v1H5zM26 55h3v1h-3zM145 55h18v1h-18z"/>
-
-  <!-- Blue enamel fascia with porcelain bulbs. -->
-  <path fill="#19142e" d="M7 9h158v1h1v1h1v39h-2v2H7v-2H5V11h2z"/>
-  <path fill="#3b3973" d="M8 10h156v1h1v1h1v36H6V12h1v-1h1z"/>
-  <path fill="#7774b7" d="M8 10h156v1H8zM6 12h1v9H6z"/>
-  <path fill="#292349" d="M6 17h160v32H6z"/>
-  <use href="#lamp" x="9" y="10"/>
-  <use href="#lamp" x="20" y="10"/>
-  <use href="#lamp" x="31" y="10"/>
-  <use href="#lamp" x="133" y="10"/>
-  <use href="#lamp" x="144" y="10"/>
-  <use href="#lamp" x="155" y="10"/>
-
-  <!-- Raised marquee. The type is live text. -->
-  <path fill="#18112f" d="M48 0h76v2h3v2h2v3h2v12H41V7h2V4h2V2h3z"/>
-  <path fill="#f19340" d="M48 2h76v2h2v2h2v2h1v10H43V8h1V6h2V4h2z"/>
-  <path fill="#ffdb64" d="M48 2h76v1H49v2h-2v2h-2v9h-2V8h1V6h2V4h2z"/>
-  <path fill="#fffbce" d="M48 2h20v1H48zM70 2h6v1h-6zM111 2h9v1h-9zM46 4h2v2h-2z"/>
-  <path fill="#8c393e" d="M49 4h74v2h2v2h2v10H45V8h2V6h2z"/>
-  <path fill="#141131" d="M49 5h74v2h2v2h1v9H46V9h1V7h2z"/>
-  <path fill="#32245b" d="M50 6h72v2h2v2h1v7H47v-7h1V8h2z"/>
-  <path fill="#51448b" d="M50 6h72v1H50zM48 8h2v1h-2zM122 8h2v1h-2z"/>
-  <path fill="#211943" d="M47 13h78v4H47z"/>
-  <use href="#star" x="48" y="8"/>
-  <use href="#star" x="117" y="8"/>
-
-  <!-- Four recessed banks, each 35 pixels wide with four-pixel ribs. -->
-  <path fill="#8b6480" d="M9 19h154v1h2v29h-2v1H9v-1H7V20h2z"/>
-  <path fill="#130e24" d="M9 18h154v1h2v29h-2v1H9v-1H7V19h2z"/>
-  <path fill="#553349" d="M9 18h154v1H9z"/>
-  <use href="#divider" x="45" y="21"/>
-  <use href="#divider" x="84" y="21"/>
-  <use href="#divider" x="123" y="21"/>
-
-  <!-- The lower face projects past the panel. -->
-  <path fill="#231937" d="M5 49h162v6h-2v2H7v-2H5z"/>
-  <path fill="#514173" d="M6 50h160v4h-2v1H8v-1H6z"/>
-  <path fill="#90729a" d="M8 50h156v1H8z"/>
-  <use href="#bolt" x="8" y="50"/>
-  <use href="#bolt" x="158" y="50"/>
-  <use href="#trim" x="17" y="51"/>
-  <use href="#trim" transform="translate(155 51) scale(-1 1)"/>
-  <path fill="#16142e" d="M71 51h30v1h2v2h-2v1H71v-1h-2v-2h2z"/>
-  <path fill="#d05040" d="M72 52h28v2H72z"/>
-  <path fill="#ffab53" d="M74 52h24v1H74z"/>
-  <path fill="#fff596" d="M82 52h8v1h-8z"/>
-  <path fill="#ffae3c" d="M7 57h158v1H7z"/>
-  <path fill="#ffdf79" d="M7 57h43v1H7zM54 57h6v1h-6zM138 57h18v1h-18z"/>
-  <path fill="#ae4e3d" d="M7 58h158v1H7z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 196 64" preserveAspectRatio="none" shape-rendering="crispEdges">
+  <!-- One ink outline, two planes of vermilion, one highlight. -->
+  <path fill="#101240" d="M169 25h21v3h3v12h-3v3h-21z"/>
+  <path fill="#fff5d6" d="M170 28h18v2h2v8h-2v2h-18z"/>
+  <path fill="#101240" d="M183 32h4v4h-4zM5 2h162v3h4v4h2v45h-3v4h-4v3H6v-3H2v-4H0V8h2V5h3z"/>
+  <path fill="#b21f54" d="M3 10h166v43h-3v4H6v-3H3z"/>
+  <path fill="#ff594e" d="M6 5h159v3h4v40h-3v4H6v-3H3V8h3z"/>
+  <path fill="#ffaf82" d="M6 5h159v2H6zM3 8h3v6H3z"/>
+  <path fill="#101240" d="M7 18h158v32H7z"/>
+  <path fill="#393579" d="M21 21h1v26h-1zm12 0h1v26h-1zm27 0h1v26h-1zm12 0h1v26h-1zm27 0h1v26h-1zm12 0h1v26h-1zm27 0h1v26h-1zm12 0h1v26h-1z"/>
+  <path fill="#ffb17c" d="M10 11h37v2H10zm115 0h37v2h-37z"/>
+  <path fill="#fff6d2" d="M49 10h4v4h-4zm70 0h4v4h-4z"/>
 </svg>

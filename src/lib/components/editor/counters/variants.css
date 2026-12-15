@@ -1,43 +1,27 @@
-/* Same 172-unit cabinet and reel positions, four more units for handle clearance. */
+/* Minimal Pixel renders the homepage component directly. The two alternate
+   designs share its reels and handle, with their own artwork in the editor. */
 .counter-preview[data-variant] {
 	height: 100%;
 
-	.machine {
-		--unit: calc(100cqw / 196);
-		aspect-ratio: 196 / 64;
-	}
 	.visitor-counter {
 		background: var(--stage);
 		color: var(--title);
-	}
-	.signoff {
-		background: none;
-	}
-	.signoff::before,
-	.machine::before,
-	.machine button::after,
-	.moving .case:has(.bonus)::before,
-	.moving .case:has(.bonus)::after {
-		content: none;
-	}
-	h2,
-	em,
-	.label {
-		text-shadow: none;
+		-webkit-font-smoothing: auto;
 	}
 	em {
 		color: var(--accent);
 	}
+	em::after {
+		content: none;
+	}
 	.case {
 		background-image: var(--cabinet);
 	}
-	.label,
-	.bonus {
+	.label {
 		color: var(--sign);
 	}
 	.reel {
 		background: var(--drum);
-		box-shadow: none;
 		color: var(--digit);
 	}
 	.reel:nth-last-child(-n + 3) {
@@ -48,68 +32,15 @@
 	}
 	.shaft {
 		background: var(--shaft);
-		border-inline: calc(1.4 * var(--unit)) solid var(--ink);
+		border-inline-color: var(--ink);
 	}
 	.knob {
 		background-image: var(--ball);
 	}
 	.shower i:nth-child(n) {
 		background: var(--prize) center / contain no-repeat;
-		/* Keep the existing flight path without cycling the original coin sprite. */
-		animation-iteration-count: 1, 0;
-	}
-}
-
-.counter-preview[data-variant='pixel'] {
-	--stage: #283bc5;
-	--ink: #101240;
-	--title: #fff9e8;
-	--accent: #ffe761;
-	--sign: var(--ink);
-	--drum: var(--ink);
-	--shaft: var(--title);
-	--digit: var(--title);
-	--fast-digit: var(--accent);
-	--shade: linear-gradient(#101240e6 0 19%, transparent 19% 81%, #101240e6 81%);
-	--cabinet: url('./pixel.svg');
-	--ball: url('./pixel-knob.svg');
-	--prize: url('./heart.svg');
-
-	em {
-		font-size: 1.36em;
-		margin-top: 0.12em;
-	}
-	em::after {
-		content: '';
-		display: inline-block;
-		background: var(--prize) center / contain no-repeat;
-		width: 0.9em;
-		aspect-ratio: 1.1;
-		margin-left: 0.32em;
-		vertical-align: -0.04em;
-	}
-	.shower i:is(:nth-child(4n + 2), :nth-child(4n + 3)) {
-		background: var(--accent);
-		clip-path: polygon(
-			33% 0,
-			67% 0,
-			67% 33%,
-			100% 33%,
-			100% 67%,
-			67% 67%,
-			67% 100%,
-			33% 100%,
-			33% 67%,
-			0 67%,
-			0 33%,
-			33% 33%
-		);
-	}
-	@container (max-width: 48rem) {
-		.signoff {
-			padding-block: min(12cqw, 3rem) min(14cqw, 3.5rem);
-			gap: min(9cqw, 2.5rem);
-		}
+		animation-timing-function: linear;
+		clip-path: none;
 	}
 }
 
@@ -130,7 +61,6 @@
 
 	.visitor-counter {
 		font-family: var(--font-sans);
-		-webkit-font-smoothing: auto;
 	}
 	.signoff {
 		grid-template-areas: 'medal machine' 'heading machine';
@@ -171,9 +101,6 @@
 		right: calc(8.5 * var(--unit));
 		border-inline-width: var(--unit);
 	}
-	.shower i:nth-child(n) {
-		animation-timing-function: linear;
-	}
 	.shower i:is(:nth-child(4n + 2), :nth-child(4n + 3)) {
 		background: #fff3bc;
 		clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%);
@@ -182,6 +109,7 @@
 		.signoff {
 			grid-template-areas: 'medal' 'heading' 'machine';
 			row-gap: 0;
+			padding-block: clamp(1.75rem, 8cqw, 3rem) clamp(2rem, 10cqw, 3.25rem);
 		}
 		.medal {
 			width: min(19cqw, 6rem);
@@ -214,7 +142,6 @@
 		font:
 			400 1rem/1 'DM Serif Text',
 			var(--font-serif);
-		-webkit-font-smoothing: auto;
 	}
 	.signoff {
 		grid-template-columns: minmax(0, 34fr) 49fr;
@@ -223,6 +150,8 @@
 	}
 	.signoff::before {
 		content: '';
+		position: absolute;
+		z-index: -1;
 		inset: 1.25cqw;
 		background: radial-gradient(#ac552619 13%, transparent 14%) 0 0 / 4px 4px var(--paper);
 		box-shadow:
@@ -302,9 +231,6 @@
 	}
 	.machine button:focus-visible .knob {
 		outline-color: var(--ink);
-	}
-	.shower i:nth-child(n) {
-		animation-timing-function: linear;
 	}
 	.shower i:is(:nth-child(4n + 2), :nth-child(4n + 3)) {
 		background-image: url('./prize-star.svg');

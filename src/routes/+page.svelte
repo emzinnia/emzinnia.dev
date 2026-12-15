@@ -18,7 +18,6 @@
 	const preview = $derived.by(() => {
 		if (!counterEditor) return;
 		const requested = page.url.searchParams.get('counter');
-		if (requested === 'original') return requested;
 		return counterEditor.variants.find(({ id }) => id === requested)?.id;
 	});
 	// An explicit preview can show a hidden counter without changing the editor's saved choices.
@@ -74,7 +73,7 @@
 				{:else if block.kind === 'achievement'}
 					<AchievementBlock class="h-full w-full" />
 				{:else if block.kind === 'visitor-counter'}
-					{#if counterEditor && preview && preview !== 'original'}
+					{#if counterEditor && preview}
 						<counterEditor.Preview variant={preview} />
 					{:else}
 						<VisitorCounterBlock />
