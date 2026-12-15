@@ -102,7 +102,7 @@
 					class="sound"
 					aria-label="Visitor counter sound"
 					aria-pressed={$visitorSound}
-					title={$visitorSound ? 'Mute music and sound effects' : 'Enable music and sound effects'}
+					title={$visitorSound ? 'Mute slot machine sounds' : 'Enable slot machine sounds'}
 					onclick={() => visitorSound.toggle(id)}
 				>
 					<svg
