@@ -16,8 +16,8 @@
 
 	const faces = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 	const format = new Intl.NumberFormat('en-US');
-	let visible = $state(false);
-	const moving = $derived(visible && !prefersReducedMotion.current);
+	let visible = false;
+	let moving = $state(false);
 	let reels = $state.raw(reelPositions(visitorDigits(0)));
 	const reading = $derived(reels.map((position) => position % 10).join(''));
 	let rush = $state.raw<ReturnType<typeof visitorRush>>();
@@ -26,6 +26,7 @@
 	let bonus = 0;
 	let lastTick = 0;
 	let lastPull = -Infinity;
+	let lastPullSpun = false;
 
 	function pullHandle(strength: number) {
 		const now = performance.now();
@@ -35,8 +36,10 @@
 		// A stationary payout also needs to clear, even with all motion disabled.
 		clearTimeout(payoutTimer);
 		payoutTimer = window.setTimeout(() => (rush = undefined), rush.duration + 800);
-		visitorSound.pull(id, rush, moving);
-		if (!moving) return;
+		// A pull can arrive before the browser dispatches the change event.
+		lastPullSpun = visible && !prefersReducedMotion.current;
+		visitorSound.pull(id, rush, lastPullSpun);
+		if (!lastPullSpun) return;
 
 		// Whole extra turns land on the correct digits. Limit the winding
 		// speed when the handle is pulled again before the reels settle.
@@ -53,13 +56,15 @@
 	onDestroy(() => clearTimeout(payoutTimer));
 
 	const watchCounter: Attachment<HTMLDivElement> = (element) => {
-		// Watch visibility even for a stationary counter so its audio never follows you.
-		const reduced = prefersReducedMotion.current;
+		// Keep this listener independent of the handle's per-frame motion reads.
+		const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+		let reduced = motion.matches;
 		let timer: number;
 		let inView = false;
 		function advance() {
 			window.clearTimeout(timer);
 			visible = inView && !document.hidden;
+			moving = visible && !reduced;
 			if (!visible) {
 				visitorSound.stop(id);
 				return;
@@ -71,15 +76,24 @@
 			timer = window.setTimeout(advance, visitorTickMs - (lastTick % visitorTickMs));
 		}
 
+		function changeMotion(event: MediaQueryListEvent) {
+			reduced = event.matches;
+			// Stop an in-flight whir but let a new credit-only payout finish.
+			if (reduced && lastPullSpun) visitorSound.stop(id);
+			advance();
+		}
+
 		const observer = new IntersectionObserver(([entry]) => {
 			inView = entry.isIntersecting;
 			advance();
 		});
 		observer.observe(element);
+		motion.addEventListener('change', changeMotion);
 		document.addEventListener('visibilitychange', advance);
 		return () => {
 			visible = false;
 			observer.disconnect();
+			motion.removeEventListener('change', changeMotion);
 			document.removeEventListener('visibilitychange', advance);
 			window.clearTimeout(timer);
 			visitorSound.stop(id);

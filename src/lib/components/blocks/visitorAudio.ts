@@ -5,7 +5,7 @@ import { ratchet, sampleRate, spin } from './visitorEffects';
 const preference = 'emzinnia:visitor-sound';
 const enabled = writable(true);
 type Layer = 'reels' | 'lever';
-type Voice = { source: AudioBufferSourceNode; volume: GainNode };
+type Voice = { cue: string; source: AudioBufferSourceNode; volume: GainNode };
 const voices = new Map<Layer, Voice>();
 
 // The editor can show three machines. Only the last one played owns the mixer.
@@ -53,17 +53,23 @@ function start(id: string) {
 	return context;
 }
 
-function play(ctx: AudioContext, layer: Layer, samples: Float32Array) {
-	const previous = voices.get(layer);
-	if (previous) fade(previous);
-	const source = ctx.createBufferSource();
-	const volume = ctx.createGain();
+function makeBuffer(ctx: AudioContext, samples: Float32Array) {
 	// Firefox can snapshot the audio as soon as the buffer is assigned.
 	const buffer = ctx.createBuffer(1, samples.length, sampleRate);
 	buffer.getChannelData(0).set(samples);
-	source.buffer = buffer;
+	return buffer;
+}
+
+function play(ctx: AudioContext, layer: Layer, cue: string, render: () => Float32Array) {
+	const previous = voices.get(layer);
+	// A rapid repeat can replay the active buffer. The source itself is single-use.
+	const active = previous?.cue === cue ? previous.source.buffer : null;
+	const source = ctx.createBufferSource();
+	const volume = ctx.createGain();
+	source.buffer = active ?? makeBuffer(ctx, render());
+	if (previous) fade(previous);
 	source.connect(volume).connect(ctx.destination);
-	voices.set(layer, { source, volume });
+	voices.set(layer, { cue, source, volume });
 	source.onended = () => {
 		if (voices.get(layer)?.source !== source) return;
 		voices.delete(layer);
@@ -94,11 +100,13 @@ export const visitorSound = {
 	},
 	click(id: string, tooth: number) {
 		const ctx = start(id);
-		if (ctx) play(ctx, 'lever', ratchet(tooth));
+		if (ctx) play(ctx, 'lever', String(tooth), () => ratchet(tooth));
 	},
 	pull(id: string, rush: ReturnType<typeof visitorRush>, moving: boolean) {
 		const ctx = start(id);
-		if (ctx) play(ctx, 'reels', spin(rush, moving));
+		if (!ctx) return;
+		const cue = `${rush.turns}/${moving ? rush.duration : 0}`;
+		play(ctx, 'reels', cue, () => spin(rush, moving));
 	},
 	stop
 };
