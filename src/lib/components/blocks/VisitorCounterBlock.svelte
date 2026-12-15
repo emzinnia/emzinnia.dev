@@ -1,9 +1,11 @@
 <script lang="ts">
-	import { onDestroy, onMount } from 'svelte';
+	import { onDestroy, onMount, type Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import VisitorHandle from './VisitorHandle.svelte';
 	import { reelPositions, visitorDigits, visitorRush, visitorTickMs } from './visitorCounter';
+
+	let { id = 'visitor-counter', decoration }: { id?: string; decoration?: Snippet } = $props();
 
 	const faces = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 	const format = new Intl.NumberFormat('en-US');
@@ -71,9 +73,10 @@
 	};
 </script>
 
-<div id="visitor-counter">
+<div {id} class="visitor-counter">
 	<div class="signoff">
-		<h2 id="visitor-counter-heading">Thanks for visiting <em>my website!</em></h2>
+		{@render decoration?.()}
+		<h2 id={id + '-heading'}>Thanks for visiting <em>my website!</em></h2>
 		<div
 			class={['machine', { moving }]}
 			{@attach watchCounter}
@@ -147,7 +150,7 @@
 		font-display: swap;
 	}
 
-	#visitor-counter {
+	.visitor-counter {
 		container-type: inline-size;
 		height: 100%;
 		background: #24318a;

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 	import AchievementBlock from '$lib/components/blocks/AchievementBlock.svelte';
 	import ArtworkBlock from '$lib/components/blocks/ArtworkBlock.svelte';
 	import DeferredHomepageBlock from '$lib/components/blocks/DeferredHomepageBlock.svelte';
@@ -9,8 +10,25 @@
 	import VisitorCounterBlock from '$lib/components/blocks/VisitorCounterBlock.svelte';
 	import WelcomeInternetBlock from '$lib/components/blocks/WelcomeInternetBlock.svelte';
 	import HomeBlock from '$lib/components/blocks/site/HomeBlock.svelte';
+	import { counterEditor } from '$lib/components/editor/counters/variants';
+	import { homepageBlocks } from '$lib/registry/homepage';
 	import { homepageBlocksStore } from '$lib/stores/homepageBlocksStore.svelte';
 	import RedesigningArticle from './article/redesigning-article/RedesigningArticle.svelte';
+
+	const preview = $derived.by(() => {
+		if (!counterEditor) return;
+		const requested = page.url.searchParams.get('counter');
+		if (requested === 'original') return requested;
+		return counterEditor.variants.find(({ id }) => id === requested)?.id;
+	});
+	// An explicit preview can show a hidden counter without changing the editor's saved choices.
+	const blocks = $derived(
+		preview
+			? homepageBlocks.filter(
+					(block) => block.kind === 'visitor-counter' || homepageBlocksStore.isVisible(block.id)
+				)
+			: homepageBlocksStore.visibleBlocks
+	);
 
 	onMount(() => {
 		homepageBlocksStore.init();
@@ -26,7 +44,7 @@
 </svelte:head>
 
 <section class="home-grid" aria-label="Homepage highlights">
-	{#each homepageBlocksStore.visibleBlocks as block (block.id)}
+	{#each blocks as block (block.id)}
 		{#if block.kind === 'redesigning-article'}
 			<div class="home-grid__block" data-kind={block.kind}>
 				<RedesigningArticle />
@@ -56,7 +74,11 @@
 				{:else if block.kind === 'achievement'}
 					<AchievementBlock class="h-full w-full" />
 				{:else if block.kind === 'visitor-counter'}
-					<VisitorCounterBlock />
+					{#if counterEditor && preview && preview !== 'original'}
+						<counterEditor.Preview variant={preview} />
+					{:else}
+						<VisitorCounterBlock />
+					{/if}
 				{:else if block.kind === 'artwork'}
 					<ArtworkBlock
 						class="h-full w-full"

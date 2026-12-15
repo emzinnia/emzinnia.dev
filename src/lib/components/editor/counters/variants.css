@@ -1,0 +1,352 @@
+/* Same 172-unit cabinet and reel positions, four more units for handle clearance. */
+.counter-preview[data-variant] {
+	height: 100%;
+
+	.machine {
+		--unit: calc(100cqw / 196);
+		aspect-ratio: 196 / 64;
+	}
+	.visitor-counter {
+		background: var(--stage);
+		color: var(--title);
+	}
+	.signoff {
+		background: none;
+	}
+	.signoff::before,
+	.machine::before,
+	.machine button::after,
+	.moving .case:has(.bonus)::before,
+	.moving .case:has(.bonus)::after {
+		content: none;
+	}
+	h2,
+	em,
+	.label {
+		text-shadow: none;
+	}
+	em {
+		color: var(--accent);
+	}
+	.case {
+		background-image: var(--cabinet);
+	}
+	.label,
+	.bonus {
+		color: var(--sign);
+	}
+	.reel {
+		background: var(--drum);
+		box-shadow: none;
+		color: var(--digit);
+	}
+	.reel:nth-last-child(-n + 3) {
+		color: var(--fast-digit);
+	}
+	.window::after {
+		background: var(--shade);
+	}
+	.shaft {
+		background: var(--shaft);
+		border-inline: calc(1.4 * var(--unit)) solid var(--ink);
+	}
+	.knob {
+		background-image: var(--ball);
+	}
+	.shower i:nth-child(n) {
+		background: var(--prize) center / contain no-repeat;
+		/* Keep the existing flight path without cycling the original coin sprite. */
+		animation-iteration-count: 1, 0;
+	}
+}
+
+.counter-preview[data-variant='pixel'] {
+	--stage: #283bc5;
+	--ink: #101240;
+	--title: #fff9e8;
+	--accent: #ffe761;
+	--sign: var(--ink);
+	--drum: var(--ink);
+	--shaft: var(--title);
+	--digit: var(--title);
+	--fast-digit: var(--accent);
+	--shade: linear-gradient(#101240e6 0 19%, transparent 19% 81%, #101240e6 81%);
+	--cabinet: url('./pixel.svg');
+	--ball: url('./pixel-knob.svg');
+	--prize: url('./heart.svg');
+
+	em {
+		font-size: 1.36em;
+		margin-top: 0.12em;
+	}
+	em::after {
+		content: '';
+		display: inline-block;
+		background: var(--prize) center / contain no-repeat;
+		width: 0.9em;
+		aspect-ratio: 1.1;
+		margin-left: 0.32em;
+		vertical-align: -0.04em;
+	}
+	.shower i:is(:nth-child(4n + 2), :nth-child(4n + 3)) {
+		background: var(--accent);
+		clip-path: polygon(
+			33% 0,
+			67% 0,
+			67% 33%,
+			100% 33%,
+			100% 67%,
+			67% 67%,
+			67% 100%,
+			33% 100%,
+			33% 67%,
+			0 67%,
+			0 33%,
+			33% 33%
+		);
+	}
+	@container (max-width: 48rem) {
+		.signoff {
+			padding-block: min(12cqw, 3rem) min(14cqw, 3.5rem);
+			gap: min(9cqw, 2.5rem);
+		}
+	}
+}
+
+.counter-preview[data-variant='badge'] {
+	--stage: #483594;
+	--ink: #251b51;
+	--title: #fffaf0;
+	--accent: #ffdb5d;
+	--sign: var(--ink);
+	--shaft: #fff6cf;
+	--drum: #fffaf0;
+	--digit: var(--ink);
+	--fast-digit: #ca3645;
+	--shade: linear-gradient(#f6d796a6 0 17%, transparent 17% 83%, #f6d796a6 83%);
+	--cabinet: url('./badge.svg');
+	--ball: url('./badge-knob.svg');
+	--prize: url('./prize-star.svg');
+
+	.visitor-counter {
+		font-family: var(--font-sans);
+		-webkit-font-smoothing: auto;
+	}
+	.signoff {
+		grid-template-areas: 'medal machine' 'heading machine';
+		row-gap: 0.7cqw;
+	}
+	.medal {
+		grid-area: medal;
+		width: 8.6cqw;
+		place-self: end center;
+	}
+	h2 {
+		grid-area: heading;
+		align-self: start;
+		font-size: 4.12cqw;
+		letter-spacing: -0.046em;
+		line-height: 1.04;
+	}
+	em {
+		font-size: 1.13em;
+		margin-top: 0.04em;
+	}
+	.machine {
+		grid-area: machine;
+	}
+	.label {
+		font-weight: 900;
+		letter-spacing: 0.12em;
+	}
+	.window {
+		border-radius: calc(2.2 * var(--unit));
+	}
+	.reel span {
+		font-weight: 850;
+		font-size: calc(14 * var(--unit));
+	}
+	.shaft {
+		width: calc(5 * var(--unit));
+		right: calc(8.5 * var(--unit));
+		border-inline-width: var(--unit);
+	}
+	.shower i:nth-child(n) {
+		animation-timing-function: linear;
+	}
+	.shower i:is(:nth-child(4n + 2), :nth-child(4n + 3)) {
+		background: #fff3bc;
+		clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%);
+	}
+	@container (max-width: 48rem) {
+		.signoff {
+			grid-template-areas: 'medal' 'heading' 'machine';
+			row-gap: 0;
+		}
+		.medal {
+			width: min(19cqw, 6rem);
+			margin-bottom: 2cqw;
+		}
+		h2 {
+			font-size: min(8.6cqw, 2.75rem);
+			margin-bottom: 6cqw;
+		}
+	}
+}
+
+.counter-preview[data-variant='ticket'] {
+	--stage: repeating-linear-gradient(-54deg, #ae3027 0 3px, #bf382a 3px 6px);
+	--ink: #112b37;
+	--title: var(--ink);
+	--accent: #b82f26;
+	--paper: #ffe9bb;
+	--sign: #ffdc87;
+	--drum: #103945;
+	--digit: #fff1c5;
+	--fast-digit: var(--digit);
+	--shaft: linear-gradient(90deg, #ca883c, #fff1b5 42%, #b67431 84%);
+	--shade: linear-gradient(#061e2bdd, #0e212b33 26%, transparent 42% 58%, #0e212b33 74%, #061e2bdd);
+	--cabinet: url('./ticket.svg');
+	--ball: url('./ticket-knob.svg');
+	--prize: url('./ticket-stub.svg');
+
+	.visitor-counter {
+		font:
+			400 1rem/1 'DM Serif Text',
+			var(--font-serif);
+		-webkit-font-smoothing: auto;
+	}
+	.signoff {
+		grid-template-columns: minmax(0, 34fr) 49fr;
+		gap: 1.8cqw;
+		padding: 4.8cqw 4.5cqw 4.8cqw 11.5cqw;
+	}
+	.signoff::before {
+		content: '';
+		inset: 1.25cqw;
+		background: radial-gradient(#ac552619 13%, transparent 14%) 0 0 / 4px 4px var(--paper);
+		box-shadow:
+			inset 0 0 0 0.68cqw var(--paper),
+			inset 0 0 0 0.91cqw var(--accent),
+			inset 0 0 0 1.14cqw var(--paper),
+			inset 0 0 0 1.24cqw var(--accent);
+		mask-image:
+			radial-gradient(circle at 0 50%, transparent 1.2cqw, black 1.28cqw),
+			radial-gradient(circle at 100% 50%, transparent 1.2cqw, black 1.28cqw),
+			radial-gradient(circle at 8.35cqw 0, transparent 1.18cqw, black 1.26cqw),
+			radial-gradient(circle at 8.35cqw 100%, transparent 1.18cqw, black 1.26cqw);
+		mask-composite: intersect;
+	}
+	.signoff::after {
+		content: '';
+		position: absolute;
+		inset: 2.5cqw auto 2.5cqw 9.52cqw;
+		border-left: 0.19cqw dashed var(--accent);
+	}
+	.stub {
+		position: absolute;
+		inset: 2.5cqw auto 2.5cqw 3.7cqw;
+		writing-mode: vertical-rl;
+		transform: rotate(180deg);
+		width: 4.7cqw;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 1cqw;
+		color: var(--accent);
+		font: 900 1.57cqw/1 var(--font-sans);
+		letter-spacing: 0.17em;
+		text-indent: 0.17em;
+		text-transform: uppercase;
+	}
+	.stub::before,
+	.stub::after {
+		content: '';
+		width: 0.54em;
+		aspect-ratio: 1;
+		background: currentColor;
+		transform: rotate(45deg);
+	}
+	h2 {
+		font-size: 3.85cqw;
+		line-height: 1.02;
+		letter-spacing: -0.034em;
+	}
+	em {
+		margin: 0;
+		font-style: italic;
+		font-size: 1.57em;
+		text-shadow: 0.031em 0.031em #ebb865;
+	}
+	h2::before,
+	h2::after {
+		content: '';
+		display: block;
+		margin: 0.28em auto;
+		width: 90%;
+		aspect-ratio: 160 / 12;
+		background: url('./ticket-rule.svg') center / contain no-repeat;
+	}
+	.label {
+		font: 800 calc(7 * var(--unit))/1 var(--font-sans);
+		letter-spacing: 0.21em;
+	}
+	.reel:nth-last-child(-n + 3) {
+		background: #b73328;
+	}
+	.reel span {
+		font-size: calc(16 * var(--unit));
+	}
+	.shaft {
+		border-inline-width: calc(0.9 * var(--unit));
+	}
+	.machine button:focus-visible .knob {
+		outline-color: var(--ink);
+	}
+	.shower i:nth-child(n) {
+		animation-timing-function: linear;
+	}
+	.shower i:is(:nth-child(4n + 2), :nth-child(4n + 3)) {
+		background-image: url('./prize-star.svg');
+	}
+
+	@container (max-width: 48rem) {
+		.signoff {
+			grid-template-columns: 1fr;
+			gap: min(6cqw, 2rem);
+			padding: 23cqw 6cqw 10cqw;
+		}
+		.signoff::before {
+			inset: 2.4cqw;
+			box-shadow:
+				inset 0 0 0 1.5cqw var(--paper),
+				inset 0 0 0 2cqw var(--accent),
+				inset 0 0 0 2.5cqw var(--paper),
+				inset 0 0 0 2.76cqw var(--accent);
+			mask-image:
+				radial-gradient(circle at 0 13.6cqw, transparent 2.8cqw, black 3cqw),
+				radial-gradient(circle at 100% 13.6cqw, transparent 2.8cqw, black 3cqw);
+		}
+		.signoff::after {
+			inset: 15.8cqw 5cqw auto;
+			border-left: none;
+			border-top: 0.4cqw dashed var(--accent);
+		}
+		.stub {
+			inset: 5cqw 0 auto;
+			width: auto;
+			height: 11cqw;
+			gap: 3cqw;
+			writing-mode: horizontal-tb;
+			transform: none;
+			font-size: min(4cqw, 1.4rem);
+		}
+		h2 {
+			font-size: min(8.6cqw, 2.75rem);
+		}
+		h2::before,
+		h2::after {
+			content: none;
+		}
+	}
+}

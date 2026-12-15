@@ -6,14 +6,14 @@ import vercel from '../vercel.json' with { type: 'json' };
 // Exercise both prerendered HTML (CSP meta tag) and server-rendered errors (CSP header).
 function checkPage(html, headers, path) {
 	const meta = html.match(/<meta http-equiv="content-security-policy" content="([^"]+)"/i);
-	const policy = path === '/editor' ? headers.get('content-security-policy') : meta?.[1];
+	const policy = path.startsWith('/editor') ? headers.get('content-security-policy') : meta?.[1];
 	assert.ok(policy, `Missing CSP on ${path}`);
 	const directives = policy.split(/;\s*/);
 	assert.ok(directives.includes("default-src 'self'"));
 	for (const name of ['base-uri', 'object-src', 'frame-src', 'form-action', 'script-src-attr']) {
 		assert.ok(directives.includes(`${name} 'none'`), `Missing ${name} restriction on ${path}`);
 	}
-	if (path === '/editor') assert.ok(directives.includes("frame-ancestors 'none'"));
+	if (path.startsWith('/editor')) assert.ok(directives.includes("frame-ancestors 'none'"));
 
 	const scripts = directives.find((rule) => rule.startsWith('script-src '));
 	assert.ok(scripts, `Missing script policy on ${path}`);
@@ -33,12 +33,18 @@ function checkPage(html, headers, path) {
 assert.equal(vercel.headers[0].source, '/(.*)');
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } });
 try {
-	for (const path of ['/', '/article/redesigning-article', '/editor', '/favicon.png']) {
+	for (const path of [
+		'/',
+		'/article/redesigning-article',
+		'/editor',
+		'/editor/visitor-counter',
+		'/favicon.png'
+	]) {
 		const response = await fetch(new URL(path, server.resolvedUrls.local[0]), {
 			headers: { accept: 'text/html' },
 			redirect: 'error'
 		});
-		assert.equal(response.status, path === '/editor' ? 404 : 200, path);
+		assert.equal(response.status, path.startsWith('/editor') ? 404 : 200, path);
 		const { headers } = response;
 		assert.equal(headers.get('x-frame-options'), 'DENY', path);
 		assert.equal(headers.get('x-content-type-options'), 'nosniff', path);

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+  <radialGradient id="ruby" cx=".35" cy=".24" r=".72">
+    <stop stop-color="#ff8756"/>
+    <stop offset=".46" stop-color="#e64129"/>
+    <stop offset=".88" stop-color="#942127"/>
+    <stop offset="1" stop-color="#c53729"/>
+  </radialGradient>
+  <circle cx="10" cy="10" r="9.3" stroke="#112b37" stroke-width="1.4" fill="url(#ruby)"/>
+  <path fill="none" stroke="#ffebae" stroke-width="1.55" stroke-linecap="round" d="M4.2 8.4q.9-3.8 5-4.3"/>
+  <circle cx="12" cy="4.3" r=".8" fill="#ffebae"/>
+</svg>
