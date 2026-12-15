@@ -5,8 +5,16 @@ const radiansPerHz = (2 * Math.PI) / sampleRate;
 const banks = 4;
 const bankDelay = (3 * reelLagMs) / 1000;
 
-// Render one pull at a time. The reel brakes and credits stay on the same
-// clock, and another pull can cut the whole sequence short.
+// Each bank stops as its third drum lands. Give the final impact a short
+// head start over either payout sound.
+function lastStop(rush: ReturnType<typeof visitorRush>) {
+	return (rush.duration + (3 * banks - 1) * reelLagMs) / 1000;
+}
+
+export function payoutTime(rush: ReturnType<typeof visitorRush>, moving: boolean) {
+	return moving ? lastStop(rush) + 0.083 : 0;
+}
+
 function clip(seconds: number) {
 	const samples = new Float32Array(Math.round(seconds * sampleRate));
 
@@ -84,36 +92,37 @@ function whir(samples: Float32Array, firstStop: number, lastStop: number, turns:
 	}
 }
 
-export function spin(rush: ReturnType<typeof visitorRush>, moving: boolean) {
+export function spin(rush: ReturnType<typeof visitorRush>) {
 	const firstStop = (rush.duration + 2 * reelLagMs) / 1000;
-	const lastStop = moving ? firstStop + (banks - 1) * bankDelay : 0;
-	const { samples, tone } = clip(lastStop + 0.72);
-	if (moving) {
-		tone('punch', 0, 0.135, 0.305, 748, 101);
-		tone('ping', 0.02, 0.142, 0.145, 410, 1140);
-		whir(samples, firstStop, lastStop, rush.turns);
+	const stop = lastStop(rush);
+	const { samples, tone } = clip(stop + 0.15);
+	tone('punch', 0, 0.135, 0.305, 748, 101);
+	tone('ping', 0.02, 0.142, 0.145, 410, 1140);
+	whir(samples, firstStop, stop, rush.turns);
 
-		// A low, weighty stop and a bright catch at the end of each bank of three.
-		for (let bank = 0; bank < banks; bank++) {
-			const at = firstStop + bank * bankDelay;
-			tone('punch', at, 0.147, 0.275, 295, 87);
-			tone('punch', at, 0.079, 0.174, 1020, 335);
-			tone('ping', at + 0.014, 0.122, 0.162, 943, 786);
-			tone('punch', at + 0.027, 0.061, 0.105, 423, 175);
-		}
+	// A low, weighty stop and a bright catch at the end of each bank of three.
+	for (let bank = 0; bank < banks; bank++) {
+		const at = firstStop + bank * bankDelay;
+		tone('punch', at, 0.147, 0.275, 295, 87);
+		tone('punch', at, 0.079, 0.174, 1020, 335);
+		tone('ping', at + 0.014, 0.122, 0.162, 943, 786);
+		tone('punch', at + 0.027, 0.061, 0.105, 423, 175);
 	}
+	return samples;
+}
 
+export function credits(turns: number) {
 	// The win meter counts faster than the reels. Bigger pulls earn more pulses.
-	const count = 2 * rush.turns - 1;
+	const count = 2 * turns - 1;
 	const interval = 0.045;
-	const start = lastStop + (moving ? 0.083 : 0);
+	const paid = count * interval;
+	const { samples, tone } = clip(paid + 0.12);
 	for (let credit = 0; credit < count; credit++) {
-		const at = start + credit * interval;
+		const at = credit * interval;
 		tone('credit', at, 0.025, 0.131, 1175);
 		tone('punch', at, 0.033, 0.096, 621, 587);
 	}
-	const paid = start + count * interval;
 	tone('ping', paid, 0.12, 0.192, 1175);
-	if (rush.turns === 6) tone('ping', paid + 0.025, 0.091, 0.121, 2350);
+	if (turns === 6) tone('ping', paid + 0.025, 0.091, 0.121, 2350);
 	return samples;
 }

@@ -47,6 +47,10 @@ SvelteKit generates the content security policy for HTML. Vercel sets site-wide 
 
 Run `npm run test:security` after changing the inline theme script in `src/routes/+layout.svelte`. If its contents change, review the script and update `themeHash` in `vite.config.ts` with the hash reported by the check.
 
+## Audio credits
+
+Full pulls on the visitor counter play [Slot Machine Jackpot](https://soundeffectsfactory.com/sounds/sound_1758402750075_11j39gbns) by [Sound Effects Factory](https://soundeffectsfactory.com/). The clip was trimmed, faded and level-matched to the reels. See the creator’s [usage terms](https://soundeffectsfactory.com/terms).
+
 ## Contributing
 
 See [AGENTS.md](AGENTS.md) for tooling notes (e.g. Svelte MCP, conventions).

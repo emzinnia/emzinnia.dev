@@ -20,6 +20,7 @@ export function pullStrength(depth: number, velocity: number) {
 export function visitorRush(strength: number) {
 	return {
 		visitors: Math.round(7_777_777_777 * strength ** 2),
+		jackpot: strength === 1,
 		turns: 2 + Math.round(4 * strength),
 		duration: 950 + Math.round(800 * strength)
 	};

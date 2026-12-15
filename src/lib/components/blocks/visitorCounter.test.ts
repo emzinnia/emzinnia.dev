@@ -48,6 +48,15 @@ it('ignores hand jitter, rewards a flick and caps a pull at the stop', () => {
 	expect(pullStrength(1.3, 3)).toBe(1);
 });
 
+it('reserves the jackpot for full pulls even when a smaller win has the same spin', () => {
+	const near = visitorRush(0.9999);
+	const full = visitorRush(1);
+	expect(near.turns).toBe(full.turns);
+	expect(near.duration).toBe(full.duration);
+	expect(near.jackpot).toBe(false);
+	expect(full.jackpot).toBe(true);
+});
+
 it('gives a stronger pull more spins and keeps the bonus as the clock advances', () => {
 	const half = visitorRush(0.5);
 	const full = visitorRush(1);
