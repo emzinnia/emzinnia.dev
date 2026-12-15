@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 196 64" preserveAspectRatio="none" shape-rendering="crispEdges">
+  <!-- One ink outline, two planes of vermilion, one highlight. -->
+  <path fill="#101240" d="M169 25h21v3h3v12h-3v3h-21z"/>
+  <path fill="#fff5d6" d="M170 28h18v2h2v8h-2v2h-18z"/>
+  <path fill="#101240" d="M183 32h4v4h-4zM5 2h162v3h4v4h2v45h-3v4h-4v3H6v-3H2v-4H0V8h2V5h3z"/>
+  <path fill="#b21f54" d="M3 10h166v43h-3v4H6v-3H3z"/>
+  <path fill="#ff594e" d="M6 5h159v3h4v40h-3v4H6v-3H3V8h3z"/>
+  <path fill="#ffaf82" d="M6 5h159v2H6zM3 8h3v6H3z"/>
+  <path fill="#101240" d="M7 18h158v32H7z"/>
+  <path fill="#393579" d="M21 21h1v26h-1zm12 0h1v26h-1zm27 0h1v26h-1zm12 0h1v26h-1zm27 0h1v26h-1zm12 0h1v26h-1zm27 0h1v26h-1zm12 0h1v26h-1z"/>
+  <path fill="#ffb17c" d="M10 11h37v2H10zm115 0h37v2h-37z"/>
+  <path fill="#fff6d2" d="M49 10h4v4h-4zm70 0h4v4h-4z"/>
+</svg>

@@ -1,9 +1,11 @@
 <script lang="ts">
-	import { onDestroy, onMount } from 'svelte';
+	import { onDestroy, onMount, type Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import VisitorHandle from './VisitorHandle.svelte';
 	import { reelPositions, visitorDigits, visitorRush, visitorTickMs } from './visitorCounter';
+
+	let { id = 'visitor-counter', decoration }: { id?: string; decoration?: Snippet } = $props();
 
 	const faces = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 	const format = new Intl.NumberFormat('en-US');
@@ -71,16 +73,23 @@
 	};
 </script>
 
-<div id="visitor-counter">
+<div {id} class="visitor-counter">
 	<div class="signoff">
-		<h2 id="visitor-counter-heading">Thanks for visiting <em>my website!</em></h2>
+		{@render decoration?.()}
+		<h2 id={id + '-heading'}>Thanks for visiting <em>my website!</em></h2>
 		<div
 			class={['machine', { moving }]}
 			{@attach watchCounter}
 			style:--rush-time={(rush?.duration ?? 0) + 'ms'}
 		>
 			<div class="case">
-				<div class="label">Visitors</div>
+				<div class="label" aria-hidden="true">
+					{#if rush}
+						<span class="bonus">+{format.format(rush.visitors)}</span>
+					{:else}
+						Visitors
+					{/if}
+				</div>
 				<span class="sr-only" aria-live="off"
 					>{format.format(Number(reading))} imaginary visitors</span
 				>
@@ -103,21 +112,18 @@
 			<div class="sr-only" role="status">
 				{#if rush}{format.format(rush.visitors)} extra visitors!{/if}
 			</div>
-			{#if rush}
+			{#if rush && moving}
 				{#key rush}
-					<div class="bonus" aria-hidden="true">+{format.format(rush.visitors)}</div>
-					{#if moving}
-						<div class="shower" aria-hidden="true">
-							{#each Array.from({ length: rush.turns * 5 }, (_, i) => i) as i (i)}
-								<i
-									style:left={i % 2 ? '78%' : '11%'}
-									style:--drift={(i % 2 ? -1 : 1) * (((i * 17) % 53) - 18) + 'cqw'}
-									style:--lift={40 + ((i * 13) % 21) + 'cqw'}
-									style:animation-delay={((i * 79) % 460) + 'ms'}
-								></i>
-							{/each}
-						</div>
-					{/if}
+					<div class="shower" aria-hidden="true">
+						{#each Array.from({ length: rush.turns * 4 }, (_, i) => i) as i (i)}
+							<i
+								style:left={i % 2 ? '76%' : '9%'}
+								style:--drift={(i % 2 ? 1 : -1) * (((i * 31 + 19) % 103) - 43)}
+								style:--lift={75 + ((i * 7 + 3) % 20)}
+								style:animation-delay={((i * 113) % 820) + 'ms'}
+							></i>
+						{/each}
+					</div>
 				{/key}
 			{/if}
 		</div>
@@ -137,158 +143,136 @@
 		initial-value: 0deg;
 	}
 
-	#visitor-counter {
+	@font-face {
+		font-family: 'Visitor';
+		src: url('$lib/assets/fonts/visitor.woff2') format('woff2');
+		font-weight: 800;
+		font-display: swap;
+	}
+
+	.visitor-counter {
 		container-type: inline-size;
 		height: 100%;
-		background: #24318a;
-		color: #fff4e8;
+		--pixel-ink: #101240;
+		--highlight: #ffe761;
+		--heart: url('$lib/assets/visitor/heart.svg');
+		background: #283bc5;
+		color: #fff9e8;
+		font-family: 'Visitor', var(--font-sans);
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+		font-synthesis: none;
+		-webkit-font-smoothing: none;
 	}
 
 	.signoff {
+		position: relative;
+		isolation: isolate;
 		display: grid;
-		grid-template-columns: 42fr 56fr;
+		grid-template-columns: minmax(0, 39fr) 53fr;
 		gap: 2cqw;
 		align-items: center;
 		min-height: 100%;
-		padding: 4cqw;
-		background: radial-gradient(ellipse at 75% 45%, #414dae, transparent 58%);
+		padding: 3.2cqw 3cqw 3.8cqw;
 	}
 
 	h2 {
-		font: 400 4.05cqw/1.12 var(--font-serif);
-		letter-spacing: -0.055em;
+		font: inherit;
+		font-size: 4cqw;
+		line-height: 1.1;
+		text-align: center;
+		white-space: nowrap;
 	}
 
 	em {
 		display: block;
-		font-size: 1.15em;
-		color: #ffcf9f;
+		margin-top: 0.12em;
+		font-size: 1.36em;
+		font-style: normal;
+		color: var(--highlight);
 	}
 
+	em::after {
+		content: '';
+		display: inline-block;
+		width: 0.9em;
+		aspect-ratio: 1.1;
+		margin-left: 0.32em;
+		vertical-align: -0.04em;
+		background: var(--heart) center / contain no-repeat;
+	}
+
+	/* Both the reels and the handle use the cabinet's 196 × 64 source grid. */
 	.machine {
+		--unit: calc(100cqw / 196);
 		position: relative;
 		container-type: inline-size;
 		width: 100%;
+		aspect-ratio: 196 / 64;
 	}
 
 	.case {
-		position: relative;
+		position: absolute;
+		inset: 0;
 		z-index: 1;
 		pointer-events: none;
-		width: 89%;
-		padding: 1.25cqw 3cqw 3cqw;
-		border-radius: 3.5cqw;
-		background: linear-gradient(#303452, #15172e);
-		border: 0.8cqw solid #e2a451;
-		box-shadow:
-			inset 0 0 0 0.35cqw #864224,
-			inset 0 0.5cqw 0 0.1cqw #ffdf85,
-			0 -0.4cqw 0 #fff4af,
-			0 0.9cqw 0 #a35b2c,
-			0 1.3cqw 0 #53262c,
-			0 2cqw 0 0.1cqw #171841,
-			0 3cqw 4cqw #0b103c80;
+		background: url('$lib/assets/visitor/cabinet.svg') 0 0 / 100% 100% no-repeat;
 	}
 
 	.label {
-		width: 100%;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 2cqw;
-		height: max(6cqw, 1.4rem);
-		font: 830 max(2.6cqw, 0.6875rem)/1 var(--font-sans);
-		color: #ffdc84;
-		letter-spacing: 0.32em;
-		text-indent: 0.32em;
-		text-transform: uppercase;
-		text-shadow: 0 0.25cqw #4c2620;
-	}
-
-	.case::before,
-	.case::after {
-		content: '';
 		position: absolute;
-		top: calc(1.25cqw + max(3cqw, 0.7rem));
-		left: 3.4cqw;
-		transform: translateY(-50%);
-		width: 1.85cqw;
-		aspect-ratio: 1;
-		border-radius: 50%;
-		background: linear-gradient(
-			135deg,
-			#ffefb0 18%,
-			#d19045 42%,
-			#632d1c 46% 55%,
-			#ffe09b 58%,
-			#b7732d
-		);
-		box-shadow: 0 0.25cqw 0.3cqw #0a0a17;
+		top: calc(6 * var(--unit));
+		height: calc(11 * var(--unit));
+		width: calc(172 * var(--unit));
+		display: grid;
+		place-items: center;
+		font-size: calc(8.4 * var(--unit));
+		line-height: 1;
+		color: var(--pixel-ink);
+		letter-spacing: 0.13em;
+		text-indent: 0.13em;
+		text-transform: uppercase;
 	}
 
-	.case::after {
-		left: auto;
-		right: 3.4cqw;
-		transform: translateY(-50%) scaleX(-1);
-	}
-
-	.label::before,
-	.label::after {
-		content: '';
-		width: 18cqw;
-		height: 0.85cqw;
-		background: linear-gradient(90deg, #bc7342, #ffe799);
-		clip-path: polygon(0 0, 100% 0, 100% 100%, 0 35%);
-	}
-
-	.label::after {
-		transform: scaleX(-1);
+	.bonus {
+		font-size: calc(7.4 * var(--unit));
+		letter-spacing: normal;
+		text-indent: 0;
 	}
 
 	.window {
-		position: relative;
+		position: absolute;
+		left: calc(10 * var(--unit));
+		top: calc(21 * var(--unit));
+		width: calc(152 * var(--unit));
+		height: calc(26 * var(--unit));
 		display: flex;
-		height: 14cqw;
-		gap: 0.3cqw;
-		border: 0.5cqw solid #0f0d19;
-		border-radius: 1.2cqw;
+		gap: var(--unit);
 		overflow: hidden;
-		background: #18141e;
-		box-shadow: 0 0.35cqw 0 #747493;
 	}
 
+	/* Darken the neighboring faces as they roll out of the window. */
 	.window::after {
 		content: '';
 		position: absolute;
 		inset: 0;
-		background: linear-gradient(
-			#1c0d19aa,
-			#52342a30 19%,
-			transparent 39% 60%,
-			#482d1d40 84%,
-			#1c0d19c9
-		);
-		box-shadow: inset 0 0.6cqw 0.9cqw #120d16a6;
+		background: linear-gradient(#101240e6 0 19%, transparent 19% 81%, #101240e6 81%);
 	}
 
 	.reel {
 		position: relative;
 		flex: 1;
+		background: var(--pixel-ink);
 		/* Cancel an in-flight spin immediately on reduced motion or scroll away. */
 		transition: none;
-		background: linear-gradient(#d9b795, #fff2cc 26%, #fffef1 44%, #f9e6bb 74%, #dcbe98);
-		box-shadow:
-			inset 0.25cqw 0 #fffc,
-			inset -0.3cqw 0 #64451c44;
-		color: #201b30;
 	}
 
 	.reel:nth-child(3n + 4) {
-		margin-left: 0.8cqw;
+		margin-left: calc(3 * var(--unit));
 	}
 
 	.reel:nth-last-child(-n + 3) {
-		color: #b51d32;
+		color: var(--highlight);
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
@@ -302,15 +286,24 @@
 			--step-time: 460ms;
 		}
 
-		.moving .bonus {
-			animation: payout calc(var(--rush-time) + 800ms) both;
+		.moving .case:has(.bonus) {
+			animation: recoil 220ms steps(2);
+		}
+	}
+
+	@keyframes recoil {
+		25% {
+			translate: 0 calc(2 * var(--unit));
+		}
+		65% {
+			translate: 0 calc(-1 * var(--unit));
 		}
 	}
 
 	.reel span {
-		/* Keep the axle and face in a single transform so flattened 3D layers
+		/* Keep the axle and face in one transform so flattened 3D layers
 		   still paint correctly. Fade the far side as it turns out of sight. */
-		--radius: 13.5cqw;
+		--radius: calc(26 * var(--unit));
 		--rotation: calc(var(--visitor-angle) + var(--visitor-spin) - var(--face));
 		position: absolute;
 		inset: 0;
@@ -320,35 +313,13 @@
 		transform: perspective(50cqw) translateZ(calc(-1 * var(--radius))) rotateX(var(--rotation))
 			translateZ(var(--radius));
 		opacity: clamp(0, 2 * cos(var(--rotation)), 1);
-		font: 830 7.5cqw/1 var(--font-sans);
-		font-variant-numeric: tabular-nums;
-	}
-
-	.bonus {
-		position: absolute;
-		bottom: calc(100% + 1.6cqw);
-		left: 44.5%;
-		translate: -50% 0;
-		font: 850 max(3.4cqw, 0.7rem)/1 var(--font-sans);
-		color: #ffeb92;
-		text-shadow: 0 0.3cqw #814126;
-		pointer-events: none;
+		font-size: calc(15 * var(--unit));
+		line-height: 1;
 	}
 
 	@media (prefers-reduced-motion: reduce) {
 		.shower {
 			display: none;
-		}
-	}
-
-	@keyframes payout {
-		0%,
-		100% {
-			opacity: 0;
-		}
-		8%,
-		84% {
-			opacity: 1;
 		}
 	}
 
@@ -360,54 +331,55 @@
 
 	.shower {
 		position: absolute;
-		inset: 0 11% 0 0;
-		z-index: 2;
+		inset: 0;
 		pointer-events: none;
-		border-radius: 3.5cqw;
-		animation: glow var(--rush-time) both;
-	}
-
-	@keyframes glow {
-		12%,
-		46% {
-			box-shadow:
-				0 0 3.6cqw #ffb327,
-				inset 0 0 1.2cqw #fff3af;
-		}
 	}
 
 	.shower i {
 		position: absolute;
-		top: 6%;
-		width: 1.4cqw;
-		height: 2.3cqw;
-		background: #ffda55;
-		animation: fly 1200ms linear both;
+		top: calc(7 * var(--unit));
+		width: calc(7 * var(--unit));
+		aspect-ratio: 1;
+		background: var(--heart) center / contain no-repeat;
+		animation: fly 1220ms steps(30) both;
 		/* Horizontal velocity is constant. Vertical velocity changes with gravity. */
 		transform: translate(
-				calc(var(--drift) * var(--flight)),
-				calc((83cqw * var(--flight) - var(--lift)) * var(--flight))
-			)
-			rotate(calc(var(--flight) * 410deg)) rotateY(calc(var(--flight) * 2turn));
+			calc(var(--drift) * var(--flight) * var(--unit)),
+			calc((124 * var(--flight) - var(--lift)) * var(--flight) * var(--unit))
+		);
 	}
 
 	.shower i:nth-child(3n) {
-		background: #ffa1b8;
+		width: calc(5 * var(--unit));
 	}
+
 	.shower i:nth-child(3n + 1) {
-		background: #fff8dd;
-		width: 2.9cqw;
-		height: 2.9cqw;
-		clip-path: polygon(50% 0, 65% 35%, 100% 50%, 65% 65%, 50% 100%, 35% 65%, 0 50%, 35% 35%);
+		width: calc(10 * var(--unit));
+	}
+
+	.shower i:is(:nth-child(4n + 2), :nth-child(4n + 3)) {
+		background: var(--highlight);
+		clip-path: polygon(
+			33% 0,
+			67% 0,
+			67% 33%,
+			100% 33%,
+			100% 67%,
+			67% 67%,
+			67% 100%,
+			33% 100%,
+			33% 67%,
+			0 67%,
+			0 33%,
+			33% 33%
+		);
 	}
 
 	@keyframes fly {
 		from {
 			--flight: 0;
-			opacity: 0;
 		}
-		8%,
-		56% {
+		60% {
 			opacity: 1;
 		}
 		to {
@@ -415,21 +387,21 @@
 			opacity: 0;
 		}
 	}
+
 	@container (max-width: 48rem) {
 		.signoff {
 			grid-template-columns: 1fr;
 			justify-items: center;
-			text-align: center;
-			padding: clamp(1.75rem, 7cqw, 3rem) 5cqw clamp(2rem, 9cqw, 3.25rem);
-			gap: clamp(1.25rem, 6cqw, 2rem);
+			padding: min(12cqw, 3rem) 4cqw min(14cqw, 3.5rem);
+			gap: min(9cqw, 2.5rem);
 		}
 
 		h2 {
-			font-size: min(8.5cqw, 2.75rem);
+			font-size: min(8.6cqw, 2.75rem);
 		}
 
 		.machine {
-			max-width: 33rem;
+			max-width: 34rem;
 		}
 	}
 </style>
