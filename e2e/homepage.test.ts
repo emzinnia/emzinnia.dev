@@ -107,7 +107,15 @@ test('a claimed article achievement persists in the homepage dialog', async ({ p
 	await page.getByRole('link', { name: 'Home', exact: true }).click();
 	await page.getByRole('button', { name: 'Claim My Achievement' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Achievements' });
-	await expect(dialog).toContainText('Read The First Article');
+	const achievements = dialog.getByRole('listitem');
+	const earned = achievements.filter({
+		has: page.getByRole('img', { name: 'Unlocked', exact: true })
+	});
+	const locked = achievements.filter({
+		has: page.getByRole('img', { name: 'Locked', exact: true })
+	});
+	await expect(earned.getByText('Read The First Article', { exact: true })).toBeVisible();
+	await expect(locked.getByText('Boogie All Night Long', { exact: true })).toBeVisible();
 	await expect(dialog).toContainText(/2 of \d+ unlocked/);
 	await page.keyboard.press('Escape');
 	await expect(dialog).not.toBeVisible();

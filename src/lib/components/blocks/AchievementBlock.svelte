@@ -95,8 +95,7 @@
 			{@const unlocked = achievementsStore.hasUnlocked(id)}
 			<li class={{ unlocked, earned: highlightClaim && id === achievementUnlockerId }}>
 				{#if unlocked}
-					<div class="badge"><AchievementBadge /></div>
-					{achievementsStore.getName(id)}
+					<div class="badge" role="img" aria-label="Unlocked"><AchievementBadge /></div>
 				{:else}
 					<svg
 						width="24"
@@ -105,13 +104,14 @@
 						stroke="currentColor"
 						fill="none"
 						stroke-width="2"
-						aria-hidden="true"
+						role="img"
+						aria-label="Locked"
 					>
 						<rect x="5" y="10" width="14" height="11" rx="2" />
 						<path d="M8 10V7a4 4 0 0 1 8 0v3" />
 					</svg>
-					Locked
 				{/if}
+				<span>{achievementsStore.getName(id)}</span>
 			</li>
 		{/each}
 	</ul>
@@ -210,8 +210,9 @@
 
 	li {
 		display: grid;
+		grid-template-rows: 3rem auto;
 		align-content: center;
-		justify-items: center;
+		place-items: center;
 		min-height: 7.75rem;
 		gap: 0.45rem;
 		padding: 0.55rem;
@@ -222,6 +223,12 @@
 		font-weight: 650;
 		line-height: 1.2;
 		text-align: center;
+	}
+
+	li span {
+		min-height: 2lh;
+		text-wrap: balance;
+		overflow-wrap: anywhere;
 	}
 
 	li.unlocked {
