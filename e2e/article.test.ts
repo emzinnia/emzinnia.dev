@@ -191,12 +191,12 @@ test('Fear & Respect spans one column and two rows beside the counter and stacks
 		await page.setViewportSize({ width, height: 800 });
 		const cover = await card.boundingBox();
 		const visitors = await counter.boundingBox();
-		const title = await card.getByRole('heading').boundingBox();
 		const button = await card.getByText('Read article').boundingBox();
-		if (!cover || !visitors || !title || !button) throw new Error('Missing final row content');
+		if (!cover || !visitors || !button) throw new Error('Missing final row content');
 
-		expect(button.width).toBeCloseTo(button.height, 0);
-		expect(button.y).toBeGreaterThan(title.y + title.height);
+		expect(button.width).toBeCloseTo(cover.width, 0);
+		expect(button.height).toBeCloseTo(cover.height / 4, 0);
+		expect(button.y + button.height).toBeCloseTo(cover.y + cover.height, 0);
 		expect(cover.height).toBeGreaterThan(cover.width);
 		if (width >= 576) {
 			expect(cover.y).toBe(visitors.y);
