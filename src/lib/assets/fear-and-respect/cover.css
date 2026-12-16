@@ -1,27 +1,9 @@
-@font-face {
-	font-family: 'Fear';
-	src: url('../fonts/fear.woff2') format('woff2');
-	font-display: swap;
-}
-
-@font-face {
-	font-family: 'Respect';
-	src: url('../fonts/respect.woff2') format('woff2');
-	font-display: swap;
-}
-
-/* The homepage, reading page and social preview share the same book cover. */
+/* Shared by the home tile, the essay and its social preview. */
 .fear-binding {
 	position: relative;
 	isolation: isolate;
-	color: #fff2d5;
-	background-color: #591c16;
-	background-image: url('./thorns.svg'), url('./laurel.svg');
-	background-size: 46% auto;
-	background-position:
-		left center,
-		right center;
-	background-repeat: no-repeat;
+	color: #f7eee1;
+	background: #41211e url('./arcs.svg') center / 100% 100% no-repeat;
 }
 
 .fear-binding::before {
@@ -32,44 +14,37 @@
 	pointer-events: none;
 	background: url('../../images/optimized/article-concrete-texture.avif') center / cover no-repeat;
 	mix-blend-mode: overlay;
-	opacity: 0.72;
-}
-
-/* Nine-slice the fine lines so the corner flourishes keep their proportions. */
-.fear-frame::after {
-	content: '';
-	position: absolute;
-	inset: var(--frame-inset, 0.65rem);
-	border: var(--frame-size, 4.5rem) solid transparent;
-	border-image: url('./frame.svg') 84;
-	pointer-events: none;
+	opacity: 0.3;
 }
 
 .fear-title {
 	display: inline-flex;
-	align-items: center;
+	align-items: baseline;
+	gap: 0.22em;
 	white-space: nowrap;
 	font-weight: 400;
 	line-height: 1;
 }
 
 .fear-title .fear {
-	font-family: 'Fear', Georgia, serif;
+	font: 410 1em/1 var(--font-sans);
+	text-transform: uppercase;
+	letter-spacing: 0.085em;
+	text-indent: 0.085em;
 }
 
 .fear-title .respect {
-	font-family: 'Respect', 'Times New Roman', serif;
-	font-size: 1.04em;
-	transform: translateY(0.055em);
+	font: italic 400 0.96em/1 var(--font-serif);
+	letter-spacing: -0.05em;
 }
 
 .fear-title .ampersand {
-	width: 1.23em;
-	height: 1.12em;
-	margin-inline: 0.16em 0.07em;
+	align-self: center;
+	width: 1.07em;
+	height: 1em;
 	color: transparent;
 	background: url('./ampersand.svg') center / contain no-repeat;
-	filter: var(--foil-filter, none);
+	filter: var(--ampersand-filter, none);
 }
 
 @media (forced-colors: active) {

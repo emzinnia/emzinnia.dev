@@ -56,9 +56,7 @@
 		"@fontsource-variable/libre-baskerville": "^5.3.1",
 		"@fontsource-variable/noto-sans": "^5.3.1",
 		"@fontsource/dm-serif-text": "^5.3.1",
-		"@fontsource/great-vibes": "^5.3.1",
 		"@fontsource/im-fell-english": "^5.3.1",
-		"@fontsource/metal-mania": "^5.3.1",
 		"@vercel/analytics": "^2.0.1",
 		"@vercel/speed-insights": "^2.1.1",
 		"three": "^0.182.0"

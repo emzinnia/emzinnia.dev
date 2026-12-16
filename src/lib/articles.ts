@@ -31,8 +31,7 @@ export const fearAndRespectArticle = {
 	description: 'How leaders earn respect by helping people resolve their own fears.',
 	published: '2026-12-16T10:07:24Z',
 	image: '/social/fear-and-respect.jpg',
-	imageAlt:
-		'Fear & Respect in jagged lettering and flowing script with a gold ampersand on oxblood.'
+	imageAlt: 'Fear & Respect in cream with a copper ampersand on textured dark red paper.'
 } as const satisfies Article;
 
 export const rssPath = '/rss.xml';

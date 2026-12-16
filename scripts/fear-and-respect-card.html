@@ -3,6 +3,11 @@
 	<head>
 		<meta charset="utf-8" />
 		<title>Fear &amp; Respect</title>
+		<link rel="stylesheet" href="../node_modules/@fontsource-variable/noto-sans/wght.css" />
+		<link
+			rel="stylesheet"
+			href="../node_modules/@fontsource-variable/libre-baskerville/wght-italic.css"
+		/>
 		<link rel="stylesheet" href="../src/lib/assets/fear-and-respect/cover.css" />
 		<style>
 			@font-face {
@@ -11,43 +16,38 @@
 			}
 
 			html {
-				background: #300e0c;
+				background: #41211e;
 			}
 
 			body {
-				--frame-inset: 28px;
-				--frame-size: 174px;
+				--font-sans: 'Noto Sans Variable', sans-serif;
+				--font-serif: 'Libre Baskerville Variable', serif;
 				margin: 0;
 				height: 100vh;
 				display: grid;
 				place-content: center;
-				gap: 54px;
+				gap: 56px;
 			}
 
 			h1 {
 				margin: 0;
-				font-size: 170px;
+				font-size: 134px;
 			}
 
 			footer {
-				display: flex;
-				align-items: center;
-				justify-content: center;
-				gap: 12px;
+				text-align: center;
 				font:
-					42px/1 Wordmark,
+					36px/1 Wordmark,
 					serif;
 				letter-spacing: -0.045em;
 			}
 		</style>
 	</head>
-	<body class="fear-binding fear-frame">
+	<body class="fear-binding">
 		<h1 class="fear-title">
 			<span class="fear">Fear</span> <span class="ampersand">&amp;</span>
 			<span class="respect">Respect</span>
 		</h1>
-		<footer>
-			<img src="../src/lib/images/optimized/emzinnia-logo.webp" width="52" alt="" />emzinnia
-		</footer>
+		<footer>emzinnia</footer>
 	</body>
 </html>

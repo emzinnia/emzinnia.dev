@@ -13,7 +13,7 @@ const articles = [
 		slug: 'fear-and-respect',
 		title: 'Fear & Respect',
 		anchor: 'fear-and-respect-title',
-		alt: /gold ampersand/,
+		alt: /copper ampersand/,
 		published: '2026-12-16T10:07:24Z'
 	}
 ];

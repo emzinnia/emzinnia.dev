@@ -11,8 +11,6 @@ const labels = [
 		'@fontsource/im-fell-english',
 		'im-fell-english-latin-400-normal'
 	],
-	['fear', 'Fear', '@fontsource/metal-mania', 'metal-mania-latin-400-normal'],
-	['respect', 'Respect', '@fontsource/great-vibes', 'great-vibes-latin-400-normal'],
 	[
 		'welcome',
 		'my internet',

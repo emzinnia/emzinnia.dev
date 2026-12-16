@@ -9,7 +9,7 @@
 <ArticleHead article={fearAndRespectArticle} />
 
 <article class="article-page fear-binding" aria-labelledby="fear-and-respect-title">
-	<div class="article-sheet fear-frame">
+	<div class="article-sheet">
 		<header class="article-header">
 			<h1 id="fear-and-respect-title"><Title /></h1>
 			<p>and/or methods of respecting fear</p>
@@ -56,47 +56,24 @@
 </article>
 
 <style>
-	.article-page {
-		background-color: #431511;
-		background-size: auto 100%;
-		background-position:
-			left max(-12vw, -12rem) center,
-			right max(-9vw, -9rem) center;
-	}
-
 	.article-sheet {
-		--foil-filter: brightness(0.65) saturate(1.65);
-		--link-color: #79281c;
-		--link-hover: #42110f;
-		--frame-size: clamp(2.4rem, 9vw, 6.75rem);
-		--frame-inset: clamp(0.45rem, 1.2vw, 1.15rem);
-		color: #361b17;
+		--ampersand-filter: brightness(0.65) saturate(1.5);
+		--link-color: #743a2e;
+		--link-hover: #48231d;
+		color: #32221f;
+		background: #fcf7ef;
 		container-type: inline-size;
-		box-shadow: 0 1rem 3rem #25050455;
-	}
-
-	.article-sheet::after {
-		filter: brightness(0.68) saturate(1.55);
-		opacity: 0.66;
-	}
-
-	@media (max-width: 42rem) {
-		.article-page {
-			background-size: 58% auto;
-			background-position:
-				left top,
-				right top;
-		}
+		box-shadow: 0 0.5rem 2rem #230e0b29;
 	}
 
 	h1 {
-		font-size: min(15cqw, 6.6rem);
+		font-size: min(11.6cqw, 5rem);
 		line-height: 1;
-		color: #5e1812;
+		color: #47251f;
 	}
 
 	header p {
-		font: italic 500 clamp(0.85rem, 3.8cqw, 1.24rem)/1.45 var(--font-serif);
+		font: italic 400 clamp(0.875rem, 3.7cqw, 1.125rem)/1.5 var(--font-serif);
 		color: var(--link-color);
 		text-wrap: balance;
 	}
@@ -105,34 +82,8 @@
 		text-wrap: pretty;
 	}
 
-	.article-body > p:first-child::first-letter {
-		float: left;
-		margin: 0.09em 0.085em 0 0;
-		font:
-			400 4em/0.77 'DM Serif Text',
-			Georgia,
-			serif;
-		color: var(--link-color);
-	}
-
 	.closing {
-		padding-inline: 0.3em;
-		font: italic 500 1.23em/1.6 var(--font-serif);
-		text-align: center;
-		text-wrap: balance;
-		color: var(--link-color);
-	}
-
-	.closing::before {
-		content: '';
-		display: block;
-		width: 0.45em;
-		aspect-ratio: 1;
-		margin: 0.8em auto 1.25em;
-		transform: rotate(45deg);
-		background: #a3612c;
-		box-shadow:
-			-0.52em 0.52em 0 -0.1em currentColor,
-			0.52em -0.52em 0 -0.1em currentColor;
+		font: italic 400 1.06em/1.7 var(--font-serif);
+		color: #572b24;
 	}
 </style>
