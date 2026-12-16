@@ -8,7 +8,9 @@
         "@fontsource-variable/libre-baskerville": "^5.3.1",
         "@fontsource-variable/noto-sans": "^5.3.1",
         "@fontsource/dm-serif-text": "^5.3.1",
+        "@fontsource/great-vibes": "^5.3.1",
         "@fontsource/im-fell-english": "^5.3.1",
+        "@fontsource/metal-mania": "^5.3.1",
         "@vercel/analytics": "^2.0.1",
         "@vercel/speed-insights": "^2.1.1",
         "three": "^0.182.0",
@@ -128,7 +130,11 @@
 
     "@fontsource/dm-serif-text": ["@fontsource/dm-serif-text@5.3.1", "", {}, "sha512-Y7gNGKlZb16aZfdJTGHOimAgF5w1HIvmlOxyBwxlPXuDLIiFRO6t7ND4ZusCnNBxRPbfiDHcDM1dSPVuMz8uRg=="],
 
+    "@fontsource/great-vibes": ["@fontsource/great-vibes@5.3.1", "", {}, "sha512-5EebbH7ArbGPjQUjbrJso1LmLyVC/ONpDKc3+C3GT3mfgfWfMu94KbuoyEcnbRCx2ti/LkksmSCHnri3ZhE27A=="],
+
     "@fontsource/im-fell-english": ["@fontsource/im-fell-english@5.3.1", "", {}, "sha512-LkvGX4SjHjJlXCxLIybXiU+nAL1fL4WFOSKxJ5OAYQ9AP+QNHYGjSAEXebvCxDf0LXR4+eHtbnWlUqUPKzpFHw=="],
+
+    "@fontsource/metal-mania": ["@fontsource/metal-mania@5.3.1", "", {}, "sha512-c9qHG08f/rRef0pC60hitPVhO4yW8/Ruk+rtG/yhHRxx0PcWhi7UVni4xGTK5mvV4n7hC4qoTZAN0yZR5lMllg=="],
 
     "@humanfs/core": ["@humanfs/core@0.19.2", "", { "dependencies": { "@humanfs/types": "^0.15.0" } }, "sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA=="],
 

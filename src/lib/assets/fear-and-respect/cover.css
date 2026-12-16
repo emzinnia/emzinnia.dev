@@ -1,0 +1,81 @@
+@font-face {
+	font-family: 'Fear';
+	src: url('../fonts/fear.woff2') format('woff2');
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'Respect';
+	src: url('../fonts/respect.woff2') format('woff2');
+	font-display: swap;
+}
+
+/* The homepage, reading page and social preview share the same book cover. */
+.fear-binding {
+	position: relative;
+	isolation: isolate;
+	color: #fff2d5;
+	background-color: #591c16;
+	background-image: url('./thorns.svg'), url('./laurel.svg');
+	background-size: 46% auto;
+	background-position:
+		left center,
+		right center;
+	background-repeat: no-repeat;
+}
+
+.fear-binding::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	background: url('../../images/optimized/article-concrete-texture.avif') center / cover no-repeat;
+	mix-blend-mode: overlay;
+	opacity: 0.72;
+}
+
+/* Nine-slice the fine lines so the corner flourishes keep their proportions. */
+.fear-frame::after {
+	content: '';
+	position: absolute;
+	inset: var(--frame-inset, 0.65rem);
+	border: var(--frame-size, 4.5rem) solid transparent;
+	border-image: url('./frame.svg') 84;
+	pointer-events: none;
+}
+
+.fear-title {
+	display: inline-flex;
+	align-items: center;
+	white-space: nowrap;
+	font-weight: 400;
+	line-height: 1;
+}
+
+.fear-title .fear {
+	font-family: 'Fear', Georgia, serif;
+}
+
+.fear-title .respect {
+	font-family: 'Respect', 'Times New Roman', serif;
+	font-size: 1.04em;
+	transform: translateY(0.055em);
+}
+
+.fear-title .ampersand {
+	width: 1.23em;
+	height: 1.12em;
+	margin-inline: 0.16em 0.07em;
+	color: transparent;
+	background: url('./ampersand.svg') center / contain no-repeat;
+	filter: var(--foil-filter, none);
+}
+
+@media (forced-colors: active) {
+	.fear-title .ampersand {
+		background: none;
+		filter: none;
+		color: inherit;
+	}
+}

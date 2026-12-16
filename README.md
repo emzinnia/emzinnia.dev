@@ -38,10 +38,11 @@ Define the article in `src/lib/articles.ts`. Pass the same record to `ArticleHea
 
 Add the article to `publishedArticles` when it goes live. The site advertises [the RSS feed](https://www.emzinnia.dev/rss.xml) on every page. It lists summaries and images in reverse publication order and uses each canonical URL as the permanent item ID.
 
-The redesign card uses the article's fonts and artwork. After changing its title or art, update `scripts/redesigning-card.html` and regenerate the checked-in JPEG with Chromium.
+The social cards use each article's fonts and artwork. After changing a title or its art, update the corresponding HTML in `scripts/` and regenerate its checked-in JPEG with Chromium.
 
 ```bash
 npx playwright screenshot --viewport-size=1200,630 scripts/redesigning-card.html static/social/redesigning-article.jpg
+npx playwright screenshot --viewport-size=1200,630 scripts/fear-and-respect-card.html static/social/fear-and-respect.jpg
 ```
 
 ## Dependency maintenance

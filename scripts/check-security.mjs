@@ -36,6 +36,7 @@ try {
 	for (const path of [
 		'/',
 		'/article/redesigning-article',
+		'/article/fear-and-respect',
 		'/editor',
 		'/editor/visitor-counter',
 		'/rss.xml',
