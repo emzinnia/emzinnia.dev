@@ -54,9 +54,12 @@ const surfaceShader = `
   float relief = mix(depth * uDepthMixLow, focus, 0.85);
   // Taper each axis separately so a horizontal drag can't kink hair at the top or bottom.
   vec2 anchor = smoothstep(vec2(0.0), vec2(0.22, 0.15), min(point, 1.0 - point));
-  vec3 position = vec3((point - 0.5) * 2.16, 0.0);
-  position.xy += (uMouse - 0.5) * uMouseRange * relief * uDepthScale * anchor * uParallaxXY * uParallaxAxisGain;
-  position.z += (relief - 0.25) * uDepthScale * uParallaxZ;
+  // Start at the flat photo's crop before easing into the raised, overscanned mesh.
+  float activation = smoothstep(0.0, 1.0, uProgress);
+  float depthScale = uDepthScale * activation;
+  vec3 position = vec3((point - 0.5) * mix(2.0, 2.16, activation), 0.0);
+  position.xy += (uMouse - 0.5) * uMouseRange * relief * depthScale * anchor * uParallaxXY * uParallaxAxisGain;
+  position.z += (relief - 0.25) * depthScale * uParallaxZ;
   position.x *= uAspect;
   return position;
  }
@@ -231,9 +234,11 @@ const fragmentShader = `
   vec3 rgb = mix(texture2D(uTexture1, uv).rgb, texture2D(uTexture2, uv).rgb, mask);
   rgb += vRipple * vec3(0.16, 0.20, 0.23);
   float luminance = dot(rgb, vec3(0.299, 0.587, 0.114));
-  rgb = mix(vec3(luminance), rgb, uSaturationBoost);
-  rgb = (rgb - 0.5) * uContrastBoost + 0.5;
-  gl_FragColor = vec4(clamp(rgb, 0.0, 1.0), 1.0);
+  vec3 enhanced = mix(vec3(luminance), rgb, uSaturationBoost);
+  enhanced = (enhanced - 0.5) * uContrastBoost + 0.5;
+  rgb = mix(rgb, enhanced, smoothstep(0.0, 1.0, uProgress));
+  // Let the native photo show through at rest. The canvas uses premultiplied alpha.
+  gl_FragColor = vec4(clamp(rgb, 0.0, 1.0), 1.0) * smoothstep(0.0, 0.1, uProgress);
  }
 `;
 

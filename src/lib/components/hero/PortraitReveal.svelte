@@ -9,6 +9,7 @@
 	let pinned = $state(false);
 	let hovered = false;
 	let fallback = $state(false);
+	let pendingMove: [number, number] | undefined;
 	let pendingRipple: [number, number] | undefined;
 	let scene: ReturnType<typeof createPortraitReveal> | undefined;
 
@@ -44,7 +45,11 @@
 						pendingRipple = undefined;
 					}
 				});
-				scene.setActive(pinned || hovered);
+				syncActive();
+				if (pendingMove) {
+					scene.move(...pendingMove);
+					pendingMove = undefined;
+				}
 			} catch {
 				// The original portraits remain interactive without WebGL.
 				fallback = true;
@@ -61,18 +66,21 @@
 		};
 	}
 
-	function move(event: PointerEvent) {
-		if (!scene) return;
-		const rect =
-			event.currentTarget instanceof HTMLElement
-				? event.currentTarget.getBoundingClientRect()
-				: null;
-		if (rect)
-			scene?.move(
-				(event.clientX - rect.left) / rect.width,
-				(event.clientY - rect.top) / rect.height
-			);
+	function syncActive() {
+		if (!pinned && !hovered) pendingMove = undefined;
+		scene?.setActive(pinned || hovered);
 	}
+
+	function move(event: PointerEvent) {
+		if (fallback || (!pinned && !hovered) || !(event.currentTarget instanceof HTMLElement)) return;
+		const rect = event.currentTarget.getBoundingClientRect();
+		const x = (event.clientX - rect.left) / rect.width;
+		const y = (event.clientY - rect.top) / rect.height;
+		// The first hover can finish before the dynamic import and image decodes.
+		if (scene) scene.move(x, y);
+		else pendingMove = [x, y];
+	}
+
 	function toggle(event: MouseEvent) {
 		requested = true;
 		const element = event.currentTarget;
@@ -85,7 +93,7 @@
 			else if (!fallback) pendingRipple = [x, y];
 		}
 		pinned = !pinned;
-		scene?.setActive(pinned || hovered);
+		syncActive();
 	}
 </script>
 
@@ -98,19 +106,22 @@
 	onpointermove={move}
 	onpointerenter={(event) => {
 		hovered = event.pointerType !== 'touch';
-		if (hovered) requested = true;
-		scene?.setActive(pinned || hovered);
+		if (hovered) {
+			requested = true;
+			move(event);
+		}
+		syncActive();
 	}}
 	onpointerleave={() => {
 		hovered = false;
-		scene?.setActive(pinned);
+		syncActive();
 	}}
 	onclick={toggle}
 	onkeydown={(event) => {
 		if (event.key === 'Escape') {
 			pinned = false;
 			hovered = false;
-			scene?.setActive(false);
+			syncActive();
 		}
 	}}
 >
