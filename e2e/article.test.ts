@@ -81,3 +81,57 @@ test('readers can discover a valid RSS feed of published articles', async ({ pag
 		await page.locator('meta[property="og:image"]').getAttribute('content')
 	);
 });
+
+test('sharing uses the public permalink without tracking or fragment data', async ({ page }) => {
+	// Capture the clipboard write without changing the system clipboard.
+	await page.addInitScript(() => {
+		Object.defineProperty(navigator, 'clipboard', {
+			value: { writeText: async (text: string) => sessionStorage.setItem('copied', text) }
+		});
+	});
+	await page.goto(path + '?utm_source=reader#redesigning-title');
+	const actions = page.getByRole('group', { name: 'Article sharing' });
+	const post = actions.getByRole('link', { name: /Share on X/ });
+	const intent = new URL((await post.getAttribute('href')) ?? '');
+	expect(intent.origin + intent.pathname).toBe('https://x.com/intent/tweet');
+	expect(intent.searchParams.get('url')).toBe(canonical);
+	expect(intent.searchParams.get('text')).toBe(title);
+	await expect(post).toHaveAttribute('target', '_blank');
+	await expect(actions.getByRole('link', { name: 'RSS feed' })).toHaveJSProperty(
+		'pathname',
+		'/rss.xml'
+	);
+
+	await actions.getByRole('button', { name: 'Copy link' }).press('Enter');
+	await expect(page.getByText('Article link copied.', { exact: true })).toBeAttached();
+	expect(await page.evaluate(() => sessionStorage.getItem('copied'))).toBe(canonical);
+});
+
+test('a blocked clipboard leaves a selected link on narrow screens', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 640 });
+	await page.addInitScript(() => {
+		Object.defineProperty(navigator, 'clipboard', {
+			value: {
+				writeText: async () => {
+					throw new DOMException('Clipboard blocked', 'NotAllowedError');
+				}
+			}
+		});
+	});
+	await page.goto(path);
+	const actions = page.getByRole('group', { name: 'Article sharing' });
+	await page.evaluate(() => document.fonts.ready);
+	const rows = await actions
+		.locator('a, button')
+		.evaluateAll((controls) =>
+			controls.map((control) => Math.round(control.getBoundingClientRect().top))
+		);
+	expect(new Set(rows).size).toBe(1);
+	await actions.getByRole('button', { name: 'Copy link' }).click();
+	const manual = page.getByRole('textbox', { name: 'Copy this link manually' });
+	await expect(manual).toBeFocused();
+	await expect(manual).toHaveValue(canonical);
+	await expect(manual).toHaveJSProperty('selectionStart', 0);
+	await expect(manual).toHaveJSProperty('selectionEnd', canonical.length);
+	expect(await manual.evaluate((field) => field.scrollWidth <= field.clientWidth)).toBe(true);
+});

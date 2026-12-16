@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { onNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { redesigningArticle } from '$lib/articles';
@@ -9,7 +10,7 @@
 	import olive from '$lib/images/optimized/olive-sprig.webp';
 	import gallop from '$lib/images/optimized/muybridge-gallop.webp';
 
-	let { mode = 'tile' }: { mode?: 'tile' | 'page' } = $props();
+	let { mode = 'tile', children }: { mode?: 'tile' | 'page'; children?: Snippet } = $props();
 	const articleRoute = redesigningArticle.path;
 	const articleHref = resolve(articleRoute);
 	const articleAchievement = 'read-the-first-article';
@@ -271,6 +272,7 @@
 					I hope you enjoy this redesign as much as I’ve enjoyed making it—and as much as I’ll enjoy
 					destroying it and reimagining it on a whim.
 				</p>
+				{@render children?.()}
 			</div>
 		</div>
 	</article>
