@@ -1,6 +1,7 @@
 <script lang="ts">
 	import LocationCaption from '../LocationCaption.svelte';
 	import { onMount } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { theme } from '$lib/stores';
 	import seattleDaySmall from '$lib/images/optimized/seattle-day-small.avif';
 	import seattleNightSmall from '$lib/images/optimized/seattle-night-small.avif';
@@ -8,10 +9,14 @@
 	import seattleNightPreview from '$lib/images/optimized/seattle-night.avif';
 	import seattleDayPlate from '$lib/images/optimized/seattle-day.webp';
 	import seattleNightPlate from '$lib/images/optimized/seattle-night.webp';
+	import seattleDayWide from '$lib/images/optimized/seattle-day-wide.webp';
+	import seattleNightWide from '$lib/images/optimized/seattle-night-wide.webp';
 
 	const daySources = seattleDaySmall + ' 420w, ' + seattleDayPreview + ' 640w';
 	const nightSources = seattleNightSmall + ' 420w, ' + seattleNightPreview + ' 640w';
 	const sizes = 'auto, (min-width: 62rem) 16.1rem, 48vw';
+	// The expanded area becomes wider than the portrait when the hero splits into columns.
+	const wideLayout = new MediaQuery('(min-width: 48rem)');
 
 	interface HomeBlockProps {
 		expanded: boolean;
@@ -28,6 +33,7 @@
 	let isDark = $derived($theme === 'dark');
 	let reflectionImage = $derived(isDark ? seattleNightPlate : seattleDayPlate);
 	let imageAlt = $derived(isDark ? 'Seattle skyline at night' : 'Seattle skyline during daytime');
+	let panoramaRequested = $state(false);
 	let modelRequested = $state(false);
 	let modelTimer: number;
 	let press = $state<{ x: number; y: number }>();
@@ -55,6 +61,7 @@
 
 	function toggle(event: MouseEvent) {
 		if (dragged && event.detail) return;
+		panoramaRequested = true;
 		requestModel(500);
 		onexpand(!expanded);
 	}
@@ -81,7 +88,7 @@
 			srcset={isDark ? nightSources : daySources}
 			{sizes}
 			type="image/avif"
-			media={expanded ? 'not all' : '(max-resolution: 2dppx)'}
+			media={expanded && !wideLayout.current ? 'not all' : '(max-resolution: 2dppx)'}
 		/>
 		<img
 			src={reflectionImage}
@@ -94,6 +101,17 @@
 			fetchpriority="low"
 		/>
 	</picture>
+
+	{#if wideLayout.current && (panoramaRequested || modelRequested)}
+		<img
+			class={['panorama', { night: isDark }]}
+			src={isDark ? seattleNightWide : seattleDayWide}
+			width="1659"
+			height="948"
+			alt=""
+			decoding="async"
+		/>
+	{/if}
 
 	<button
 		type="button"
@@ -141,7 +159,7 @@
 	/* Only animate opening and closing. Changes to the measured edges follow a resize directly. */
 	@property --seattle-expansion {
 		syntax: '<number>';
-		inherits: false;
+		inherits: true;
 		initial-value: 0;
 	}
 
@@ -162,7 +180,8 @@
 		.home-block {
 			transition: --seattle-expansion 480ms cubic-bezier(0.22, 1, 0.36, 1);
 		}
-		.home-image {
+		.home-image,
+		.panorama {
 			transition:
 				object-position 480ms cubic-bezier(0.22, 1, 0.36, 1),
 				filter 200ms;
@@ -172,7 +191,8 @@
 		}
 	}
 
-	.home-image {
+	.home-image,
+	.panorama {
 		position: absolute;
 		top: 0;
 		left: 0;
@@ -180,6 +200,18 @@
 		height: 100%;
 		object-fit: cover;
 		object-position: center 40%;
+	}
+
+	/* Match the compact crop at the start, then reveal the full-width skyline. */
+	.panorama {
+		background: url('$lib/images/optimized/seattle-day-wide-preview.webp?inline') center 40% / cover;
+		opacity: min(1, calc(6 * var(--seattle-expansion)));
+		transform-origin: center 40%;
+		transform: scale(calc(1.5 - 0.5 * var(--seattle-expansion)));
+	}
+
+	.panorama.night {
+		background-image: url('$lib/images/optimized/seattle-night-wide-preview.webp?inline');
 	}
 
 	.expanded {
@@ -200,7 +232,7 @@
 		opacity: 1;
 	}
 
-	.expanded.dragging:has(:global(canvas)) .home-image {
+	.expanded.dragging:has(:global(canvas)) :is(.home-image, .panorama) {
 		filter: brightness(0.6) blur(12px);
 	}
 
