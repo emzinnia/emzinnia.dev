@@ -4,19 +4,15 @@ export const MAX_PORTRAIT_RIPPLES = 4;
 export const PORTRAIT_RIPPLE_LIFETIME = 3.2;
 
 export const defaults = {
-	depthScale: 0.5,
+	depthScale: 0.25,
 	revealRadius: 0.36,
-	parallaxXY: 0.28,
-	parallaxZ: 0.5,
+	panX: 0.07,
+	panY: 0.045,
 	mouseDamping: 5,
 	revealDamping: 2.4,
-	mouseRangeX: 2.25,
-	mouseRangeY: 1.6,
 	depthFocusNear: 0.12,
 	depthFocusFar: 0.78,
 	depthMixLow: 0.2,
-	parallaxXGain: 1.15,
-	parallaxYGain: 0.85,
 	surfaceDepthWeight: 2.8,
 	edgeSoftness: 0.035,
 	noiseAmplitude: 0.008,
@@ -31,15 +27,13 @@ const surfaceShader = `
  uniform vec2 uMouse;
  uniform float uProgress;
  uniform float uDepthScale;
- uniform float uParallaxXY;
- uniform float uParallaxZ;
+ uniform float uPanX;
+ uniform float uPanY;
  uniform float uVScale;
  uniform float uVOffset;
  uniform float uAspect;
- uniform vec2 uMouseRange;
  uniform vec2 uDepthFocusRange;
  uniform float uDepthMixLow;
- uniform vec2 uParallaxAxisGain;
  uniform float uSurfaceDepthWeight;
 
  vec2 imageUv(vec2 point) {
@@ -52,16 +46,15 @@ const surfaceShader = `
  vec3 surfacePoint(vec2 point, float depth) {
   float focus = smoothstep(uDepthFocusRange.x, uDepthFocusRange.y, depth);
   float relief = mix(depth * uDepthMixLow, focus, 0.85);
-  // Taper each axis separately so a horizontal drag can't kink hair at the top or bottom.
-  vec2 anchor = smoothstep(vec2(0.0), vec2(0.22, 0.15), min(point, 1.0 - point));
-  // Start at the flat photo's crop before easing into the raised, overscanned mesh.
   float activation = smoothstep(0.0, 1.0, uProgress);
-  float depthScale = uDepthScale * activation;
-  vec3 position = vec3((point - 0.5) * mix(2.0, 2.16, activation), 0.0);
-  position.xy += (uMouse - 0.5) * uMouseRange * relief * depthScale * anchor * uParallaxXY * uParallaxAxisGain;
-  position.z += (relief - 0.25) * depthScale * uParallaxZ;
-  position.x *= uAspect;
-  return position;
+  float z = (relief - 0.25) * uDepthScale * activation;
+  // Place each texel on its original camera ray so raising the face preserves its proportions.
+  vec2 plane = (point * 2.0 - 1.0) * (1.0 + 0.08 * activation);
+  // Move the whole surface within the overscan. Perspective supplies the parallax,
+  // keeping the nose and cheek together even at the far ends of a drag.
+  vec2 pan = (uMouse * 2.0 - 1.0) * vec2(uPanX, uPanY) * activation;
+  vec2 xy = plane * (1.0 - z / cameraPosition.z) + pan;
+  return vec3(xy.x * uAspect, xy.y, z);
  }
  float surfaceDistance(vec2 origin, vec2 destination, float level) {
   vec3 previous = surfacePoint(origin, surfaceDepth(origin, level));
@@ -266,12 +259,8 @@ export function createPortraitMaterial(textures: {
 			uAspect: { value: 1 },
 			uVScale: { value: 1 },
 			uVOffset: { value: 0 },
-			uMouseRange: { value: new THREE.Vector2(defaults.mouseRangeX, defaults.mouseRangeY) },
 			uDepthFocusRange: {
 				value: new THREE.Vector2(defaults.depthFocusNear, defaults.depthFocusFar)
-			},
-			uParallaxAxisGain: {
-				value: new THREE.Vector2(defaults.parallaxXGain, defaults.parallaxYGain)
 			},
 			...Object.fromEntries(
 				Object.entries(defaults).map(([key, value]) => [
