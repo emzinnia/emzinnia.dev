@@ -46,6 +46,8 @@ When a fixed heading or its font changes, update the text in `scripts/subset-fon
 
 ## README preview
 
+On each branch push, [GitHub Actions](.github/workflows/readme-preview.yml) checks for visual changes. It commits updated images to the same branch only if the branch still points to the captured revision. The workflow needs permission to write repository contents.
+
 To refresh the previews locally, install Chromium as described above and run `npm run readme:preview`. The script captures the first screen of the production build in both themes. The dimensions in the caption exclude the [gold frame](scripts/readme-frame.svg).
 
 ## Article previews and RSS
