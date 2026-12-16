@@ -1,15 +1,18 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { publicUrl, rssPath, type Article } from '$lib/articles';
 
 	let { article }: { article: Article } = $props();
 	const url = $derived(publicUrl(article.path));
 	const params = $derived(new URLSearchParams({ text: article.title, url }).toString());
-	let feedback = $state<'idle' | 'copied' | 'manual'>('idle');
+	let feedback = $state<'loading' | 'idle' | 'copied' | 'manual'>('loading');
 	let reset: ReturnType<typeof setTimeout>;
 
-	onDestroy(() => clearTimeout(reset));
+	onMount(() => {
+		feedback = 'idle';
+		return () => clearTimeout(reset);
+	});
 
 	async function copyLink() {
 		clearTimeout(reset);
@@ -36,7 +39,12 @@
 				<path d="M5 19 19 5M6 5h13v13" />
 			</svg>
 		</a>
-		<button type="button" onclick={copyLink} class={{ copied: feedback === 'copied' }}>
+		<button
+			type="button"
+			disabled={feedback === 'loading'}
+			onclick={copyLink}
+			class={{ copied: feedback === 'copied' }}
+		>
 			<svg aria-hidden="true" viewBox="0 0 24 24">
 				{#if feedback === 'copied'}
 					<path d="m4 12 5 5L20 6" />
@@ -132,7 +140,12 @@
 		min-width: 2.75rem;
 	}
 
-	button:hover,
+	button:disabled {
+		cursor: wait;
+		opacity: 0.65;
+	}
+
+	button:enabled:hover,
 	.feed:hover {
 		background: #ffdb5d66;
 	}

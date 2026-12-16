@@ -11,6 +11,7 @@ test.describe('article previews', () => {
 	test('the initial HTML describes the article and its large card', async ({ page }) => {
 		await page.goto(path + '?utm_source=test');
 		await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Copy link' })).toBeDisabled();
 		await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href', canonical);
 		const meta = (key: string) =>
 			page.locator(`head meta[name="${key}"], head meta[property="${key}"]`);
@@ -102,7 +103,9 @@ test('sharing uses the public permalink without tracking or fragment data', asyn
 		'/rss.xml'
 	);
 
-	await actions.getByRole('button', { name: 'Copy link' }).press('Enter');
+	const copy = actions.getByRole('button', { name: 'Copy link' });
+	await expect(copy).toBeEnabled();
+	await copy.press('Enter');
 	await expect(page.getByText('Article link copied.', { exact: true })).toBeAttached();
 	expect(await page.evaluate(() => sessionStorage.getItem('copied'))).toBe(canonical);
 });
