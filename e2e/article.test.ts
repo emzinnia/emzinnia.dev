@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { showArticleShareFooter } from '../src/lib/articles';
 
 const articles = [
@@ -218,9 +218,24 @@ test('Fear & Respect spans one column and two rows beside the counter and stacks
 	}
 });
 
-test('the Fear & Respect cover opens the full essay from the keyboard', async ({ page }) => {
+async function watchPaperMotion(page: Page) {
+	// The cover works before hydration, but only client-side navigation runs the transition.
+	await expect(page.getByRole('button', { name: 'Light up the disco ball' })).toBeEnabled();
+	await page.evaluate(() => {
+		document.addEventListener('animationstart', (event) => {
+			if (event.animationName === 'fear-lift')
+				sessionStorage.setItem('paper-motion', location.pathname);
+		});
+	});
+	return () => page.evaluate(() => sessionStorage.getItem('paper-motion'));
+}
+
+test('the Fear & Respect cover opens from the keyboard without motion when reduced', async ({
+	page
+}) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.goto('/');
+	const motion = await watchPaperMotion(page);
 	await page.getByRole('link', { name: 'Fear & Respect Read article' }).press('Enter');
 	await expect(page).toHaveURL(/\/article\/fear-and-respect$/);
 	const article = page.getByRole('article', { name: 'Fear & Respect' });
@@ -236,4 +251,21 @@ test('the Fear & Respect cover opens the full essay from the keyboard', async ({
 	);
 	await page.goBack();
 	await expect(page.getByRole('link', { name: 'Fear & Respect Read article' })).toBeInViewport();
+	expect(await motion()).toBeNull();
+});
+
+test('the Fear & Respect sheet animates on entry and return', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'no-preference' });
+	await page.goto('/');
+	test.skip(
+		!(await page.evaluate(() => 'startViewTransition' in document)),
+		'Browser does not support view transitions'
+	);
+	const motion = await watchPaperMotion(page);
+	await page.getByRole('link', { name: 'Fear & Respect Read article' }).click();
+	await expect.poll(motion).toBe('/article/fear-and-respect');
+	await expect(page.locator('html')).not.toHaveClass(/fear-transition/);
+	await page.goBack();
+	await expect.poll(motion).toBe('/');
+	await expect(page.locator('html')).not.toHaveClass(/fear-transition/);
 });
