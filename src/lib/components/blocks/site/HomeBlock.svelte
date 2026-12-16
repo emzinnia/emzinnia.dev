@@ -126,7 +126,7 @@
 			class="home-map"
 			src={isDark ? seattleMap + '#night' : seattleMap}
 			alt={!hydrated || expanded
-				? 'Map of central Seattle showing the Space Needle near Elliott Bay'
+				? 'Map of central Seattle with Capitol Hill highlighted in green east of the Space Needle'
 				: ''}
 		/>
 	{/if}
