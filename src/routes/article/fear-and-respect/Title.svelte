@@ -124,8 +124,7 @@
 			width: min(36cqw, 37cqh);
 			right: 3.5%;
 			bottom: 46%;
-			translate: 0 50%;
-			transform: rotate(-9deg);
+			transform: translateY(50%) rotate(-9deg);
 		}
 	}
 </style>

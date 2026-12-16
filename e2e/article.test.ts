@@ -200,11 +200,13 @@ test('Fear & Respect spans one column and two rows beside the counter and stacks
 		const tail = await card.locator('.fear-tail').boundingBox();
 		const wings = await card.locator('.fear-wings').boundingBox();
 		const halo = await card.locator('.fear-halo').boundingBox();
-		if (!tail || !wings || !halo) throw new Error('Missing cover artwork');
+		const fear = await card.locator('.fear').boundingBox();
+		if (!tail || !wings || !halo || !fear) throw new Error('Missing cover artwork');
 		// Rotating each cutout leaves transparent corners around its silhouette.
 		const middle = cover.x + cover.width / 2;
 		expect(tail.x + tail.width / 2).toBeLessThan(middle);
 		expect(wings.x + wings.width / 2).toBeGreaterThan(middle);
+		expect(halo.y).toBeGreaterThan(fear.y + fear.height);
 		expect(halo.y).toBeLessThan(wings.y);
 		expect(tail.x).toBeGreaterThanOrEqual(cover.x);
 		expect(wings.x + wings.width).toBeLessThanOrEqual(cover.x + cover.width);
