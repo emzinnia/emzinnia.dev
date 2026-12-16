@@ -34,7 +34,7 @@ When a fixed heading or its font changes, update the text in `scripts/subset-fon
 
 ## Article previews and RSS
 
-Define the article in `src/lib/articles.ts` and render `ArticleHead` on its page. Use the public path, a stable publication timestamp, and a 1200 × 630 image in `static/social/` with descriptive alt text. Canonical and social URLs always use `https://www.emzinnia.dev`, including during local development.
+Define the article in `src/lib/articles.ts`. Pass the same record to `ArticleHead` on its page and `ArticleShare` at the end of the article. Use the public path, a stable publication timestamp, and a 1200 × 630 image in `static/social/` with descriptive alt text. Canonical and social URLs always use `https://www.emzinnia.dev`, including during local development.
 
 Add the article to `publishedArticles` when it goes live. The site advertises [the RSS feed](https://www.emzinnia.dev/rss.xml) on every page. It lists summaries and images in reverse publication order and uses each canonical URL as the permanent item ID.
 
