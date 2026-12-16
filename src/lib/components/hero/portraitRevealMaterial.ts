@@ -6,7 +6,7 @@ export const PORTRAIT_RIPPLE_LIFETIME = 3.2;
 export const defaults = {
 	depthScale: 0.5,
 	revealRadius: 0.36,
-	parallaxXY: 0.32,
+	parallaxXY: 0.28,
 	parallaxZ: 0.5,
 	mouseDamping: 5,
 	revealDamping: 2.4,
@@ -45,35 +45,27 @@ const surfaceShader = `
  vec2 imageUv(vec2 point) {
   return vec2(point.x, point.y * uVScale + uVOffset);
  }
- float surfaceDepth(vec2 point) {
+ float surfaceDepth(vec2 point, float level) {
   vec2 uv = imageUv(point);
-  return mix(texture2D(uDepth1, uv).r, texture2D(uDepth2, uv).r, uProgress * 0.3);
- }
- float smoothDepth(vec2 point) {
-  vec2 stepSize = vec2(0.008, 0.008 / max(uVScale, 0.01));
-  return surfaceDepth(point) * 0.4
-   + surfaceDepth(point + vec2(stepSize.x, 0.0)) * 0.15
-   + surfaceDepth(point - vec2(stepSize.x, 0.0)) * 0.15
-   + surfaceDepth(point + vec2(0.0, stepSize.y)) * 0.15
-   + surfaceDepth(point - vec2(0.0, stepSize.y)) * 0.15;
+  return mix(textureLod(uDepth1, uv, level).r, textureLod(uDepth2, uv, level).r, uProgress * 0.3);
  }
  vec3 surfacePoint(vec2 point, float depth) {
   float focus = smoothstep(uDepthFocusRange.x, uDepthFocusRange.y, depth);
   float relief = mix(depth * uDepthMixLow, focus, 0.85);
-  float anchor = smoothstep(0.0, 0.04, point.x) * smoothstep(0.0, 0.04, 1.0 - point.x)
-   * smoothstep(0.0, 0.04, point.y) * smoothstep(0.0, 0.04, 1.0 - point.y);
+  // Taper each axis separately so a horizontal drag can't kink hair at the top or bottom.
+  vec2 anchor = smoothstep(vec2(0.0), vec2(0.22, 0.15), min(point, 1.0 - point));
   vec3 position = vec3((point - 0.5) * 2.16, 0.0);
   position.xy += (uMouse - 0.5) * uMouseRange * relief * uDepthScale * anchor * uParallaxXY * uParallaxAxisGain;
   position.z += (relief - 0.25) * uDepthScale * uParallaxZ;
   position.x *= uAspect;
   return position;
  }
- float surfaceDistance(vec2 origin, vec2 destination) {
-  vec3 previous = surfacePoint(origin, surfaceDepth(origin));
+ float surfaceDistance(vec2 origin, vec2 destination, float level) {
+  vec3 previous = surfacePoint(origin, surfaceDepth(origin, level));
   float distance = 0.0;
   for (int i = 1; i <= 8; i++) {
    vec2 sampleUv = mix(origin, destination, float(i) / 8.0);
-   vec3 point = surfacePoint(sampleUv, surfaceDepth(sampleUv));
+   vec3 point = surfacePoint(sampleUv, surfaceDepth(sampleUv, level));
    vec3 stepVector = point - previous;
    stepVector.z *= uSurfaceDepthWeight;
    distance += length(stepVector) * 0.5;
@@ -91,20 +83,45 @@ const vertexShader = `
  uniform vec4 uRipples[${MAX_PORTRAIT_RIPPLES}];
  uniform float uTime;
 
+ // Use the broad shape of the two depth maps (6x8 and 8x12 at mip 7) for motion.
+ // Four bilinear reads form a quadratic B-spline with continuous slopes across
+ // texels. A sharp hair/wall depth step would flip triangles on a large drag.
+ const int motionLevel = 7;
+ float filteredDepth(sampler2D depthMap, vec2 uv) {
+  vec2 size = vec2(textureSize(depthMap, motionLevel));
+  vec2 center = floor(uv * size) + 0.5;
+  vec2 f = fract(uv * size);
+  vec2 lo = (center - (1.0 - f) * (1.0 - f)) / size;
+  vec2 hi = (center + f * f) / size;
+  return 0.25 * (
+   textureLod(depthMap, lo, float(motionLevel)).r +
+   textureLod(depthMap, hi, float(motionLevel)).r +
+   textureLod(depthMap, vec2(lo.x, hi.y), float(motionLevel)).r +
+   textureLod(depthMap, vec2(hi.x, lo.y), float(motionLevel)).r
+  );
+ }
+ float smoothDepth(vec2 point) {
+  vec2 uv = imageUv(point);
+  return mix(filteredDepth(uDepth1, uv), filteredDepth(uDepth2, uv), uProgress * 0.3);
+ }
+
  float rippleAt(vec2 point) {
   float wave = 0.0;
+  float weight = 0.0;
   for (int i = 0; i < ${MAX_PORTRAIT_RIPPLES}; i++) {
    float age = uTime - uRipples[i].z;
    if (age < 0.0 || age >= ${PORTRAIT_RIPPLE_LIFETIME}) continue;
-   float distance = surfaceDistance(uRipples[i].xy, point);
+   float distance = surfaceDistance(uRipples[i].xy, point, float(motionLevel));
    float arrival = age - distance / 0.75;
    if (arrival < 0.0) continue;
    // A damped wave train follows the first front, producing softer reverberations.
    float envelope = smoothstep(0.0, 0.07, arrival) * exp(-arrival * 2.0 - distance * 1.1)
     * (1.0 - smoothstep(2.5, ${PORTRAIT_RIPPLE_LIFETIME}, age));
+   weight += envelope * uRipples[i].w;
    wave += sin(arrival * 34.0) * envelope * uRipples[i].w;
   }
-  return clamp(wave, -1.0, 1.0);
+  // Normalize overlapping waves without clipping the crests or steepening the slopes.
+  return wave / max(1.0, weight);
  }
 
  void main() {
@@ -122,17 +139,14 @@ const vertexShader = `
   vec3 point = surfacePoint(uv, smoothDepth(uv));
   vRipple = rippleAt(uv);
   if (abs(vRipple) > 0.0001) {
-   // Lift along the local face normal, not a flat screen-facing plane.
+   // Lift along the local face normal and ease back toward the frame.
    vec2 dx = vec2(0.004, 0.0);
    vec2 dy = vec2(0.0, 0.004);
    vec3 tangentX = surfacePoint(uv + dx, smoothDepth(uv + dx)) - point;
    vec3 tangentY = surfacePoint(uv + dy, smoothDepth(uv + dy)) - point;
    vec3 normal = normalize(cross(tangentX, tangentY));
-   // Silhouette depth jumps have near-horizontal normals; limit their sideways
-   // motion so overlapping waves cannot fold the mesh into jagged edges.
-   normal = normalize(mix(vec3(0.0, 0.0, 1.0), normal, 0.4));
-   float edgeFade = smoothstep(0.0, 0.04, uv.x) * smoothstep(0.0, 0.04, 1.0 - uv.x)
-    * smoothstep(0.0, 0.04, uv.y) * smoothstep(0.0, 0.04, 1.0 - uv.y);
+   normal = normalize(mix(vec3(0.0, 0.0, 1.0), normal, 0.3));
+   float edgeFade = 1.0 - smoothstep(0.06, 0.5, length(uv - 0.5));
    point += normal * vRipple * 0.03 * edgeFade;
   }
   gl_Position = projectionMatrix * modelViewMatrix * vec4(point, 1.0);
@@ -198,10 +212,9 @@ const fragmentShader = `
 
  void main() {
   vec2 uv = imageUv(vSurfaceUv);
-  // Approximate travel along the depth surface, rather than through it. Sampling
-  // the path makes a ridge (nose/jaw) resist the reveal even when both ends have
-  // similar depth. World-space X/Y also preserve the face proportions on mobile.
-  float distanceAlongSurface = surfaceDistance(vBrushUv, vSurfaceUv);
+  // The reveal keeps finer depth detail around the nose and jaw.
+  const float revealLevel = 4.0;
+  float distanceAlongSurface = surfaceDistance(vBrushUv, vSurfaceUv, revealLevel);
 
   float flow = snoise(uv * 9.0 + vec2(uTime * 0.035, -uTime * 0.025));
   float detail = snoise(uv * 22.0 - vec2(uTime * 0.025, 0.0));
@@ -210,6 +223,10 @@ const fragmentShader = `
   float radius = uRevealRadius * uProgress;
   float feather = max(uEdgeSoftness, fwidth(distanceToEdge) * 1.5);
   float mask = (1.0 - smoothstep(radius - feather, radius + feather, distanceToEdge)) * uProgress;
+
+  // The hairlines differ slightly. Keep the original strands wherever either portrait meets the wall.
+  float foreground = min(textureLod(uDepth1, uv, revealLevel).r, textureLod(uDepth2, uv, revealLevel).r);
+  mask *= smoothstep(0.32, 0.48, foreground);
 
   vec3 rgb = mix(texture2D(uTexture1, uv).rgb, texture2D(uTexture2, uv).rgb, mask);
   rgb += vRipple * vec3(0.16, 0.20, 0.23);

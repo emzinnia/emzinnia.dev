@@ -167,7 +167,8 @@ export function createPortraitReveal(
 			wake();
 		},
 		move(x: number, y: number) {
-			target.set(x, 1 - y);
+			// Captured touch and pen drags can continue outside the portrait.
+			target.set(x, 1 - y).clampScalar(0, 1);
 			wake();
 		},
 		setActive(value: boolean) {
