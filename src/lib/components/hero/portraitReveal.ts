@@ -80,7 +80,7 @@ export function createPortraitReveal(
 	function render(now: number) {
 		frame = 0;
 		if (disposed || loaded !== 2 || !visible || !contextAvailable || document.hidden) return;
-		const delta = Math.min((now - previousTime) / 1000 || 1 / 60, 0.05);
+		const delta = previousTime ? Math.min((now - previousTime) / 1000, 0.05) : 0;
 		previousTime = now;
 		uniforms.uTime.value += delta;
 		uniforms.uMouse.value.lerp(target, 1 - Math.exp(-delta * defaults.mouseDamping));
@@ -95,8 +95,11 @@ export function createPortraitReveal(
 			uniforms.uProgress.value > 0 ||
 			uniforms.uMouse.value.distanceTo(target) > 0.001 ||
 			uniforms.uTime.value < rippleEndsAt
-		)
+		) {
 			wake();
+		} else {
+			previousTime = 0;
+		}
 	}
 	function wake() {
 		if (!frame && !disposed && visible && !document.hidden) frame = requestAnimationFrame(render);
