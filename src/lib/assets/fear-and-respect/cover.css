@@ -47,6 +47,32 @@
 	filter: var(--ampersand-filter, none);
 }
 
+.fear-tail,
+.fear-angel {
+	position: absolute;
+	pointer-events: none;
+	user-select: none;
+}
+
+.fear-tail,
+.fear-angel img {
+	display: block;
+	height: auto;
+	filter: drop-shadow(0.1rem 0.32rem 0.18rem #270c0966);
+}
+
+.fear-wings {
+	width: 100%;
+}
+
+.fear-halo {
+	position: absolute;
+	width: 48%;
+	left: 26%;
+	bottom: 110%;
+	transform: rotate(7deg);
+}
+
 @media (forced-colors: active) {
 	.fear-title .ampersand {
 		background: none;

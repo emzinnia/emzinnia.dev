@@ -29,10 +29,13 @@
 	}
 
 	h2 {
+		position: relative;
+		z-index: 1;
+		container: fear-cover / size;
 		display: grid;
 		place-items: center;
 		scroll-margin-top: calc(var(--site-header-height) + var(--site-gap));
-		font-size: min(11.6cqw, 5rem);
+		font-size: min(7.2cqw, 5rem);
 		line-height: 1;
 	}
 
@@ -63,13 +66,6 @@
 	@container (width < 34rem) {
 		h2 {
 			min-height: clamp(19rem, 90cqw, 26rem);
-			font-size: min(21.5cqw, 4rem);
-		}
-
-		h2 :global(.fear-title) {
-			flex-direction: column;
-			align-items: center;
-			gap: 0.3em;
 		}
 
 		.read {

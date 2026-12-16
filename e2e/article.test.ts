@@ -197,6 +197,17 @@ test('Fear & Respect spans one column and two rows beside the counter and stacks
 		expect(button.width).toBeCloseTo(cover.width, 0);
 		expect(button.height).toBeCloseTo(cover.height / 4, 0);
 		expect(button.y + button.height).toBeCloseTo(cover.y + cover.height, 0);
+		const tail = await card.locator('.fear-tail').boundingBox();
+		const wings = await card.locator('.fear-wings').boundingBox();
+		const halo = await card.locator('.fear-halo').boundingBox();
+		if (!tail || !wings || !halo) throw new Error('Missing cover artwork');
+		// Rotating each cutout leaves transparent corners around its silhouette.
+		const middle = cover.x + cover.width / 2;
+		expect(tail.x + tail.width / 2).toBeLessThan(middle);
+		expect(wings.x + wings.width / 2).toBeGreaterThan(middle);
+		expect(halo.y).toBeLessThan(wings.y);
+		expect(tail.x).toBeGreaterThanOrEqual(cover.x);
+		expect(wings.x + wings.width).toBeLessThanOrEqual(cover.x + cover.width);
 		expect(cover.height).toBeGreaterThan(cover.width);
 		if (width >= 576) {
 			expect(cover.y).toBe(visitors.y);
@@ -219,6 +230,37 @@ test('Fear & Respect spans one column and two rows beside the counter and stacks
 				(link) => link.scrollWidth <= link.clientWidth && link.scrollHeight <= link.clientHeight
 			)
 		).toBe(true);
+	}
+});
+
+test('Fear & Respect artwork frames the sheet without covering the text', async ({ page }) => {
+	await page.goto('/article/fear-and-respect');
+	await page.evaluate(async () => {
+		await document.fonts.ready;
+		await Promise.all(
+			Array.from(document.querySelectorAll<HTMLImageElement>('.fear-binding img'), (img) =>
+				img.decode()
+			)
+		);
+	});
+	for (const width of [1440, 992, 800, 673, 672, 390, 320]) {
+		await page.setViewportSize({ width, height: 800 });
+		const tail = await page.locator('.fear-tail').boundingBox();
+		const wings = await page.locator('.fear-wings').boundingBox();
+		const halo = await page.locator('.fear-halo').boundingBox();
+		const title = await page.locator('.fear-title').boundingBox();
+		const body = await page.locator('.article-body').boundingBox();
+		if (!tail || !wings || !halo || !title || !body) throw new Error('Missing article content');
+		expect(tail.x).toBeGreaterThanOrEqual(0);
+		expect(wings.x + wings.width).toBeLessThanOrEqual(width);
+		expect(halo.y).toBeLessThan(wings.y);
+		if (width > 672) {
+			expect(tail.x + tail.width).toBeLessThan(body.x);
+			expect(wings.x).toBeGreaterThan(body.x + body.width);
+		} else {
+			expect(tail.y + tail.height).toBeLessThan(title.y);
+			expect(wings.y + wings.height).toBeLessThan(title.y);
+		}
 	}
 });
 

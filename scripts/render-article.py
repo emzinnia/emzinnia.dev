@@ -2,6 +2,7 @@
 
 blender --background --factory-startup --python scripts/render-article.py
 blender --background --factory-startup --python scripts/render-article.py -- roll
+blender --background --factory-startup --python scripts/render-article.py -- fear
 
 The models live here. Only their transparent renders are shipped to the browser.
 """
@@ -14,12 +15,17 @@ from pathlib import Path
 
 import bpy
 from mathutils import Vector
+from mathutils.geometry import interpolate_bezier
 
 OUT = Path(__file__).resolve().parents[1] / "src/lib/images/optimized"
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 scratch = tempfile.TemporaryDirectory()
 work = Path(scratch.name)
-bpy.ops.wm.read_factory_settings(use_empty=True)
+if "fear" in args:
+    # Keep an open Blender project intact when invoked through Blender MCP.
+    bpy.context.window.scene = bpy.data.scenes.new("Fear & Respect")
+else:
+    bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.render.engine = "CYCLES"
 scene.cycles.samples = 12 if "roll" in args else 40
@@ -268,13 +274,146 @@ def olive():
     encode("olive-sprig", 87)
 
 
-if "leaves" not in args:
-    render_column()
+def sweep(name, points, mat, reverse=False):
+    """Join successive 32-point cross sections around the spine of a curved model."""
+    faces = []
+    for k in range(32, len(points)):
+        l = k + 1 if k % 32 != 31 else k - 31
+        quad = (k - 32, l - 32, l, k)
+        faces.append(quad[::-1] if reverse else quad)
+    mesh(name, points, faces, mat)
 
-if "roll" not in args:
+
+def devil_tail(gold):
+    ruby = material("Oxblood enamel", (.72, .021, .016), .34, .29, grain=58)
+    # The fine end of the curl passes behind the rising shaft.
+    curve = [
+        ((-.62,-.13,.91), (-1.95,-.20,-.50), (.49,-.59,-.72), (1.19,-.46,-1.41)),
+        ((1.19,-.46,-1.41), (2.46,-.20,-2.66), (-.19,.17,-3.32), (-1.42,.26,-2.13)),
+        ((-1.42,.26,-2.13), (-2.67,.5,-.51), (-.20,.57,.26), (.59,.38,-1.73))
+    ]
+    path, points = [], []
+    for section in curve:
+        path.extend(interpolate_bezier(*section, 49)[:-1])
+    path.append(Vector(curve[-1][-1]))
+    last = len(path) - 1
+    for i, center in enumerate(path):
+        t = i / last
+        radius = (.153 + .093*sin(pi*t)) * (1 - t**5)
+        tangent = (path[min(i+1, last)] - path[max(0, i-1)]).normalized()
+        side = tangent.cross(Vector((0, 1, 0))).normalized()
+        depth = tangent.cross(side)
+        for j in range(32):
+            angle = 2*pi*j/32
+            points.append(center + radius*(side*cos(angle) + depth*sin(angle)))
+    sweep("Curl", points, ruby)
+
+    # Two convex faces converge at the ridge of the barbed tip.
+    root = path[0]
+    axis = Vector((.63, 0, .78)).normalized()
+    across = Vector((axis.z, 0, -axis.x))
+    tip = (.185, 0, 2.44)
+    spine = interpolate_bezier((0,0,0), (-.08,0,.76), (-.52,0,1.54), tip, 49)
+    for sign in (-1, 1):
+        edge = interpolate_bezier((sign*.98,0,-.44), (sign*.60-.07,0,.49),
+                                  (sign*.32-.55,0,1.51), tip, 49)
+        points, faces, rim = [], [], []
+        for i, (a, b) in enumerate(zip(spine, edge)):
+            t = i / 48
+            for j in range(17):
+                v = j / 16
+                p = a.lerp(b, v)
+                z = p.z + .235*sin(pi*v)*(1-t)**3
+                y = -.275*(1-v**1.13)*(1-t*t)
+                points.append(root + axis*z + across*p.x + Vector((0, y, 0)))
+                if i and j:
+                    k = len(points) - 1
+                    quad = (k-18, k-17, k, k-1)
+                    faces.append(quad if sign > 0 else quad[::-1])
+            rim.append(points[-1])
+        fin = mesh("Barb", points, faces, ruby)
+        fin.modifiers.new("Edge", "SOLIDIFY").thickness = .05
+        stem(rim, .019, gold)
+
+    for dist, radius, tube in [(-.23,.172,.029), (-.137,.205,.052), (-.041,.22,.029)]:
+        bpy.ops.mesh.primitive_torus_add(major_radius=radius, minor_radius=tube,
+                                       major_segments=64, minor_segments=16, location=root + dist*axis)
+        ring = finish(bpy.context.object, gold)
+        ring.rotation_euler = axis.to_track_quat("Z", "Y").to_euler()
+        bpy.ops.object.shade_smooth()
+    render("devil-tail", 544, 800, 6.32)
+    encode("devil-tail", 91)
+
+
+def wings():
+    light((2, -4, -.1), (1, .88, .7), 125, 3)
+    ivory = material("Carved ivory marble", (.97, .92, .84), grain=18)
+    shaft = material("Polished marble", (.98, .88, .68), rough=.32)
+
+    def feather(side, x, z, radius, y, lift):
+        # Arch the blade in depth and fold it around the raised shaft.
+        path = interpolate_bezier((.15,y,-.84), (.42,y-.02,lift),
+                                  (x*.79,y+.10,z-.31-.61*max(z,0)), (x,y+.12,z), 41)
+        points, spine = [], []
+        for i, p in enumerate(path):
+            u = i / 40
+            direction = path[min(40, i+1)] - path[max(0, i-1)]
+            normal = Vector((-direction.z, 0, direction.x)).normalized()
+            width = radius*sin(pi*u)**.67*(1.11-.12*u)
+            for j in range(32):
+                a = 2*pi*j/32
+                v = sin(a)
+                depth = -.47*cos(a) + .31*abs(v) + .10*v
+                pt = p + width*(normal*v + Vector((0, depth, 0)))
+                pt.x *= side
+                pt.y -= .085*abs(pt.x)
+                points.append(pt)
+                if j == 0:
+                    spine.append(pt)
+        sweep("Flight feather", points, ivory, reverse=side == 1)
+        stem(spine[10:35], .012, shaft)
+
+    # Fan the primaries out behind two shorter, overlapping rows of coverts.
+    for side in (-1, 1):
+        for i, (x, z) in enumerate([(3.12,1.53), (2.93,.77), (2.64,.10), (2.28,-.38),
+                                    (1.84,-.82), (1.34,-1.16), (.83,-1.36)]):
+            feather(side, x, z, .317-.017*i, .055*i, .63-.302*i)
+        for i, (x, z) in enumerate([(2.22,.97), (2.08,.34), (1.85,-.16),
+                                    (1.55,-.52), (1.16,-.86), (.71,-1.15)]):
+            feather(side, x, z, .239-.014*i, -.251+.061*i, .56-.29*i)
+        for i, (x, z) in enumerate([(1.42,.58), (1.32,.03), (1.11,-.36), (.86,-.70), (.62,-1.07)]):
+            feather(side, x, z, .194-.014*i, -.456+.061*i, .44-.327*i)
+    render("angel-wings", 800, 432, 6.56)
+    encode("angel-wings", 92)
+
+
+def halo(gold):
+    bpy.ops.mesh.primitive_torus_add(major_radius=1.36, minor_radius=.099,
+                                    major_segments=168, minor_segments=32, rotation=(radians(16),0,0))
+    finish(bpy.context.object, gold)
+    bpy.ops.object.shade_smooth()
+    render("angel-halo", 480, 176, 3.1)
+    encode("angel-halo", 93)
+
+
+def clear_models():
     for obj in list(scene.objects):
         if obj.type not in {"LIGHT", "CAMERA"}:
             bpy.data.objects.remove(obj, do_unlink=True)
-    olive()
+
+
+if "fear" in args:
+    gold = material("Burnished brass", (1, .5, .075), .8, .235)
+    devil_tail(gold)
+    clear_models()
+    wings()
+    clear_models()
+    halo(gold)
+else:
+    if "leaves" not in args:
+        render_column()
+    if "roll" not in args:
+        clear_models()
+        olive()
 
 scratch.cleanup()

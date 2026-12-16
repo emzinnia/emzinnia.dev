@@ -66,6 +66,45 @@
 		box-shadow: 0 0.5rem 2rem #230e0b29;
 	}
 
+	.article-sheet :global(.fear-tail) {
+		top: min(5vw, 5.5rem);
+		left: max(-10vw, -14rem);
+		width: min(13.25vw, 16rem);
+		transform: rotate(-12deg);
+	}
+
+	.article-sheet :global(.fear-angel) {
+		top: min(11vw, 12rem);
+		right: max(-11.25vw, -14rem);
+		width: min(16.25vw, 18rem);
+		transform: rotate(-8deg);
+	}
+
+	/* With no side margins, hang the artwork over the top corners of the sheet. */
+	@media (max-width: 42rem) {
+		.article-page {
+			--crest: clamp(5.5rem, 25vw, 7.75rem);
+			padding-top: calc(var(--crest) + 0.75rem);
+		}
+
+		.article-sheet {
+			padding-top: calc(var(--crest) * 0.55 + 1rem);
+		}
+
+		.article-sheet :global(.fear-tail) {
+			top: calc(-1 * var(--crest));
+			width: var(--crest);
+			left: 3%;
+		}
+
+		.article-sheet :global(.fear-angel) {
+			top: calc(-0.49 * var(--crest));
+			width: calc(1.5 * var(--crest));
+			right: 2%;
+			transform: rotate(6deg);
+		}
+	}
+
 	h1 {
 		font-size: min(11.6cqw, 5rem);
 		line-height: 1;
