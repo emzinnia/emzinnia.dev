@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import smile from '$lib/images/optimized/disco-smile.webp';
 	import { achievementsStore } from '$lib/stores/achievementsStore.svelte';
 
 	type LightBeam = {
@@ -55,7 +56,8 @@
 	}: Props = $props();
 
 	let mounted = $state(false);
-	let clicks = 0;
+	let clicks = $state(0);
+	let smiling = $state(false);
 	onMount(() => {
 		mounted = true;
 	});
@@ -435,7 +437,23 @@
 	aria-label="Light up the disco ball"
 	{@attach setupDisco}
 >
-	<img class="disco-block__image" src={image} {alt} loading="lazy" decoding="async" />
+	<span class="disco-block__photo">
+		<img
+			class="disco-block__image"
+			src={image}
+			alt={smiling ? 'Emma smiling under the disco lights' : alt}
+			loading="lazy"
+			decoding="async"
+		/>
+		{#if clicks > 0}
+			<img
+				class={['disco-block__smile', { smiling }]}
+				src={smile}
+				alt=""
+				onload={() => (smiling = true)}
+			/>
+		{/if}
+	</span>
 	<span class="disco-block__wash"></span>
 	<canvas class="disco-block__canvas"></canvas>
 	<span
@@ -472,19 +490,44 @@
 		cursor: pointer;
 	}
 
-	.disco-block__image,
+	.disco-block__photo,
 	.disco-block__wash,
 	.disco-block__canvas {
 		position: absolute;
 		inset: 0;
 	}
 
+	.disco-block__photo {
+		container-type: size;
+		opacity: 0.74;
+		filter: saturate(0.92) contrast(1.04);
+	}
+
 	.disco-block__image {
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		opacity: 0.74;
-		filter: saturate(0.92) contrast(1.04);
+	}
+
+	.disco-block__smile {
+		/* Anchor the crop's top right at the photo center and match object-fit: cover. */
+		position: absolute;
+		top: 50%;
+		right: 50%;
+		width: max(100cqw * 166 / 900, 100cqh * 166 / 613);
+		mask-image: radial-gradient(closest-side, black 72%, transparent);
+		pointer-events: none;
+		opacity: 0;
+	}
+
+	.disco-block__smile.smiling {
+		opacity: 1;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.disco-block__smile {
+			transition: opacity 180ms ease-out;
+		}
 	}
 
 	.disco-block__wash {

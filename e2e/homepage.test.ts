@@ -7,6 +7,21 @@ function unlocked(page: Page) {
 	});
 }
 
+test('only the disco photo smiles on the first click', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.goto('/');
+	const disco = page.getByRole('button', { name: 'Light up the disco ball' });
+	const smile = disco.locator('.disco-block__smile');
+	await disco.hover();
+	await expect(smile).toHaveCount(0);
+	await disco.click();
+	await expect(smile).toHaveCSS('opacity', '1');
+	await expect(disco.getByAltText('Emma smiling under the disco lights')).toBeVisible();
+	await expect(
+		page.getByRole('img', { name: 'Emma with red hair against a blue wall' })
+	).toBeVisible();
+});
+
 test('the third disco activation unlocks Boogie All Night Long', async ({ page }) => {
 	await page.goto('/');
 	const disco = page.getByRole('button', { name: 'Light up the disco ball' });
