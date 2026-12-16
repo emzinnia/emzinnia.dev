@@ -55,9 +55,7 @@
 	}: Props = $props();
 
 	let mounted = $state(false);
-	let clicks = $state(0);
-	const smiling = $derived(clicks > 0);
-
+	let clicks = 0;
 	onMount(() => {
 		mounted = true;
 	});
@@ -437,43 +435,9 @@
 	aria-label="Light up the disco ball"
 	{@attach setupDisco}
 >
-	<img
-		class="disco-block__image"
-		src={image}
-		alt={smiling ? 'Emma with a cartoon grin under the disco lights' : alt}
-		loading="lazy"
-		decoding="async"
-	/>
+	<img class="disco-block__image" src={image} {alt} loading="lazy" decoding="async" />
 	<span class="disco-block__wash"></span>
 	<canvas class="disco-block__canvas"></canvas>
-	{#if smiling}
-		<!-- Draw in photo coordinates so the grin follows the same crop as object-fit: cover. -->
-		<svg
-			class="disco-block__smile"
-			viewBox="0 0 900 613"
-			preserveAspectRatio="xMidYMid slice"
-			aria-hidden="true"
-			fill="none"
-			stroke="#201436"
-			stroke-linejoin="round"
-			stroke-linecap="round"
-		>
-			<g transform="rotate(-10 394 424)" stroke-width="6.5">
-				<path fill="#fffbe7" d="M354 407 Q391 424 427 408 C424 458 366 461 354 407Z" />
-				<path
-					d="M362 425 Q393 437 422 424 M380 416 L382 430 M405 430 L404 443"
-					stroke-width="4.5"
-				/>
-				<path d="M350 414 Q350 405 361 402" />
-			</g>
-			<path
-				class="disco-block__sparkle"
-				fill="#ffdb5d"
-				stroke-width="4"
-				d="M427 382 Q429 398 445 401 Q429 403 427 420 Q424 403 409 401 Q424 398 427 382Z"
-			/>
-		</svg>
-	{/if}
 	<span
 		class={['disco-block__cursor', cursorVisible && 'disco-block__cursor--visible']}
 		style:--cursor-x={`${cursorX}px`}
@@ -510,15 +474,14 @@
 
 	.disco-block__image,
 	.disco-block__wash,
-	.disco-block__canvas,
-	.disco-block__smile {
+	.disco-block__canvas {
 		position: absolute;
 		inset: 0;
-		width: 100%;
-		height: 100%;
 	}
 
 	.disco-block__image {
+		width: 100%;
+		height: 100%;
 		object-fit: cover;
 		opacity: 0.74;
 		filter: saturate(0.92) contrast(1.04);
@@ -530,32 +493,12 @@
 		background: rgb(22 12 65 / 30%);
 	}
 
-	.disco-block__canvas,
-	.disco-block__smile {
-		z-index: 2;
-		pointer-events: none;
-	}
-
 	.disco-block__canvas {
+		z-index: 2;
+		width: 100%;
+		height: 100%;
 		mix-blend-mode: screen;
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.disco-block__sparkle {
-			transform-box: fill-box;
-			transform-origin: center;
-			animation: tooth-sparkle 420ms 80ms ease-out backwards;
-		}
-	}
-
-	@keyframes tooth-sparkle {
-		from {
-			transform: scale(0) rotate(-45deg);
-		}
-
-		55% {
-			transform: scale(1.35) rotate(10deg);
-		}
+		pointer-events: none;
 	}
 
 	.disco-block__cursor {
