@@ -191,8 +191,12 @@ test('Fear & Respect spans one column and two rows beside the counter and stacks
 		await page.setViewportSize({ width, height: 800 });
 		const cover = await card.boundingBox();
 		const visitors = await counter.boundingBox();
-		if (!cover || !visitors) throw new Error('Missing final row');
+		const title = await card.getByRole('heading').boundingBox();
+		const button = await card.getByText('Read article').boundingBox();
+		if (!cover || !visitors || !title || !button) throw new Error('Missing final row content');
 
+		expect(button.width).toBeCloseTo(button.height, 0);
+		expect(button.y).toBeGreaterThan(title.y + title.height);
 		expect(cover.height).toBeGreaterThan(cover.width);
 		if (width >= 576) {
 			expect(cover.y).toBe(visitors.y);
@@ -262,7 +266,10 @@ test('the Fear & Respect sheet animates on entry and return', async ({ page }) =
 		'Browser does not support view transitions'
 	);
 	const motion = await watchPaperMotion(page);
-	await page.getByRole('link', { name: 'Fear & Respect Read article' }).click();
+	await page
+		.getByRole('link', { name: 'Fear & Respect Read article' })
+		.getByText('Read article')
+		.click();
 	await expect.poll(motion).toBe('/article/fear-and-respect');
 	await expect(page.locator('html')).not.toHaveClass(/fear-transition/);
 	await page.goBack();
