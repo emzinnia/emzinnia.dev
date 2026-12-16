@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { showArticleShareFooter } from '../src/lib/articles';
 
 const articles = [
 	{
@@ -28,7 +29,11 @@ for (const { slug, title, anchor, alt } of articles) {
 		test('the initial HTML describes the article and its large card', async ({ page }) => {
 			await page.goto(path + '?utm_source=test');
 			await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
-			await expect(page.getByRole('button', { name: 'Copy link' })).toBeDisabled();
+			if (showArticleShareFooter) {
+				await expect(page.getByRole('button', { name: 'Copy link' })).toBeDisabled();
+			} else {
+				await expect(page.locator('.article-body footer')).toHaveCount(0);
+			}
 			await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href', canonical);
 			const meta = (key: string) =>
 				page.locator(`head meta[name="${key}"], head meta[property="${key}"]`);
@@ -55,6 +60,15 @@ for (const { slug, title, anchor, alt } of articles) {
 		await expect(page.locator('img')).toHaveJSProperty('naturalWidth', 1200);
 		await expect(page.locator('img')).toHaveJSProperty('naturalHeight', 630);
 	});
+
+	if (!showArticleShareFooter) {
+		test(`${title} ends with its closing paragraph and no sharing controls`, async ({ page }) => {
+			await page.goto(path);
+			await expect(page.locator('.article-body > p:last-child')).toBeVisible();
+			await expect(page.getByRole('group', { name: 'Article sharing' })).toHaveCount(0);
+		});
+		continue;
+	}
 
 	test(`sharing ${title} uses the public permalink without tracking or fragment data`, async ({
 		page
@@ -205,5 +219,7 @@ test('the Fear & Respect cover opens the full essay from the keyboard', async ({
 	await expect(article).toContainText(
 		'leaders earn respect when they empower others to resolve their own fears.'
 	);
-	await expect(article.getByRole('group', { name: 'Article sharing' })).toBeVisible();
+	await expect(article.getByRole('group', { name: 'Article sharing' })).toHaveCount(
+		showArticleShareFooter ? 1 : 0
+	);
 });

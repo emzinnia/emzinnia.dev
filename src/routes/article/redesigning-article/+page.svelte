@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { redesigningArticle } from '$lib/articles';
+	import { redesigningArticle, showArticleShareFooter } from '$lib/articles';
 	import ArticleHead from '$lib/components/article/ArticleHead.svelte';
 	import ArticleShare from '$lib/components/article/ArticleShare.svelte';
 	import '$lib/components/article/reader.css';
@@ -8,5 +8,7 @@
 
 <ArticleHead article={redesigningArticle} />
 <RedesigningArticle mode="page">
-	<ArticleShare article={redesigningArticle} />
+	{#if showArticleShareFooter}
+		<ArticleShare article={redesigningArticle} />
+	{/if}
 </RedesigningArticle>

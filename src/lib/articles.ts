@@ -3,6 +3,9 @@ export function publicUrl(path: `/${string}`) {
 	return `https://www.emzinnia.dev${path}`;
 }
 
+// Only controls the visible row at the end of articles. Previews and RSS stay enabled.
+export const showArticleShareFooter = false;
+
 export type Article = {
 	path: `/article/${string}`;
 	title: string;

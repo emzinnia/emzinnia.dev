@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { fearAndRespectArticle } from '$lib/articles';
+	import { fearAndRespectArticle, showArticleShareFooter } from '$lib/articles';
 	import ArticleHead from '$lib/components/article/ArticleHead.svelte';
 	import ArticleShare from '$lib/components/article/ArticleShare.svelte';
 	import '$lib/components/article/reader.css';
@@ -48,7 +48,9 @@
 				It’s ultimately pretty simple: leaders earn respect when they empower others to resolve
 				their own fears.
 			</p>
-			<ArticleShare article={fearAndRespectArticle} />
+			{#if showArticleShareFooter}
+				<ArticleShare article={fearAndRespectArticle} />
+			{/if}
 		</div>
 	</div>
 </article>
