@@ -11,6 +11,7 @@
 	import seattleNightPlate from '$lib/images/optimized/seattle-night.webp';
 	import seattleDayWide from '$lib/images/optimized/seattle-day-wide.webp';
 	import seattleNightWide from '$lib/images/optimized/seattle-night-wide.webp';
+	import seattleMap from '$lib/images/optimized/seattle-map.svg';
 
 	const daySources = seattleDaySmall + ' 420w, ' + seattleDayPreview + ' 640w';
 	const nightSources = seattleNightSmall + ' 420w, ' + seattleNightPreview + ' 640w';
@@ -33,7 +34,7 @@
 	let isDark = $derived($theme === 'dark');
 	let reflectionImage = $derived(isDark ? seattleNightPlate : seattleDayPlate);
 	let imageAlt = $derived(isDark ? 'Seattle skyline at night' : 'Seattle skyline during daytime');
-	let panoramaRequested = $state(false);
+	let hasOpened = $state(false);
 	let modelRequested = $state(false);
 	let modelTimer: number;
 	let press = $state<{ x: number; y: number }>();
@@ -61,7 +62,7 @@
 
 	function toggle(event: MouseEvent) {
 		if (dragged && event.detail) return;
-		panoramaRequested = true;
+		hasOpened = true;
 		requestModel(500);
 		onexpand(!expanded);
 	}
@@ -102,7 +103,7 @@
 		/>
 	</picture>
 
-	{#if wideLayout.current && (panoramaRequested || modelRequested)}
+	{#if wideLayout.current && (hasOpened || modelRequested)}
 		<img
 			class={['panorama', { night: isDark }]}
 			src={isDark ? seattleNightWide : seattleDayWide}
@@ -110,6 +111,14 @@
 			height="948"
 			alt=""
 			decoding="async"
+		/>
+	{/if}
+
+	{#if hasOpened}
+		<img
+			class="home-map"
+			src={isDark ? seattleMap + '#night' : seattleMap}
+			alt={expanded ? 'Map of central Seattle showing the Space Needle near Elliott Bay' : ''}
 		/>
 	{/if}
 
@@ -189,6 +198,9 @@
 		.home-model {
 			transition: opacity 180ms;
 		}
+		.home-map {
+			transition: filter 200ms;
+		}
 	}
 
 	.home-image,
@@ -214,6 +226,16 @@
 		background-image: url('$lib/images/optimized/seattle-night-wide-preview.webp?inline');
 	}
 
+	.home-map {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
+		/* Let the card open halfway before bringing in the street labels. */
+		opacity: calc(0.81 * max(0, 2 * var(--seattle-expansion) - 1));
+	}
+
 	.expanded {
 		--seattle-expansion: 1;
 		--needle-touch-action: pan-y pinch-zoom;
@@ -232,7 +254,7 @@
 		opacity: 1;
 	}
 
-	.expanded.dragging:has(:global(canvas)) :is(.home-image, .panorama) {
+	.expanded.dragging:has(:global(canvas)) :is(.home-image, .panorama, .home-map) {
 		filter: brightness(0.6) blur(12px);
 	}
 

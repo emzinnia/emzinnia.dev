@@ -38,6 +38,12 @@
 
 	.expanded {
 		padding: 7rem clamp(1.5rem, 4vw, 2.5rem) clamp(1.5rem, 4vw, 2.25rem);
+		background: radial-gradient(
+			ellipse 26rem 14rem at left 3rem bottom -2rem,
+			rgb(4 9 21 / 88%),
+			rgb(4 9 21 / 72%) 36%,
+			transparent 92%
+		);
 	}
 
 	.expanded span {
