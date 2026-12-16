@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { redesigningArticle } from '$lib/articles';
 	import AchievementBadge from '$lib/components/blocks/AchievementBadge.svelte';
 	import { achievementsStore } from '$lib/stores/achievementsStore.svelte';
 	import marble from '$lib/images/optimized/doric-marble.webp';
@@ -9,7 +10,7 @@
 	import gallop from '$lib/images/optimized/muybridge-gallop.webp';
 
 	let { mode = 'tile' }: { mode?: 'tile' | 'page' } = $props();
-	const articleRoute = '/article/redesigning-article';
+	const articleRoute = redesigningArticle.path;
 	const articleHref = resolve(articleRoute);
 	const articleAchievement = 'read-the-first-article';
 	const claimed = $derived(achievementsStore.hasUnlocked(articleAchievement));
@@ -103,7 +104,7 @@
 			{@render ornament('left')}
 			{@render ornament('right')}
 			<header class="redesigning__page-header">
-				<h1 id="redesigning-title">Redesigning This Website, Again</h1>
+				<h1 id="redesigning-title">{redesigningArticle.title}</h1>
 				<p class="redesigning__dek">I have an actual problem.</p>
 			</header>
 
@@ -284,7 +285,7 @@
 		>
 			{@render ornament('left')}
 			<div class="redesigning__tile-copy">
-				<h2 id="redesigning-tile-title">Redesigning This Website, Again</h2>
+				<h2 id="redesigning-tile-title">{redesigningArticle.title}</h2>
 				<span class="redesigning__read">
 					Read article
 					<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">

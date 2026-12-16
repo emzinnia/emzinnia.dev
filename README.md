@@ -32,6 +32,16 @@ For browser tests, install Chromium once with `npx playwright install chromium`.
 
 When a fixed heading or its font changes, update the text in `scripts/subset-fonts.mjs` and run `npm run fonts`. The full fonts are available for additional characters.
 
+## Article previews
+
+Define the article in `src/lib/articles.ts` and render `ArticleHead` on its page. Use the public path, a stable publication timestamp, and a 1200 × 630 image in `static/social/` with descriptive alt text. Canonical and social URLs always use `https://www.emzinnia.dev`, including during local development.
+
+The redesign card uses the article's fonts and artwork. After changing its title or art, update `scripts/redesigning-card.html` and regenerate the checked-in JPEG with Chromium.
+
+```bash
+npx playwright screenshot --viewport-size=1200,630 scripts/redesigning-card.html static/social/redesigning-article.jpg
+```
+
 ## Dependency maintenance
 
 Keep `package-lock.json` and `bun.lock` in sync. Run `npm ci`, `npm audit`, and `bun audit` after dependency changes. Include development packages because the framework and build tools are installed there.

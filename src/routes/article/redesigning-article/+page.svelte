@@ -1,13 +1,8 @@
 <script lang="ts">
+	import { redesigningArticle } from '$lib/articles';
+	import ArticleHead from '$lib/components/article/ArticleHead.svelte';
 	import RedesigningArticle from './RedesigningArticle.svelte';
 </script>
 
-<svelte:head>
-	<title>Redesigning This Website, Again | EMZINNIA</title>
-	<meta
-		name="description"
-		content="Emma on rebuilding her personal website with SvelteKit, Three.js, and a lot of experiments."
-	/>
-</svelte:head>
-
+<ArticleHead article={redesigningArticle} />
 <RedesigningArticle mode="page" />

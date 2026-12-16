@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Redesigning This Website, Again</title>
+		<style>
+			@font-face {
+				font-family: Article;
+				src: url('../src/lib/assets/fonts/article.woff2');
+			}
+
+			@font-face {
+				font-family: Wordmark;
+				src: url('../src/lib/assets/fonts/wordmark.woff2');
+			}
+
+			body {
+				margin: 0;
+				height: 100vh;
+				display: grid;
+				place-content: center;
+				background: #ffcb61;
+				color: #221b39;
+				text-align: center;
+			}
+
+			body::before {
+				content: '';
+				position: absolute;
+				inset: 0;
+				background: url('../src/lib/images/optimized/article-concrete-texture.webp') center / cover;
+				mix-blend-mode: multiply;
+				opacity: 0.32;
+			}
+
+			body::after {
+				content: '';
+				position: absolute;
+				inset: 30px;
+				border: 5px double #73431888;
+				z-index: -1;
+			}
+
+			h1 {
+				margin: 0 0 38px;
+				width: 690px;
+				font:
+					400 110px/1.085 Article,
+					serif;
+				letter-spacing: -0.04em;
+				text-wrap: balance;
+			}
+
+			footer {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				gap: 12px;
+				font:
+					42px/1 Wordmark,
+					serif;
+				letter-spacing: -0.045em;
+				color: #283586;
+			}
+
+			aside {
+				position: absolute;
+				width: 184px;
+				top: 52px;
+				left: 74px;
+				filter: drop-shadow(3px 9px 6px #491e0f44);
+			}
+
+			aside:last-of-type {
+				left: auto;
+				right: 74px;
+				transform: scaleX(-1);
+			}
+
+			aside img {
+				display: block;
+				width: 100%;
+				transform: rotate(6deg);
+			}
+
+			aside img + img {
+				position: absolute;
+				width: 161%;
+				left: -28%;
+				bottom: -6%;
+				transform: none;
+			}
+		</style>
+	</head>
+	<body>
+		<aside>
+			<img src="../src/lib/images/optimized/doric-marble.webp" alt="" />
+			<img src="../src/lib/images/optimized/olive-sprig.webp" alt="" />
+		</aside>
+		<h1>Redesigning This Website, Again</h1>
+		<footer>
+			<img src="../src/lib/images/optimized/emzinnia-logo.webp" width="52" alt="" />emzinnia
+		</footer>
+		<aside>
+			<img src="../src/lib/images/optimized/doric-marble.webp" alt="" />
+			<img src="../src/lib/images/optimized/olive-sprig.webp" alt="" />
+		</aside>
+	</body>
+</html>
