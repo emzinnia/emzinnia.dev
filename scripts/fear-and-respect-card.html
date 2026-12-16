@@ -26,12 +26,29 @@
 				height: 100vh;
 				display: grid;
 				place-content: center;
-				gap: 56px;
+				gap: 58px;
 			}
 
-			h1 {
+			h1.fear-title {
 				margin: 0;
-				font-size: 134px;
+				font-size: 117px;
+				flex-direction: column;
+				align-items: center;
+				gap: 0.09em;
+			}
+
+			.fear-tail {
+				width: 282px;
+				top: 94px;
+				left: 105px;
+				transform: rotate(-10deg);
+			}
+
+			.fear-angel {
+				width: 355px;
+				top: 238px;
+				right: 68px;
+				transform: rotate(-7deg);
 			}
 
 			footer {
@@ -44,6 +61,11 @@
 		</style>
 	</head>
 	<body class="fear-binding">
+		<img class="fear-tail" src="../src/lib/images/optimized/devil-tail.webp" alt="" />
+		<span class="fear-angel">
+			<img class="fear-wings" src="../src/lib/images/optimized/angel-wings.webp" alt="" />
+			<img class="fear-halo" src="../src/lib/images/optimized/angel-halo.webp" alt="" />
+		</span>
 		<h1 class="fear-title">
 			<span class="fear">Fear</span> <span class="ampersand">&amp;</span>
 			<span class="respect">Respect</span>
