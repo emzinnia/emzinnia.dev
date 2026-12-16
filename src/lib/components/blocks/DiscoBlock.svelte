@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import smile from '$lib/images/optimized/disco-smile.webp';
 	import { achievementsStore } from '$lib/stores/achievementsStore.svelte';
 
 	type LightBeam = {
@@ -57,7 +56,8 @@
 
 	let mounted = $state(false);
 	let clicks = $state(0);
-	let smiling = $state(false);
+	const smiling = $derived(clicks > 0);
+
 	onMount(() => {
 		mounted = true;
 	});
@@ -437,25 +437,43 @@
 	aria-label="Light up the disco ball"
 	{@attach setupDisco}
 >
-	<span class="disco-block__photo">
-		<img
-			class="disco-block__image"
-			src={image}
-			alt={smiling ? 'Emma smiling under the disco lights' : alt}
-			loading="lazy"
-			decoding="async"
-		/>
-		{#if clicks > 0}
-			<img
-				class={['disco-block__smile', { smiling }]}
-				src={smile}
-				alt=""
-				onload={() => (smiling = true)}
-			/>
-		{/if}
-	</span>
+	<img
+		class="disco-block__image"
+		src={image}
+		alt={smiling ? 'Emma with a cartoon grin under the disco lights' : alt}
+		loading="lazy"
+		decoding="async"
+	/>
 	<span class="disco-block__wash"></span>
 	<canvas class="disco-block__canvas"></canvas>
+	{#if smiling}
+		<!-- Draw in photo coordinates so the grin follows the same crop as object-fit: cover. -->
+		<svg
+			class="disco-block__smile"
+			viewBox="0 0 900 613"
+			preserveAspectRatio="xMidYMid slice"
+			aria-hidden="true"
+			fill="none"
+			stroke="#201436"
+			stroke-linejoin="round"
+			stroke-linecap="round"
+		>
+			<g transform="rotate(-10 394 424)" stroke-width="6.5">
+				<path fill="#fffbe7" d="M354 407 Q391 424 427 408 C424 458 366 461 354 407Z" />
+				<path
+					d="M362 425 Q393 437 422 424 M380 416 L382 430 M405 430 L404 443"
+					stroke-width="4.5"
+				/>
+				<path d="M350 414 Q350 405 361 402" />
+			</g>
+			<path
+				class="disco-block__sparkle"
+				fill="#ffdb5d"
+				stroke-width="4"
+				d="M427 382 Q429 398 445 401 Q429 403 427 420 Q424 403 409 401 Q424 398 427 382Z"
+			/>
+		</svg>
+	{/if}
 	<span
 		class={['disco-block__cursor', cursorVisible && 'disco-block__cursor--visible']}
 		style:--cursor-x={`${cursorX}px`}
@@ -490,44 +508,20 @@
 		cursor: pointer;
 	}
 
-	.disco-block__photo,
+	.disco-block__image,
 	.disco-block__wash,
-	.disco-block__canvas {
+	.disco-block__canvas,
+	.disco-block__smile {
 		position: absolute;
 		inset: 0;
-	}
-
-	.disco-block__photo {
-		container-type: size;
-		opacity: 0.74;
-		filter: saturate(0.92) contrast(1.04);
+		width: 100%;
+		height: 100%;
 	}
 
 	.disco-block__image {
-		width: 100%;
-		height: 100%;
 		object-fit: cover;
-	}
-
-	.disco-block__smile {
-		/* Anchor the crop's top right at the photo center and match object-fit: cover. */
-		position: absolute;
-		top: 50%;
-		right: 50%;
-		width: max(100cqw * 166 / 900, 100cqh * 166 / 613);
-		mask-image: radial-gradient(closest-side, black 72%, transparent);
-		pointer-events: none;
-		opacity: 0;
-	}
-
-	.disco-block__smile.smiling {
-		opacity: 1;
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.disco-block__smile {
-			transition: opacity 180ms ease-out;
-		}
+		opacity: 0.74;
+		filter: saturate(0.92) contrast(1.04);
 	}
 
 	.disco-block__wash {
@@ -536,12 +530,32 @@
 		background: rgb(22 12 65 / 30%);
 	}
 
-	.disco-block__canvas {
+	.disco-block__canvas,
+	.disco-block__smile {
 		z-index: 2;
-		width: 100%;
-		height: 100%;
-		mix-blend-mode: screen;
 		pointer-events: none;
+	}
+
+	.disco-block__canvas {
+		mix-blend-mode: screen;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.disco-block__sparkle {
+			transform-box: fill-box;
+			transform-origin: center;
+			animation: tooth-sparkle 420ms 80ms ease-out backwards;
+		}
+	}
+
+	@keyframes tooth-sparkle {
+		from {
+			transform: scale(0) rotate(-45deg);
+		}
+
+		55% {
+			transform: scale(1.35) rotate(10deg);
+		}
 	}
 
 	.disco-block__cursor {

@@ -7,16 +7,21 @@ function unlocked(page: Page) {
 	});
 }
 
-test('only the disco photo smiles on the first click', async ({ page }) => {
+test('the first disco click adds a cartoon grin over the original photo', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.goto('/');
 	const disco = page.getByRole('button', { name: 'Light up the disco ball' });
-	const smile = disco.locator('.disco-block__smile');
+	const smile = disco.locator('svg.disco-block__smile');
+	const photo = disco.locator('img');
+	const original = await photo.evaluate((image: HTMLImageElement) => image.src);
 	await disco.hover();
 	await expect(smile).toHaveCount(0);
 	await disco.click();
-	await expect(smile).toHaveCSS('opacity', '1');
-	await expect(disco.getByAltText('Emma smiling under the disco lights')).toBeVisible();
+	await expect(smile).toBeVisible();
+	await expect(smile).toHaveAttribute('preserveAspectRatio', 'xMidYMid slice');
+	await expect(smile.locator('.disco-block__sparkle')).toHaveCSS('animation-name', 'none');
+	await expect(photo).toHaveJSProperty('src', original);
+	await expect(photo).toHaveAttribute('alt', 'Emma with a cartoon grin under the disco lights');
 	await expect(
 		page.getByRole('img', { name: 'Emma with red hair against a blue wall' })
 	).toBeVisible();
