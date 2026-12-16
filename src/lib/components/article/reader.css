@@ -1,0 +1,44 @@
+.article-page {
+	min-height: 100svh;
+	padding-block: clamp(1.25rem, 4vw, 4rem);
+}
+
+.article-sheet {
+	position: relative;
+	margin: auto;
+	width: min(75%, 58rem);
+	padding: clamp(2rem, 5vw, 4.75rem) clamp(3rem, 6vw, 6rem);
+	border: 1px solid #7747104f;
+	border-radius: 2rem;
+	background: #fff8e8;
+	box-shadow: 0 0.65rem 1.6rem #7643071a;
+}
+
+.article-header {
+	display: grid;
+	justify-items: center;
+	text-align: center;
+	gap: 1rem;
+}
+
+.article-body {
+	--paragraph-gap: 1.15rem;
+	display: grid;
+	max-width: 37.18em;
+	gap: var(--paragraph-gap);
+	margin: clamp(1.75rem, 3.5vw, 3rem) auto 0;
+	font-size: clamp(1rem, 1.6vw, 1.18rem);
+	line-height: 1.8;
+}
+
+@media (max-width: 42rem) {
+	.article-page {
+		padding: 0.8rem;
+	}
+
+	.article-sheet {
+		width: 100%;
+		padding: 2rem clamp(1.25rem, 6vw, 2rem);
+		border-radius: 1.4rem;
+	}
+}

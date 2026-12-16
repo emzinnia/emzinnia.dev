@@ -67,7 +67,7 @@
 		return new Promise<void>((resume) => {
 			const classes = document.documentElement.classList;
 			// Farther down the article, there is no visible title to morph back into the card.
-			const heading = document.querySelector('.redesigning__page-header');
+			const heading = document.querySelector('.redesigning .article-header');
 			classes.toggle(
 				'article-from-body',
 				returning && !!heading && heading.getBoundingClientRect().bottom <= 0
@@ -100,16 +100,16 @@
 {/snippet}
 
 {#if mode === 'page'}
-	<article class="redesigning redesigning--page" aria-labelledby="redesigning-title">
-		<div class="redesigning__page-shell">
+	<article class="redesigning redesigning--page article-page" aria-labelledby="redesigning-title">
+		<div class="article-sheet">
 			{@render ornament('left')}
 			{@render ornament('right')}
-			<header class="redesigning__page-header">
+			<header class="article-header">
 				<h1 id="redesigning-title">{redesigningArticle.title}</h1>
 				<p class="redesigning__dek">I have an actual problem.</p>
 			</header>
 
-			<div class="redesigning__article-body">
+			<div class="article-body">
 				<p>
 					Redesigning things is fun. It’s basically the easiest way to achieve literally nothing
 					while feeling amazing about it.
@@ -444,22 +444,6 @@
 		background: #152054;
 	}
 
-	.redesigning--page {
-		min-height: 100svh;
-		padding-block: clamp(1.25rem, 4vw, 4rem);
-	}
-
-	.redesigning__page-shell {
-		position: relative;
-		margin: auto;
-		width: min(75%, 58rem);
-		padding: clamp(2rem, 5vw, 4.75rem) clamp(3rem, 6vw, 6rem);
-		border: 1px solid #7747104f;
-		border-radius: 2rem;
-		background: #fff8e8;
-		box-shadow: 0 0.65rem 1.6rem #7643071a;
-	}
-
 	.redesigning--page .ornament {
 		--inset: -4.2%;
 		width: min(13vw, 10.25rem);
@@ -470,13 +454,6 @@
 		width: 132%;
 		left: -16%;
 		bottom: -7%;
-	}
-
-	.redesigning__page-header {
-		display: grid;
-		justify-items: center;
-		text-align: center;
-		gap: 1rem;
 	}
 
 	.redesigning h1 {
@@ -492,17 +469,10 @@
 		font-weight: 600;
 	}
 
-	.redesigning__article-body {
+	.article-body {
 		--bleed: clamp(1rem, 4vw, 2.6rem);
-		--paragraph-gap: 1.15rem;
 		--link-color: var(--lapis);
 		--link-hover: var(--ink);
-		display: grid;
-		max-width: 37.18em;
-		gap: var(--paragraph-gap);
-		margin: clamp(1.75rem, 3.5vw, 3rem) auto 0;
-		font-size: clamp(1rem, 1.6vw, 1.18rem);
-		line-height: 1.8;
 	}
 
 	.redesigning__badge {
@@ -710,14 +680,6 @@
 			font-size: 0.83rem;
 			padding-inline: 1rem;
 		}
-		.redesigning--page {
-			padding: 0.8rem;
-		}
-		.redesigning__page-shell {
-			width: 100%;
-			padding: 2rem clamp(1.25rem, 6vw, 2rem);
-			border-radius: 1.4rem;
-		}
 		.redesigning--page .ornament {
 			--inset: 8%;
 			top: 1.3rem;
@@ -749,7 +711,7 @@
 		.redesigning {
 			view-transition-name: redesigning-article;
 		}
-		.redesigning__article-body {
+		.article-body {
 			view-transition-name: article-copy;
 		}
 		.left .column {
@@ -766,9 +728,7 @@
 		}
 
 		:global(html.article-from-body) .redesigning--page,
-		:global(html.article-from-body)
-			.redesigning--page
-			:is(.column, .sprig, .redesigning__article-body) {
+		:global(html.article-from-body) .redesigning--page :is(.column, .sprig, .article-body) {
 			view-transition-name: none;
 		}
 
