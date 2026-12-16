@@ -1,3 +1,8 @@
+<script module lang="ts">
+	// The outgoing and incoming titles are separate component instances.
+	let activeTransition: ViewTransition | undefined;
+</script>
+
 <script lang="ts">
 	import { onNavigate } from '$app/navigation';
 	import { prefersReducedMotion } from 'svelte/motion';
@@ -6,6 +11,12 @@
 	import wings from '$lib/images/optimized/angel-wings.webp';
 	import halo from '$lib/images/optimized/angel-halo.webp';
 	import '$lib/assets/fear-and-respect/cover.css';
+
+	function artworkInView() {
+		const bounds = document.querySelector('.fear-wings')?.getBoundingClientRect();
+		const header = document.querySelector('.site-bar')?.getBoundingClientRect();
+		return !!bounds && bounds.bottom > (header?.bottom ?? 0) && bounds.top < window.innerHeight;
+	}
 
 	// The title is mounted on both the cover and the reading page.
 	onNavigate(({ from, to, complete }) => {
@@ -18,11 +29,20 @@
 		return new Promise<void>((resume) => {
 			const classes = document.documentElement.classList;
 			classes.add('fear-transition');
+			// After scrolling through the essay, fade back without flying in from offscreen.
+			classes.toggle('fear-transfer', artworkInView());
 			const transition = document.startViewTransition(async () => {
 				resume();
 				await complete;
+				if (activeTransition === transition && !artworkInView()) classes.remove('fear-transfer');
 			});
-			const cleanup = () => classes.remove('fear-transition');
+			activeTransition = transition;
+			const cleanup = () => {
+				// A quick Back can start the return before the opening animation finishes.
+				if (activeTransition !== transition) return;
+				activeTransition = undefined;
+				classes.remove('fear-transition', 'fear-transfer');
+			};
 			void transition.finished.then(cleanup, cleanup);
 		});
 	});
