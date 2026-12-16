@@ -279,12 +279,19 @@ async function watchPaperMotion(page: Page) {
 	await expect(page.getByRole('button', { name: 'Light up the disco ball' })).toBeEnabled();
 	await page.evaluate(() => {
 		document.addEventListener('animationstart', (event) => {
+			if (event.animationName === 'fear-land')
+				sessionStorage.setItem('fear-land', location.pathname);
 			if (event.animationName !== 'fear-lift') return;
+			const cover = document.querySelector('.fear-binding');
+			const binding = cover && getComputedStyle(cover).viewTransitionName;
 			const artwork = Array.from(
 				document.querySelectorAll('.fear-binding img'),
 				(image) => getComputedStyle(image).viewTransitionName
 			);
-			sessionStorage.setItem('paper-motion', JSON.stringify({ path: location.pathname, artwork }));
+			sessionStorage.setItem(
+				'paper-motion',
+				JSON.stringify({ path: location.pathname, binding, artwork })
+			);
 		});
 	});
 	return () => page.evaluate(() => JSON.parse(sessionStorage.getItem('paper-motion') ?? 'null'));
@@ -314,30 +321,39 @@ test('the Fear & Respect cover opens from the keyboard without motion when reduc
 	expect(await motion()).toBeNull();
 });
 
-for (const from of ['heading', 'end']) {
-	test(`Fear & Respect opens with the artwork and returns from the ${from}`, async ({ page }) => {
+for (const [exit, from, width] of [
+	['Back', 'heading', 1280],
+	['Home', 'heading', 390],
+	['Back', 'end', 390],
+	['Home', 'end', 1280]
+] as const) {
+	test(`Fear & Respect returns to its cover via ${exit} from the ${from}`, async ({ page }) => {
 		await page.emulateMedia({ reducedMotion: 'no-preference' });
-		if (from === 'end') await page.setViewportSize({ width: 390, height: 844 });
+		await page.setViewportSize({ width, height: 800 });
 		await page.goto('/');
 		test.skip(
 			!(await page.evaluate(() => 'startViewTransition' in document)),
 			'Browser does not support view transitions'
 		);
 		const motion = await watchPaperMotion(page);
+		const binding = 'fear-binding';
 		const artwork = ['fear-tail', 'fear-wings', 'fear-halo'];
-		const active = /fear-(transition|transfer)/;
-		await page
-			.getByRole('link', { name: 'Fear & Respect Read article' })
-			.getByText('Read article')
-			.click();
-		await expect.poll(motion).toEqual({ path: '/article/fear-and-respect', artwork });
+		const active = /fear-(transition|transfer|return)/;
+		const card = page.getByRole('link', { name: 'Fear & Respect Read article' });
+		await card.getByText('Read article').scrollIntoViewIfNeeded();
+		const scroll = await page.evaluate(() => window.scrollY);
+		await card.getByText('Read article').click();
+		await expect.poll(motion).toEqual({ path: '/article/fear-and-respect', binding, artwork });
 		await expect(page.locator('html')).not.toHaveClass(active);
-		if (from === 'end') await page.locator('.closing').scrollIntoViewIfNeeded();
-		await page.goBack();
-		await expect.poll(motion).toEqual({
-			path: '/',
-			artwork: from === 'heading' ? artwork : ['none', 'none', 'none']
-		});
+		if (from === 'end') await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+		if (exit === 'Back') await page.goBack();
+		else await page.getByRole('link', { name: 'Home', exact: true }).click();
+		await expect.poll(motion).toEqual({ path: '/', binding, artwork });
 		await expect(page.locator('html')).not.toHaveClass(active);
+		await expect(card.locator('.fear-wings')).toBeInViewport();
+		expect(await page.evaluate(() => sessionStorage.getItem('fear-land'))).toBe(
+			from === 'end' ? '/' : null
+		);
+		if (exit === 'Back') expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
 	});
 }

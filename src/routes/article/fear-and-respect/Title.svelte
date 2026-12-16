@@ -4,7 +4,7 @@
 </script>
 
 <script lang="ts">
-	import { onNavigate } from '$app/navigation';
+	import { afterNavigate, onNavigate } from '$app/navigation';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { fearAndRespectArticle } from '$lib/articles';
 	import tail from '$lib/images/optimized/devil-tail.webp';
@@ -15,6 +15,7 @@
 	import '$lib/assets/fear-and-respect/cover.css';
 
 	let { reader = false }: { reader?: boolean } = $props();
+	const path = fearAndRespectArticle.path;
 
 	function artworkInView() {
 		const bounds = document.querySelector('.fear-wings')?.getBoundingClientRect();
@@ -22,9 +23,17 @@
 		return !!bounds && bounds.bottom > (header?.bottom ?? 0) && bounds.top < window.innerHeight;
 	}
 
+	// Kit restores scroll before this hook. Keep Back's position when the card is
+	// visible, and give Home a visible destination before the next snapshot.
+	afterNavigate(({ from, to }) => {
+		if (from?.route.id !== path || to?.route.id !== '/' || to.url.hash || artworkInView()) return;
+		document
+			.querySelector('a.fear-binding')
+			?.scrollIntoView({ block: 'center', behavior: 'instant' });
+	});
+
 	// The title is mounted on both the cover and the reading page.
 	onNavigate(({ from, to, complete }) => {
-		const path = fearAndRespectArticle.path;
 		const opening = from?.route.id === '/' && to?.route.id === path;
 		const closing = from?.route.id === path && to?.route.id === '/';
 		if ((!opening && !closing) || !document.startViewTransition || prefersReducedMotion.current)
@@ -33,19 +42,21 @@
 		return new Promise<void>((resume) => {
 			const classes = document.documentElement.classList;
 			classes.add('fear-transition');
-			// After scrolling through the essay, fade back without flying in from offscreen.
+			classes.toggle('fear-return', closing);
+			// Capture each side independently. From deep in the essay, only the
+			// arriving artwork participates, so it can settle directly on the card.
 			classes.toggle('fear-transfer', artworkInView());
 			const transition = document.startViewTransition(async () => {
 				resume();
 				await complete;
-				if (activeTransition === transition && !artworkInView()) classes.remove('fear-transfer');
+				if (activeTransition === transition) classes.toggle('fear-transfer', artworkInView());
 			});
 			activeTransition = transition;
 			const cleanup = () => {
 				// A quick Back can start the return before the opening animation finishes.
 				if (activeTransition !== transition) return;
 				activeTransition = undefined;
-				classes.remove('fear-transition', 'fear-transfer');
+				classes.remove('fear-transition', 'fear-transfer', 'fear-return');
 			};
 			void transition.finished.then(cleanup, cleanup);
 		});

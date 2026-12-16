@@ -98,6 +98,17 @@
 		rotate: -8deg;
 	}
 
+	html.fear-transition {
+		--travel-time: 600ms;
+		--travel-curve: cubic-bezier(0.24, 0.16, 0.08, 1);
+		--curl-delay: 340ms;
+	}
+
+	html.fear-return {
+		--travel-curve: cubic-bezier(0.38, 0.04, 0.16, 1);
+		--curl-delay: 35ms;
+	}
+
 	/* Keep the other essay's columns and leaves in the homepage snapshot. */
 	html.fear-transition .home-grid [data-kind='redesigning-article'] * {
 		view-transition-name: none;
@@ -107,13 +118,12 @@
 		view-transition-name: fear-header;
 	}
 
-	html.fear-transition .article-sheet {
-		view-transition-name: fear-paper;
+	html.fear-transition .fear-binding {
+		view-transition-name: fear-binding;
 	}
 
-	html.fear-transfer {
-		--travel-time: 600ms;
-		--paper-delay: 340ms;
+	html.fear-transition .article-sheet {
+		view-transition-name: fear-paper;
 	}
 
 	html.fear-transfer .fear-tail {
@@ -129,48 +139,117 @@
 	}
 
 	::view-transition-group(fear-header) {
+		z-index: 3;
+	}
+
+	::view-transition-group(fear-paper) {
+		z-index: 1;
+	}
+
+	::view-transition-group(fear-tail),
+	::view-transition-group(fear-wings),
+	::view-transition-group(fear-halo) {
 		z-index: 2;
 	}
 
-	/* The browser moves each cutout between the actual cover and sheet coordinates. */
-	html.fear-transfer::view-transition-group(fear-tail),
-	html.fear-transfer::view-transition-group(fear-wings),
-	html.fear-transfer::view-transition-group(fear-halo) {
-		z-index: 1;
+	/* The browser swaps the endpoints. Keep the cover and its ornaments in step. */
+	::view-transition-group(fear-binding),
+	::view-transition-group(fear-tail),
+	::view-transition-group(fear-wings),
+	::view-transition-group(fear-halo) {
 		animation-duration: var(--travel-time);
-		animation-timing-function: cubic-bezier(0.24, 0.16, 0.08, 1);
+		animation-timing-function: var(--travel-curve);
+	}
+
+	::view-transition-image-pair(fear-binding) {
+		overflow: clip;
+		background: #41211e;
+		animation: fear-open var(--travel-time) var(--travel-curve) both;
+	}
+
+	::view-transition-old(fear-binding),
+	::view-transition-new(fear-binding) {
+		height: 100%;
+		object-fit: fill;
+		mix-blend-mode: normal;
+		animation: none;
+	}
+
+	/* The reader's textured background stays underneath the cover lettering. */
+	html:not(.fear-return)::view-transition-old(fear-binding) {
+		z-index: 1;
+		animation: fear-fade 75ms linear reverse both;
+	}
+
+	html.fear-return::view-transition-new(fear-binding) {
+		animation: fear-fade 200ms 400ms ease-out both;
 	}
 
 	html.fear-transfer::view-transition-image-pair(fear-tail) {
-		animation: fear-curl var(--travel-time) ease-in-out;
+		animation: fear-curl var(--travel-time) ease-in-out both;
 	}
 
 	html.fear-transfer::view-transition-image-pair(fear-halo) {
-		animation: fear-float var(--travel-time) ease-in-out;
+		animation: fear-float var(--travel-time) ease-in-out both;
 	}
 
-	/* Home can land above the cover. Fade unmatched images out with the departing sheet. */
+	html.fear-return::view-transition-image-pair(fear-binding) {
+		animation-direction: reverse;
+	}
+
+	/* Keep the curl tucked behind the edge only while the sheet is visible. */
+	::view-transition-old(fear-tail),
+	::view-transition-new(fear-tail) {
+		animation-duration: 100ms;
+		animation-delay: var(--curl-delay);
+	}
+
+	/* The heading may be outside the viewport at either end of a history traversal. */
 	::view-transition-old(fear-tail):only-child,
 	::view-transition-old(fear-wings):only-child,
 	::view-transition-old(fear-halo):only-child {
-		animation-duration: 150ms;
+		animation: fear-fade 150ms ease-out reverse both;
 	}
 
-	/* Fade the grid away before the text appears, and reverse that order on return. */
+	::view-transition-new(fear-tail):only-child,
+	::view-transition-new(fear-wings):only-child,
+	::view-transition-new(fear-halo):only-child {
+		animation: fear-land 370ms 180ms ease-out both;
+	}
+
 	html.fear-transition::view-transition-group(root) {
-		animation-duration: 140ms;
+		animation-duration: 220ms;
 	}
 
-	html.fear-transition:has(.home-grid)::view-transition-group(root) {
-		animation-delay: var(--paper-delay, 100ms);
+	html.fear-return::view-transition-group(root) {
+		animation-delay: 80ms;
 	}
 
 	::view-transition-new(fear-paper) {
-		animation: fear-lift 260ms var(--paper-delay, 105ms) cubic-bezier(0.2, 0.75, 0.26, 1) both;
+		animation: fear-lift 260ms 340ms cubic-bezier(0.2, 0.75, 0.26, 1) both;
 	}
 
 	::view-transition-old(fear-paper) {
 		animation: fear-lift 150ms ease-out reverse both;
+	}
+
+	@keyframes fear-open {
+		from {
+			border-radius: 1.4rem;
+		}
+	}
+
+	@keyframes fear-fade {
+		from {
+			opacity: 0;
+		}
+	}
+
+	@keyframes fear-land {
+		from {
+			opacity: 0;
+			transform: translateY(-1.5rem) scale(1.12);
+		}
 	}
 
 	@keyframes fear-curl {
