@@ -73,12 +73,21 @@
 		z-index: 1;
 	}
 
+	/* Fade the grid away before the text appears, and reverse that order on return. */
+	html.fear-transition::view-transition-group(root) {
+		animation-duration: 140ms;
+	}
+
+	html.fear-transition:has(.home-grid)::view-transition-group(root) {
+		animation-delay: 100ms;
+	}
+
 	::view-transition-new(fear-paper) {
-		animation: fear-lift 360ms 55ms cubic-bezier(0.2, 0.75, 0.26, 1) both;
+		animation: fear-lift 300ms 105ms cubic-bezier(0.2, 0.75, 0.26, 1) both;
 	}
 
 	::view-transition-old(fear-paper) {
-		animation: fear-lift 200ms ease-in reverse both;
+		animation: fear-lift 150ms ease-out reverse both;
 	}
 
 	@keyframes fear-lift {
