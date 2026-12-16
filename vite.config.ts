@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import devtoolsJson from 'vite-plugin-devtools-json';
 import tailwindcss from '@tailwindcss/vite';
 import adapter from '@sveltejs/adapter-vercel';
@@ -55,7 +56,8 @@ export default defineConfig({
 		}),
 		devtoolsJson()
 	],
-	resolve: { tsconfigPaths: true },
+	// Keep the client entry available if a dependency install removes Kit's generated $app/tsconfig.
+	resolve: { alias: { $lib: fileURLToPath(new URL('./src/lib', import.meta.url)) } },
 	assetsInclude: ['**/*.glb'],
 	test: {
 		expect: { requireAssertions: true },
