@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1336" height="870" viewBox="0 0 1336 870">
+	<title>Carved gilt frame with acanthus scrolls and corner rosettes</title>
+	<defs>
+		<!-- The four mitred rails share the same moulding, from outer lip to inner bead. -->
+		<g id="pearl">
+			<circle cx="3.5" cy="0.5" r="3.2" fill="#61330f"/>
+			<circle cx="3.5" r="2.8" fill="#c98a36"/>
+			<circle cx="3" cy="-.6" r="2" fill="#f2c76f"/>
+			<circle cx="2.3" cy="-1.1" r=".9" fill="#fff1b6"/>
+		</g>
+		<g id="beads">
+			<use href="#pearl"/><use href="#pearl" x="7"/><use href="#pearl" x="14"/>
+			<use href="#pearl" x="21"/><use href="#pearl" x="28"/><use href="#pearl" x="35"/>
+		</g>
+		<g id="leaf">
+			<path d="M0 0C8-8 18-12 27-6C34-1 29 7 23 5C18 3 21-3 24-2C26-2 27 0 25 2C31 2 29-6 22-6C13-6 11 0 0 2Z"/>
+			<path d="M1 2C12 3 12-5 20-4C15-1 19 1 15 4C20 3 20 7 26 7C19 12 14 7 11 6L12 10C7 4 4 5 1 2Z"/>
+			<path d="M23-10C34-10 35-2 42-2V1C35-2 30-8 23-10ZM31 6C33-2 38 2 41 2L38 4L41 7C37 5 36 8 32 8L35 5Z"/>
+		</g>
+		<g id="scroll">
+			<use href="#leaf"/>
+			<use href="#leaf" transform="translate(42) scale(1 -1)"/>
+		</g>
+		<pattern id="rail" width="84" height="62" patternUnits="userSpaceOnUse">
+			<rect width="84" height="62" fill="#4b2910"/>
+			<path fill="#91531f" d="M0 1h84v59H0z"/>
+			<path fill="#d59944" d="M0 2h84v7H0zM0 53h84v6H0z"/>
+			<path fill="#f3cb75" d="M0 2h84v3H0zM0 55h84v3H0z"/>
+			<path fill="#fff0ae" d="M0 2h84v1H0zM0 56h84v1H0z"/>
+			<path fill="#5e3010" d="M0 8h84v6H0zM0 40h84v13H0z"/>
+			<path fill="#ac6e28" d="M0 10h84v3H0zM0 14h84v26H0zM0 43h84v7H0z"/>
+			<path fill="#f7d884" d="M0 10h84v1H0zM0 41h84v1H0zM0 52h84v1H0z"/>
+			<path fill="#804417" d="M0 15h84v24H0z"/>
+			<use href="#scroll" y="29" fill="#502807"/>
+			<use href="#scroll" y="26" fill="#ffe49b"/>
+			<use href="#scroll" y="27.4" fill="#c68832"/>
+			<path fill="none" stroke="#ebb755" d="M0 27Q17 11 28 22M42 27Q59 43 70 32M10 30l10 4M52 24l10-4"/>
+			<use href="#beads" y="46.5"/><use href="#beads" x="42" y="46.5"/>
+		</pattern>
+
+		<!-- Carved fans sweep out from each corner along both adjoining rails. -->
+		<path id="fan" d="M29 27C63-6 108 32 125 15C118 30 102 25 91 25C107 31 111 36 126 32C110 50 88 30 79 30C89 35 89 51 105 46C96 60 73 41 69 34C70 45 62 46 79 52C60 58 54 31 43 33L48 43Z"/>
+		<g id="carving">
+			<use href="#fan" fill="#522a0e" y="2"/>
+			<use href="#fan" fill="#ffdf85" y="-1.5"/>
+			<use href="#fan" fill="#c38732"/>
+			<path fill="#834519" d="M38 29C66 5 74 27 107 22C75 32 63 13 38 29ZM45 27C85 14 99 46 118 37C99 52 82 22 62 26C83 27 81 43 98 49C80 47 76 22 54 29C66 34 61 45 71 50C54 45 66 35 45 27Z"/>
+			<path fill="none" stroke="#ffdc81" stroke-width="1.6" d="M42 25Q55 12 80 19M57 24Q73 20 98 33M61 26Q73 25 85 43M48 31Q55 33 58 41"/>
+		</g>
+		<g id="petal">
+			<path d="M0 0Q-14-13 0-22Q14-13 0 0" fill="#e6b34e" stroke="#66340d" stroke-width="1.4"/>
+			<path d="M1-3Q7-14 0-19Q2-12 1-3" fill="#8b4619"/>
+			<path d="M-2-5Q-9-14 0-20Q-5-14-2-5" fill="#fff0a0"/>
+		</g>
+		<g id="cross">
+			<use href="#petal"/><use href="#petal" transform="rotate(90)"/>
+			<use href="#petal" transform="rotate(180)"/><use href="#petal" transform="rotate(270)"/>
+		</g>
+		<g id="corner">
+			<path stroke="#44250f" d="M0 0L62 62"/>
+			<use href="#carving"/><use href="#carving" transform="matrix(0 1 1 0 0 0)"/>
+			<g transform="translate(29 29)">
+				<circle r="24" fill="#743912" stroke="#4a2b0b" stroke-width="3"/>
+				<circle r="23.5" fill="none" stroke="#f6cf74" stroke-width="2"/>
+				<use href="#cross"/><use href="#cross" transform="rotate(45)"/>
+				<use href="#pearl" transform="scale(2.4) translate(-3.5)"/>
+			</g>
+		</g>
+		<filter id="patina" color-interpolation-filters="sRGB">
+			<feTurbulence type="fractalNoise" baseFrequency=".56" numOctaves="3" seed="14"/>
+			<feColorMatrix type="saturate" values="0"/>
+			<feComponentTransfer>
+				<feFuncR type="linear" slope="2" intercept="-.5"/>
+				<feFuncG type="linear" slope="2" intercept="-.5"/>
+				<feFuncB type="linear" slope="2" intercept="-.5"/>
+				<feFuncA type="linear" slope=".8"/>
+			</feComponentTransfer>
+		</filter>
+		<filter id="shadow">
+			<feDropShadow dy="2" dx="0" stdDeviation="2" flood-color="#291307" flood-opacity=".45"/>
+		</filter>
+	</defs>
+	<g transform="translate(6 6)">
+		<rect width="1324" height="858" fill="#301a0d" filter="url(#shadow)"/>
+		<g fill="url(#rail)">
+			<path d="M0 0H1324L1262 62H62Z"/>
+			<path d="M0 0H1324L1262 62H62Z" transform="translate(1324 858) rotate(180)"/>
+			<path d="M0 0H858L796 62H62Z" transform="translate(1324) rotate(90)"/>
+			<path d="M0 0H858L796 62H62Z" transform="translate(0 858) rotate(-90)"/>
+		</g>
+		<use href="#corner"/><use href="#corner" transform="translate(1324) scale(-1 1)"/>
+		<use href="#corner" transform="translate(1324 858) scale(-1 -1)"/>
+		<use href="#corner" transform="translate(0 858) scale(1 -1)"/>
+		<svg width="1324" height="858">
+			<rect width="100%" height="100%" filter="url(#patina)" style="mix-blend-mode:overlay"/>
+		</svg>
+	</g>
+</svg>

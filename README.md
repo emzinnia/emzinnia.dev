@@ -1,5 +1,16 @@
 # emzinnia.dev
 
+<p align="center">
+  <a href="https://www.emzinnia.dev/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/images/homepage-dark.webp" />
+      <img src="docs/images/homepage-light.webp" alt="Emma’s homepage in a gilt frame, with her portrait, the redesign essay, and the Seattle skyline" />
+    </picture>
+  </a>
+  <br />
+  <em>Current Iteration of the Website</em>, Pixels&nbsp;on&nbsp;Canvas (1200&nbsp;×&nbsp;734)
+</p>
+
 Personal site built with [SvelteKit](https://svelte.dev/docs/kit) and Svelte 5.
 
 ## Setup
@@ -17,20 +28,25 @@ For browser tests, install Chromium once with `npx playwright install chromium`.
 
 ## Scripts
 
-| Command                 | Description                                                   |
-| ----------------------- | ------------------------------------------------------------- |
-| `npm run dev`           | Start the Vite dev server                                     |
-| `npm run build`         | Production build                                              |
-| `npm run preview`       | Preview the production build                                  |
-| `npm run check`         | `svelte-check` + sync                                         |
-| `npm run test`          | Unit tests (Vitest) and E2E (Playwright)                      |
-| `npm run test:unit`     | Vitest only                                                   |
-| `npm run test:e2e`      | Playwright only                                               |
-| `npm run test:security` | Build and check production security headers and script hashes |
-| `npm run lint`          | Prettier + ESLint                                             |
-| `npm run fonts`         | Rebuild display fonts and license file                        |
+| Command                  | Description                                                   |
+| ------------------------ | ------------------------------------------------------------- |
+| `npm run dev`            | Start the Vite dev server                                     |
+| `npm run build`          | Production build                                              |
+| `npm run preview`        | Preview the production build                                  |
+| `npm run readme:preview` | Build and frame the homepage in light and dark mode           |
+| `npm run check`          | `svelte-check` + sync                                         |
+| `npm run test`           | Unit tests (Vitest) and E2E (Playwright)                      |
+| `npm run test:unit`      | Vitest only                                                   |
+| `npm run test:e2e`       | Playwright only                                               |
+| `npm run test:security`  | Build and check production security headers and script hashes |
+| `npm run lint`           | Prettier + ESLint                                             |
+| `npm run fonts`          | Rebuild display fonts and license file                        |
 
 When a fixed heading or its font changes, update the text in `scripts/subset-fonts.mjs` and run `npm run fonts`. The full fonts are available for additional characters.
+
+## README preview
+
+To refresh the previews locally, install Chromium as described above and run `npm run readme:preview`. The script captures the first screen of the production build in both themes. The dimensions in the caption exclude the [gold frame](scripts/readme-frame.svg).
 
 ## Article previews and RSS
 

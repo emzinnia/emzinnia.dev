@@ -8,6 +8,7 @@
 		"dev": "vite dev",
 		"build": "vite build",
 		"preview": "vite preview",
+		"readme:preview": "npm run build && node scripts/readme-preview.mjs",
 		"prepare": "husky && (svelte-kit sync || true)",
 		"commit": "commit",
 		"commitlint": "commitlint",
