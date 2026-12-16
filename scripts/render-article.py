@@ -284,22 +284,27 @@ def sweep(name, points, mat, reverse=False):
     mesh(name, points, faces, mat)
 
 
-def devil_tail(gold):
+def devil_tail(gold, edge=None):
     ruby = material("Oxblood enamel", (.72, .021, .016), .34, .29, grain=58)
-    # The fine end of the curl passes behind the rising shaft.
-    curve = [
-        ((-.62,-.13,.91), (-1.95,-.20,-.50), (.49,-.59,-.72), (1.19,-.46,-1.41)),
-        ((1.19,-.46,-1.41), (2.46,-.20,-2.66), (-.19,.17,-3.32), (-1.42,.26,-2.13)),
-        ((-1.42,.26,-2.13), (-2.67,.5,-.51), (-.20,.57,.26), (.59,.38,-1.73))
-    ]
+    # Keep the barb and neck registered to the same point in all three poses.
+    neck = ((-.62,-.13,.91), (-1.95,-.20,-.50), (.49,-.59,-.72), (1.19,-.46,-1.41))
+    if edge == "left":
+        turn = (neck[-1], (2.68,-.21,-2.88), (-1.61,-.15,-2.08), (-1.61,.01,-3.43))
+        end = (turn[-1], (-1.61,.38,-4.53), (-.25,.44,-4.82), (1.79,.42,-3.95))
+    elif edge == "top":
+        turn = (neck[-1], (2.46,-.28,-2.66), (-.19,-.18,-3.32), (-1.42,-.06,-2.13))
+        end = (turn[-1], (-2.70,.10,-.90), (-.93,.65,.16), (.09,.67,-2.07))
+    else:
+        turn = (neck[-1], (2.46,-.20,-2.66), (-.19,.17,-3.32), (-1.42,.26,-2.13))
+        end = (turn[-1], (-2.67,.5,-.51), (-.20,.57,.26), (.59,.38,-1.73))
     path, points = [], []
-    for section in curve:
+    for section in (neck, turn, end):
         path.extend(interpolate_bezier(*section, 49)[:-1])
-    path.append(Vector(curve[-1][-1]))
+    path.append(Vector(end[-1]))
     last = len(path) - 1
     for i, center in enumerate(path):
         t = i / last
-        radius = (.153 + .093*sin(pi*t)) * (1 - t**5)
+        radius = (.153 + .093*sin(pi*t)) * (1 - t**(26 if edge else 5))
         tangent = (path[min(i+1, last)] - path[max(0, i-1)]).normalized()
         side = tangent.cross(Vector((0, 1, 0))).normalized()
         depth = tangent.cross(side)
@@ -315,10 +320,10 @@ def devil_tail(gold):
     tip = (.185, 0, 2.44)
     spine = interpolate_bezier((0,0,0), (-.08,0,.76), (-.52,0,1.54), tip, 49)
     for sign in (-1, 1):
-        edge = interpolate_bezier((sign*.98,0,-.44), (sign*.60-.07,0,.49),
-                                  (sign*.32-.55,0,1.51), tip, 49)
+        outline = interpolate_bezier((sign*.98,0,-.44), (sign*.60-.07,0,.49),
+                                     (sign*.32-.55,0,1.51), tip, 49)
         points, faces, rim = [], [], []
-        for i, (a, b) in enumerate(zip(spine, edge)):
+        for i, (a, b) in enumerate(zip(spine, outline)):
             t = i / 48
             for j in range(17):
                 v = j / 16
@@ -341,8 +346,22 @@ def devil_tail(gold):
         ring = finish(bpy.context.object, gold)
         ring.rotation_euler = axis.to_track_quat("Z", "Y").to_euler()
         bpy.ops.object.shade_smooth()
-    render("devil-tail", 544, 800, 6.32)
-    encode("devil-tail", 91)
+    width, height = 544, 1044 if edge == "left" else 800
+    span = 6.32 * height / 800
+    if edge:
+        # A holdout cuts only the strand behind the sheet. Align the same edge
+        # in the reader at 62.5% of the width or 72% of the height on phones.
+        if edge == "left":
+            location = (6 + (.625 - .5) * span * width / height, .12, 0)
+        else:
+            location = (0, .24, (.5 - .72) * span - 6)
+        bpy.ops.mesh.primitive_plane_add(size=12, location=location, rotation=(pi/2, 0, 0))
+        bpy.context.object.is_holdout = True
+    name = f"devil-tail-{edge}" if edge else "devil-tail"
+    camera.location.z = (6.32 - span) / 2
+    render(name, width, height, span)
+    camera.location.z = 0
+    encode(name, 91)
 
 
 def wings():
@@ -404,8 +423,9 @@ def clear_models():
 
 if "fear" in args:
     gold = material("Burnished brass", (1, .5, .075), .8, .235)
-    devil_tail(gold)
-    clear_models()
+    for edge in (None, "left", "top"):
+        devil_tail(gold, edge)
+        clear_models()
     wings()
     clear_models()
     halo(gold)

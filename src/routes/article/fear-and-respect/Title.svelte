@@ -8,9 +8,13 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { fearAndRespectArticle } from '$lib/articles';
 	import tail from '$lib/images/optimized/devil-tail.webp';
+	import tailLeft from '$lib/images/optimized/devil-tail-left.webp';
+	import tailTop from '$lib/images/optimized/devil-tail-top.webp';
 	import wings from '$lib/images/optimized/angel-wings.webp';
 	import halo from '$lib/images/optimized/angel-halo.webp';
 	import '$lib/assets/fear-and-respect/cover.css';
+
+	let { reader = false }: { reader?: boolean } = $props();
 
 	function artworkInView() {
 		const bounds = document.querySelector('.fear-wings')?.getBoundingClientRect();
@@ -52,13 +56,29 @@
 	<span class="fear">Fear</span> <span class="ampersand">&amp;</span>
 	<span class="respect">Respect</span>
 </span>
-<img class="fear-tail" src={tail} width="544" height="800" draggable="false" alt="" />
+<picture>
+	{#if reader}
+		<source media="(width > 42rem)" srcset={tailLeft} width="544" height="1044" />
+	{/if}
+	<img
+		class="fear-tail"
+		src={reader ? tailTop : tail}
+		width="544"
+		height="800"
+		draggable="false"
+		alt=""
+	/>
+</picture>
 <span class="fear-angel" aria-hidden="true">
 	<img class="fear-wings" src={wings} width="800" height="432" draggable="false" alt="" />
 	<img class="fear-halo" src={halo} width="480" height="176" draggable="false" alt="" />
 </span>
 
 <style>
+	picture {
+		display: contents;
+	}
+
 	/* The wide cover is also used when the neighboring counter is hidden. */
 	@container fear-cover (width >= 34rem) {
 		.fear-tail {

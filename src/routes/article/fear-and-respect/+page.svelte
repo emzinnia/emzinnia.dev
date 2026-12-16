@@ -11,7 +11,7 @@
 <article class="article-page fear-binding" aria-labelledby="fear-and-respect-title">
 	<div class="article-sheet">
 		<header class="article-header">
-			<h1 id="fear-and-respect-title"><Title /></h1>
+			<h1 id="fear-and-respect-title"><Title reader /></h1>
 			<p>and/or methods of respecting fear</p>
 		</header>
 
@@ -67,10 +67,12 @@
 	}
 
 	.article-sheet :global(.fear-tail) {
-		top: min(5vw, 5.5rem);
-		left: max(-10vw, -14rem);
-		width: min(13.25vw, 16rem);
-		transform: rotate(-12deg);
+		/* Align the paper edge in the render with the outside of the 1px border. */
+		top: min(3vw, 4rem);
+		left: -1px;
+		width: min(14.5vw, 14rem);
+		transform: translateX(-62.5%);
+		filter: drop-shadow(0 0.2rem 0.14rem #270c0959);
 	}
 
 	.article-sheet :global(.fear-angel) {
@@ -92,9 +94,10 @@
 		}
 
 		.article-sheet :global(.fear-tail) {
-			top: calc(-1 * var(--crest));
+			top: -1px;
 			width: var(--crest);
-			left: 3%;
+			left: 5%;
+			transform: translateY(-72%);
 		}
 
 		.article-sheet :global(.fear-angel) {

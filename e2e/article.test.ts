@@ -235,7 +235,7 @@ test('Fear & Respect spans one column and two rows beside the counter and stacks
 	}
 });
 
-test('Fear & Respect artwork frames the sheet without covering the text', async ({ page }) => {
+test('the Fear & Respect tail wraps the sheet without covering the text', async ({ page }) => {
 	await page.goto('/article/fear-and-respect');
 	await page.evaluate(async () => {
 		await document.fonts.ready;
@@ -245,21 +245,29 @@ test('Fear & Respect artwork frames the sheet without covering the text', async 
 			)
 		);
 	});
-	for (const width of [1440, 992, 800, 673, 672, 390, 320]) {
+	for (const width of [1920, 1440, 992, 800, 673, 672, 390, 320]) {
 		await page.setViewportSize({ width, height: 800 });
-		const tail = await page.locator('.fear-tail').boundingBox();
+		const sheet = await page.locator('.article-sheet').boundingBox();
+		const image = page.locator('.fear-tail');
+		const desktop = width > 672;
+		await expect(image).toHaveJSProperty('naturalHeight', desktop ? 1044 : 800);
+		const tail = await image.boundingBox();
 		const wings = await page.locator('.fear-wings').boundingBox();
 		const halo = await page.locator('.fear-halo').boundingBox();
 		const title = await page.locator('.fear-title').boundingBox();
 		const body = await page.locator('.article-body').boundingBox();
-		if (!tail || !wings || !halo || !title || !body) throw new Error('Missing article content');
+		if (!sheet || !tail || !wings || !halo || !title || !body)
+			throw new Error('Missing article content');
 		expect(tail.x).toBeGreaterThanOrEqual(0);
 		expect(wings.x + wings.width).toBeLessThanOrEqual(width);
 		expect(halo.y).toBeLessThan(wings.y);
-		if (width > 672) {
+		// The back of each loop disappears at the edge of the paper in the render.
+		if (desktop) {
+			expect(tail.x + tail.width * 0.625).toBeCloseTo(sheet.x, 0);
 			expect(tail.x + tail.width).toBeLessThan(body.x);
 			expect(wings.x).toBeGreaterThan(body.x + body.width);
 		} else {
+			expect(tail.y + tail.height * 0.72).toBeCloseTo(sheet.y, 0);
 			expect(tail.y + tail.height).toBeLessThan(title.y);
 			expect(wings.y + wings.height).toBeLessThan(title.y);
 		}
