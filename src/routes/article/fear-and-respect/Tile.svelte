@@ -28,14 +28,14 @@
 		align-items: center;
 		justify-content: center;
 		height: 100%;
-		min-height: clamp(12rem, 36vw, 15.625rem);
+		min-height: 15.625rem;
 		gap: 1.5rem;
-		padding-block: 2rem;
 		border-radius: inherit;
 		container-type: inline-size;
 	}
 
 	h2 {
+		scroll-margin-top: calc(var(--site-header-height) + var(--site-gap));
 		font-size: min(11.6cqw, 5rem);
 		line-height: 1;
 	}
@@ -48,9 +48,23 @@
 		text-underline-offset: 0.3em;
 	}
 
-	@media (min-width: 48rem) {
-		a {
-			min-height: clamp(12rem, 22vw, 15.625rem);
+	@container (width < 34rem) {
+		h2 {
+			display: grid;
+			place-items: center;
+			min-height: clamp(23rem, 120cqw, 35rem);
+			font-size: min(21.5cqw, 4rem);
+		}
+
+		h2 :global(.fear-title) {
+			flex-direction: column;
+			align-items: center;
+			gap: 0.3em;
+		}
+
+		.read {
+			position: absolute;
+			bottom: 2rem;
 		}
 	}
 

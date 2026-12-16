@@ -471,10 +471,11 @@
 		}
 	}
 
-	@container (max-width: 48rem) {
+	@container (max-width: 52rem) {
 		.signoff {
 			grid-template-columns: 1fr;
 			justify-items: center;
+			align-content: center;
 			padding: min(12cqw, 3rem) 4cqw min(14cqw, 3.5rem);
 			gap: min(9cqw, 2.5rem);
 		}
@@ -485,30 +486,6 @@
 
 		.machine {
 			max-width: 34rem;
-		}
-	}
-
-	/* In the shared row, keep the sign-off above the reels on one line. */
-	@media (min-width: 48rem) {
-		@container (width <= 36rem) {
-			.signoff {
-				padding: 4cqw;
-				gap: 3cqw;
-				align-content: center;
-			}
-
-			h2 {
-				font-size: 4.6cqw;
-			}
-
-			em {
-				display: inline;
-				font-size: inherit;
-			}
-
-			.machine {
-				width: 89%;
-			}
 		}
 	}
 </style>

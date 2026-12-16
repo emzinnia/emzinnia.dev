@@ -195,17 +195,21 @@
 		}
 	}
 
-	/* Let either card take the full row if its neighbor is hidden in the editor. */
-	@media (min-width: 48rem) {
-		[data-kind='fear-and-respect']:has(+ [data-kind='visitor-counter']),
+	/* If either card is hidden in the editor, its neighbor keeps the full row. */
+	@media (min-width: 36rem) {
+		[data-kind='fear-and-respect']:has(+ [data-kind='visitor-counter']) {
+			grid-column: 1;
+			grid-row: span 2;
+		}
+
 		[data-kind='fear-and-respect'] + [data-kind='visitor-counter'] {
-			grid-column: span var(--half-row, 1);
+			grid-column: 2 / -1;
+			grid-row: span 2;
 		}
 	}
 
 	@media (min-width: 62rem) {
 		.home-grid {
-			--half-row: 2;
 			grid-template-columns: repeat(4, minmax(0, 1fr));
 			grid-auto-rows: minmax(clamp(14rem, 22vw, 15.625rem), auto);
 		}

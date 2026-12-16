@@ -178,7 +178,7 @@ test('readers can discover a valid RSS feed of published articles', async ({ pag
 	expect(dates).toEqual([...dates].sort((a, b) => b - a));
 });
 
-test('Fear & Respect shares the last row with the counter and stacks above it on phones', async ({
+test('Fear & Respect spans one column and two rows beside the counter and stacks on phones', async ({
 	page
 }) => {
 	await page.goto('/');
@@ -187,22 +187,34 @@ test('Fear & Respect shares the last row with the counter and stacks above it on
 	await expect(card).toHaveJSProperty('pathname', '/article/fear-and-respect');
 	await page.evaluate(() => document.fonts.ready);
 
-	for (const width of [1440, 992, 768, 390, 320]) {
+	for (const width of [1440, 992, 991, 768, 576, 575, 390, 320]) {
 		await page.setViewportSize({ width, height: 800 });
 		const cover = await card.boundingBox();
 		const visitors = await counter.boundingBox();
 		if (!cover || !visitors) throw new Error('Missing final row');
 
-		expect(cover.width).toBeCloseTo(visitors.width, 0);
-		if (width >= 768) {
+		expect(cover.height).toBeGreaterThan(cover.width);
+		if (width >= 576) {
 			expect(cover.y).toBe(visitors.y);
 			expect(cover.height).toBe(visitors.height);
-			expect(cover.x + cover.width).toBeLessThan(visitors.x);
+			const gap = visitors.x - (cover.x + cover.width);
+			expect(gap).toBeGreaterThan(0);
+			const columns = width >= 992 ? 3 : 1;
+			expect(visitors.width + gap).toBeCloseTo(columns * (cover.width + gap), 0);
+			await expect(page.locator('[data-kind="fear-and-respect"]')).toHaveCSS(
+				'grid-row-start',
+				'span 2'
+			);
 		} else {
+			expect(cover.width).toBeCloseTo(visitors.width, 0);
 			expect(cover.x).toBe(visitors.x);
 			expect(cover.y + cover.height).toBeLessThan(visitors.y);
 		}
-		expect(await card.evaluate((link) => link.scrollWidth <= link.clientWidth)).toBe(true);
+		expect(
+			await card.evaluate(
+				(link) => link.scrollWidth <= link.clientWidth && link.scrollHeight <= link.clientHeight
+			)
+		).toBe(true);
 	}
 });
 
@@ -222,4 +234,6 @@ test('the Fear & Respect cover opens the full essay from the keyboard', async ({
 	await expect(article.getByRole('group', { name: 'Article sharing' })).toHaveCount(
 		showArticleShareFooter ? 1 : 0
 	);
+	await page.goBack();
+	await expect(page.getByRole('link', { name: 'Fear & Respect Read article' })).toBeInViewport();
 });
