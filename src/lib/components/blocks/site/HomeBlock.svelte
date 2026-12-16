@@ -25,9 +25,13 @@
 	}
 
 	let { expanded, onexpand }: HomeBlockProps = $props();
+	const mapId = $props.id();
 	// The HTML can pick the system theme while the saved preference is loading.
 	let hydrated = $state(false);
 	onMount(() => {
+		// A click before hydration opens the native map. Carry it into the animated card.
+		const map = document.getElementById(mapId);
+		if (map?.popover && map.matches(':popover-open')) toggle();
 		hydrated = true;
 		return () => window.clearTimeout(modelTimer);
 	});
@@ -60,8 +64,8 @@
 		}
 	}
 
-	function toggle(event: MouseEvent) {
-		if (dragged && event.detail) return;
+	function toggle(event?: MouseEvent) {
+		if (dragged && event?.detail) return;
 		hasOpened = true;
 		requestModel(500);
 		onexpand(!expanded);
@@ -114,19 +118,25 @@
 		/>
 	{/if}
 
-	{#if hasOpened}
+	{#if !hydrated || hasOpened}
 		<img
+			id={mapId}
+			popover={hydrated ? undefined : 'auto'}
+			loading={hydrated ? 'eager' : 'lazy'}
 			class="home-map"
 			src={isDark ? seattleMap + '#night' : seattleMap}
-			alt={expanded ? 'Map of central Seattle showing the Space Needle near Elliott Bay' : ''}
+			alt={!hydrated || expanded
+				? 'Map of central Seattle showing the Space Needle near Elliott Bay'
+				: ''}
 		/>
 	{/if}
 
 	<button
 		type="button"
 		class="home-toggle"
+		popovertarget={hydrated ? undefined : mapId}
 		aria-label={expanded ? 'Collapse Seattle, WA' : 'Expand Seattle, WA'}
-		aria-expanded={expanded}
+		aria-expanded={hydrated ? expanded : undefined}
 		onclick={toggle}
 		onpointerenter={() => requestModel()}
 		onpointerdown={startPress}
@@ -199,7 +209,13 @@
 			transition: opacity 180ms;
 		}
 		.home-map {
-			transition: filter 200ms;
+			transition:
+				filter 200ms,
+				opacity 200ms;
+		}
+		.expanded .home-map {
+			/* Let the card open halfway before bringing in the street labels. */
+			transition-delay: 0s, 65ms;
 		}
 	}
 
@@ -232,8 +248,41 @@
 		width: 100%;
 		height: 100%;
 		pointer-events: none;
-		/* Let the card open halfway before bringing in the street labels. */
-		opacity: calc(0.81 * max(0, 2 * var(--seattle-expansion) - 1));
+		opacity: 0;
+	}
+
+	.expanded .home-map {
+		opacity: 0.81;
+
+		/* An already visible native preview stays visible through hydration. */
+		@starting-style {
+			opacity: 0;
+		}
+	}
+
+	.home-map[popover] {
+		display: none;
+	}
+
+	.home-map:popover-open {
+		display: block;
+		position: fixed;
+		pointer-events: auto;
+		width: min(68rem, 92vw);
+		height: min(39rem, 76svh);
+		margin: auto;
+		border-radius: 1.5rem;
+		opacity: 1;
+	}
+
+	@supports (position-area: center) {
+		.home-map:popover-open {
+			/* The preview is exactly over its button, so a second click can dismiss it. */
+			position-area: center;
+			pointer-events: none;
+			width: anchor-size(width);
+			height: anchor-size(height);
+		}
 	}
 
 	.expanded {
@@ -294,7 +343,7 @@
 	}
 
 	@media (hover: hover) {
-		.home-toggle[aria-expanded='false']:not(:hover, :focus-visible) .home-action {
+		.home-toggle:not([aria-expanded='true'], :hover, :focus-visible) .home-action {
 			opacity: 0;
 		}
 	}

@@ -50,7 +50,7 @@ test('the default team works without a PokéAPI connection', async ({ page }) =>
 	expect(requests).toEqual([]);
 });
 
-test('keyboard selection survives a slow JavaScript load', async ({ page }) => {
+async function beforeScriptsLoad(page: Page, interact: () => Promise<void>) {
 	let resume!: () => void;
 	const scripts = new Promise<void>((resolve) => {
 		resume = resolve;
@@ -60,14 +60,40 @@ test('keyboard selection survives a slow JavaScript load', async ({ page }) => {
 		await route.continue();
 	});
 
-	const yanma = page.getByRole('button', { name: 'Show Yanma details' });
 	try {
 		await page.goto('/', { waitUntil: 'commit' });
-		await yanma.focus();
-		await expect(yanma).toBeFocused();
+		await interact();
 	} finally {
 		resume();
 	}
+}
+
+test('an early Seattle click opens the map and survives page startup', async ({ page }) => {
+	const expand = page.getByRole('button', { name: 'Expand Seattle, WA' });
+	const collapse = page.getByRole('button', { name: 'Collapse Seattle, WA' });
+	const map = page.getByRole('img', { name: /Map of central Seattle/ });
+
+	await beforeScriptsLoad(page, async () => {
+		await expand.click();
+		await expect(map).toBeVisible();
+		await map.evaluate((image: HTMLImageElement) => image.decode());
+	});
+
+	await expect(collapse).toHaveAttribute('aria-expanded', 'true');
+	await expect(map).toHaveCSS('opacity', '0.81');
+	await page.keyboard.press('Escape');
+	await expect(expand).toHaveAttribute('aria-expanded', 'false');
+	await expand.click();
+	await expect(collapse).toBeVisible();
+	await expect(map).toHaveCSS('opacity', '0.81');
+});
+
+test('keyboard selection survives a slow JavaScript load', async ({ page }) => {
+	const yanma = page.getByRole('button', { name: 'Show Yanma details' });
+	await beforeScriptsLoad(page, async () => {
+		await yanma.focus();
+		await expect(yanma).toBeFocused();
+	});
 
 	await expect(yanma).toHaveAttribute('aria-pressed', 'true');
 	await expect(yanma).toBeFocused();
