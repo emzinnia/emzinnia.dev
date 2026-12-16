@@ -163,3 +163,47 @@ test('readers can discover a valid RSS feed of published articles', async ({ pag
 	const dates = parsed.items.map((item) => Date.parse(item.date ?? ''));
 	expect(dates).toEqual([...dates].sort((a, b) => b - a));
 });
+
+test('Fear & Respect shares the last row with the counter and stacks above it on phones', async ({
+	page
+}) => {
+	await page.goto('/');
+	const card = page.getByRole('link', { name: 'Fear & Respect Read article' });
+	const counter = page.locator('[data-kind="visitor-counter"]');
+	await expect(card).toHaveJSProperty('pathname', '/article/fear-and-respect');
+	await page.evaluate(() => document.fonts.ready);
+
+	for (const width of [1440, 992, 768, 390, 320]) {
+		await page.setViewportSize({ width, height: 800 });
+		const cover = await card.boundingBox();
+		const visitors = await counter.boundingBox();
+		if (!cover || !visitors) throw new Error('Missing final row');
+
+		expect(cover.width).toBeCloseTo(visitors.width, 0);
+		if (width >= 768) {
+			expect(cover.y).toBe(visitors.y);
+			expect(cover.height).toBe(visitors.height);
+			expect(cover.x + cover.width).toBeLessThan(visitors.x);
+		} else {
+			expect(cover.x).toBe(visitors.x);
+			expect(cover.y + cover.height).toBeLessThan(visitors.y);
+		}
+		expect(await card.evaluate((link) => link.scrollWidth <= link.clientWidth)).toBe(true);
+	}
+});
+
+test('the Fear & Respect cover opens the full essay from the keyboard', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.goto('/');
+	await page.getByRole('link', { name: 'Fear & Respect Read article' }).press('Enter');
+	await expect(page).toHaveURL(/\/article\/fear-and-respect$/);
+	const article = page.getByRole('article', { name: 'Fear & Respect' });
+	await expect(article.getByRole('heading', { level: 1 })).toHaveText('Fear & Respect');
+	await expect(article.getByText('and/or methods of respecting fear')).toBeVisible();
+	await expect(article.locator('.article-body > p')).toHaveCount(6);
+	await expect(article.locator('em')).toHaveText('has to be resolved');
+	await expect(article).toContainText(
+		'leaders earn respect when they empower others to resolve their own fears.'
+	);
+	await expect(article.getByRole('group', { name: 'Article sharing' })).toBeVisible();
+});

@@ -77,6 +77,11 @@ export const homepageBlocks: HomepageBlock[] = [
 	{ id: 'doodle', kind: 'doodle', settings: { ariaLabel: 'Doodle pad' } },
 	{ id: 'changelog', kind: 'changelog', settings: { ariaLabel: 'Recent project changelog' } },
 	{
+		id: 'fear-and-respect',
+		kind: 'fear-and-respect',
+		settings: { labelledBy: 'fear-and-respect-heading' }
+	},
+	{
 		id: 'visitor-counter',
 		kind: 'visitor-counter',
 		settings: { labelledBy: 'visitor-counter-heading' }
