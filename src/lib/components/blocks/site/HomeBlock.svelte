@@ -14,26 +14,59 @@
 	const sizes = 'auto, (min-width: 62rem) 16.1rem, 48vw';
 
 	interface HomeBlockProps {
-		class?: string;
+		expanded: boolean;
+		onexpand: (expanded: boolean) => void;
 	}
 
-	let { class: className }: HomeBlockProps = $props();
+	let { expanded, onexpand }: HomeBlockProps = $props();
 	// The HTML can pick the system theme while the saved preference is loading.
 	let hydrated = $state(false);
 	onMount(() => {
 		hydrated = true;
+		return () => window.clearTimeout(modelTimer);
 	});
 	let isDark = $derived($theme === 'dark');
 	let reflectionImage = $derived(isDark ? seattleNightPlate : seattleDayPlate);
 	let imageAlt = $derived(isDark ? 'Seattle skyline at night' : 'Seattle skyline during daytime');
 	let modelRequested = $state(false);
+	let modelTimer: number;
+	let press = $state<{ x: number; y: number }>();
+	let dragged = $state(false);
 
-	function requestModel() {
-		modelRequested = true;
+	// Give a quick click priority over starting WebGL on a cold page.
+	function requestModel(delay = 120) {
+		if (modelRequested) return;
+		window.clearTimeout(modelTimer);
+		modelTimer = window.setTimeout(() => (modelRequested = true), delay);
+	}
+
+	function startPress(event: PointerEvent) {
+		press = { x: event.clientX, y: event.clientY };
+		dragged = false;
+	}
+
+	function trackDrag(event: PointerEvent) {
+		// Rotating the Space Needle can also generate a click on release.
+		if (press && !dragged && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 6) {
+			modelRequested = true;
+			dragged = true;
+		}
+	}
+
+	function toggle(event: MouseEvent) {
+		if (dragged && event.detail) return;
+		requestModel(500);
+		onexpand(!expanded);
+	}
+
+	function handleKey(event: KeyboardEvent) {
+		if (expanded && event.key === 'Escape') onexpand(false);
 	}
 </script>
 
-<div class="home-block relative overflow-hidden rounded-3xl {className}">
+<svelte:window onkeydown={handleKey} />
+
+<div class={['home-block', { expanded, dragging: press && dragged }]}>
 	<picture>
 		{#if !hydrated}
 			<source
@@ -48,7 +81,7 @@
 			srcset={isDark ? nightSources : daySources}
 			{sizes}
 			type="image/avif"
-			media="(max-resolution: 2dppx)"
+			media={expanded ? 'not all' : '(max-resolution: 2dppx)'}
 		/>
 		<img
 			src={reflectionImage}
@@ -62,27 +95,81 @@
 		/>
 	</picture>
 
-	<div
-		onpointerenter={requestModel}
-		onpointerdown={requestModel}
-		onfocusin={requestModel}
-		class="home-model"
-		role="group"
-		aria-label="Interactive Space Needle model"
+	<button
+		type="button"
+		class="home-toggle"
+		aria-label={expanded ? 'Collapse Seattle, WA' : 'Expand Seattle, WA'}
+		aria-expanded={expanded}
+		onclick={toggle}
+		onpointerenter={() => requestModel()}
+		onpointerdown={startPress}
+		onpointermove={trackDrag}
+		onpointerup={() => (press = undefined)}
+		onpointercancel={() => (press = undefined)}
 	>
-		{#if modelRequested}
-			{#await import('$lib/components/hero/SpaceNeedleHeroModel.svelte') then { default: SpaceNeedleModel }}
-				<SpaceNeedleModel {reflectionImage} reflectionIsDark={isDark} />
-			{/await}
-		{/if}
-	</div>
+		<span class="home-model">
+			{#if modelRequested}
+				{#await import('$lib/components/hero/SpaceNeedleHeroModel.svelte') then { default: SpaceNeedleModel }}
+					<SpaceNeedleModel {reflectionImage} reflectionIsDark={isDark} dragOnly={expanded} />
+				{/await}
+			{/if}
+		</span>
+		<span class="home-action" aria-hidden="true">
+			<svg
+				width="20"
+				height="20"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+			>
+				{#if expanded}
+					<path d="m6 6 12 12M6 18 18 6" />
+				{:else}
+					<path d="M14 4h6v6m0-6-6 6M10 20H4v-6m0 6 6-6" />
+				{/if}
+			</svg>
+		</span>
+	</button>
 
-	<LocationCaption label="Home" city="Seattle, WA" />
+	<LocationCaption label="Home" city="Seattle, WA" {expanded} />
 </div>
 
 <style>
+	/* Only animate opening and closing. Changes to the measured edges follow a resize directly. */
+	@property --seattle-expansion {
+		syntax: '<number>';
+		inherits: false;
+		initial-value: 0;
+	}
+
 	.home-block {
+		--seattle-expansion: 0;
+		position: absolute;
+		top: calc(var(--seattle-top, 0px) * var(--seattle-expansion));
+		right: calc(var(--seattle-right, 0px) * var(--seattle-expansion));
+		bottom: 0;
+		left: calc(var(--seattle-left, 0px) * var(--seattle-expansion));
+		isolation: isolate;
+		overflow: clip;
+		border-radius: inherit;
 		background: var(--card-bg);
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.home-block {
+			transition: --seattle-expansion 480ms cubic-bezier(0.22, 1, 0.36, 1);
+		}
+		.home-image {
+			transition:
+				object-position 480ms cubic-bezier(0.22, 1, 0.36, 1),
+				filter 200ms;
+		}
+		.home-model {
+			transition: opacity 180ms;
+		}
 	}
 
 	.home-image {
@@ -95,10 +182,66 @@
 		object-position: center 40%;
 	}
 
+	.expanded {
+		--seattle-expansion: 1;
+		--needle-touch-action: pan-y pinch-zoom;
+	}
+
+	.expanded .home-image {
+		object-position: center 18%;
+	}
+
+	/* Keep the skyline clear until the visitor rotates the model. */
+	.expanded .home-model {
+		opacity: 0;
+	}
+
+	.expanded.dragging .home-model {
+		opacity: 1;
+	}
+
+	.expanded.dragging:has(:global(canvas)) .home-image {
+		filter: brightness(0.6) blur(12px);
+	}
+
+	.home-toggle {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		display: grid;
+		place-items: start end;
+		padding: 0.75rem;
+		border-radius: inherit;
+		cursor: pointer;
+	}
+
+	.home-toggle:focus-visible {
+		outline: 3px solid var(--transit-yellow-500);
+		outline-offset: -5px;
+	}
+
 	.home-model {
 		position: absolute;
 		inset: 0;
-		z-index: 10;
 		filter: drop-shadow(0 2rem 2.5rem rgb(0 0 0 / 0.32));
+	}
+
+	.home-action {
+		position: sticky;
+		top: calc(var(--site-header-height) + 0.75rem);
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: 50%;
+		color: white;
+		background: rgb(4 9 21 / 65%);
+	}
+
+	@media (hover: hover) {
+		.home-toggle[aria-expanded='false']:not(:hover, :focus-visible) .home-action {
+			opacity: 0;
+		}
 	}
 </style>

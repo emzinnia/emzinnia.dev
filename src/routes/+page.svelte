@@ -15,6 +15,40 @@
 	import { homepageBlocksStore } from '$lib/stores/homepageBlocksStore.svelte';
 	import RedesigningArticle from './article/redesigning-article/RedesigningArticle.svelte';
 
+	let seattleExpanded = $state(false);
+
+	// The grid cell keeps its place. Only the card inside it grows over the earlier rows.
+	function expandSeattle(grid: HTMLElement) {
+		const slot = grid.querySelector<HTMLElement>('[data-kind="home"]');
+		const hero = grid.querySelector('[data-kind="welcome-internet"]') ?? grid.firstElementChild;
+		if (!slot || !hero) return;
+
+		const others = Array.from(grid.children).filter(
+			(item): item is HTMLElement => item instanceof HTMLElement && item !== slot && !item.inert
+		);
+		const measure = () => {
+			const cell = slot.getBoundingClientRect();
+			const start = hero.getBoundingClientRect();
+			// On two-column layouts Seattle shares its row with Houston, below the full-width hero.
+			const end = grid.getBoundingClientRect().right;
+			const covered = others.map((item) => item.getBoundingClientRect().top < cell.bottom);
+			slot.style.setProperty('--seattle-top', `${start.top - cell.top}px`);
+			slot.style.setProperty('--seattle-left', `${start.left - cell.left}px`);
+			slot.style.setProperty('--seattle-right', `${cell.right - end}px`);
+			others.forEach((item, index) => (item.inert = covered[index]));
+		};
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(slot);
+		observer.observe(grid);
+		observer.observe(hero);
+		return () => {
+			observer.disconnect();
+			// Keep the measured offsets for the reverse transition back into the cell.
+			for (const item of others) item.inert = false;
+		};
+	}
+
 	const preview = $derived.by(() => {
 		if (!counterEditor) return;
 		const requested = page.url.searchParams.get('counter');
@@ -42,7 +76,11 @@
 	/>
 </svelte:head>
 
-<section class="home-grid" aria-label="Homepage highlights">
+<section
+	class="home-grid"
+	aria-label="Homepage highlights"
+	{@attach seattleExpanded ? expandSeattle : undefined}
+>
 	{#each blocks as block (block.id)}
 		{#if block.kind === 'redesigning-article'}
 			<div class="home-grid__block" data-kind={block.kind}>
@@ -58,7 +96,7 @@
 				{#if block.kind === 'welcome-internet'}
 					<WelcomeInternetBlock class="h-full w-full" />
 				{:else if block.kind === 'home'}
-					<HomeBlock class="h-full w-full" />
+					<HomeBlock expanded={seattleExpanded} onexpand={(value) => (seattleExpanded = value)} />
 				{:else if block.kind === 'disco'}
 					<DiscoBlock
 						class="h-full w-full"
@@ -124,6 +162,12 @@
 
 	[data-kind='changelog'] {
 		height: 16rem;
+	}
+
+	[data-kind='home'] {
+		position: relative;
+		z-index: 1;
+		overflow: visible;
 	}
 
 	[data-kind='sticker'],

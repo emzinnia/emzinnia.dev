@@ -59,10 +59,12 @@
 
 	let {
 		reflectionImage,
-		reflectionIsDark
+		reflectionIsDark,
+		dragOnly
 	}: {
 		reflectionImage: string;
 		reflectionIsDark: boolean;
+		dragOnly: boolean;
 	} = $props();
 
 	function canUseWebGL(): boolean {
@@ -365,7 +367,7 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 
 	function setupSpaceNeedle(reflectionUrl: string, useDarkReflection: boolean) {
 		return (host: Element) => {
-			if (!(host instanceof HTMLDivElement) || !canUseWebGL()) return;
+			if (!(host instanceof HTMLElement) || !canUseWebGL()) return;
 
 			const scene = new THREE.Scene();
 			scene.environmentIntensity = useDarkReflection ? 4.8 : 3.9;
@@ -505,6 +507,7 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 			};
 
 			const handlePointerMove = (event: PointerEvent) => {
+				if (dragOnly && !isDragging) return;
 				frames.wake();
 				if (!isDragging) {
 					setTargetFromPointer(event);
@@ -538,8 +541,8 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 			};
 
 			const handlePointerUp = (event: PointerEvent) => {
-				frames.wake();
 				if (!isDragging) return;
+				if (!dragOnly) frames.wake();
 
 				isDragging = false;
 				if (host.hasPointerCapture(event.pointerId)) {
@@ -568,23 +571,31 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 				targetRotation.z = baseRotation.z;
 			};
 
-			const resize = () => {
+			function resize() {
 				const { width, height } = host.getBoundingClientRect();
 				if (width <= 0 || height <= 0) return;
 
 				renderer.setSize(width, height, false);
-				frames.wake();
 				chromeReflectionUniforms.viewport.value.set(
 					renderer.domElement.width,
 					renderer.domElement.height
 				);
 				camera.aspect = width / height;
 				camera.updateProjectionMatrix();
-			};
+			}
 
-			const resizeObserver = new ResizeObserver(resize);
+			// Let CSS scale the fading canvas instead of reallocating WebGL buffers every frame.
+			let needsResize = true;
+			let resizeTimer = 0;
+			const resizeObserver = new ResizeObserver(() => {
+				needsResize = true;
+				window.clearTimeout(resizeTimer);
+				resizeTimer = window.setTimeout(() => {
+					resizeTimer = 0;
+					if (!dragOnly) frames.wake();
+				}, 80);
+			});
 			resizeObserver.observe(host);
-			resize();
 			host.addEventListener('pointerdown', handlePointerDown);
 			host.addEventListener('pointermove', handlePointerMove, { passive: true });
 			host.addEventListener('pointerup', handlePointerUp);
@@ -625,6 +636,11 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 			});
 
 			function render(_time: number, deltaMs: number) {
+				if (!isDragging && (dragOnly || resizeTimer)) return false;
+				if (needsResize) {
+					resize();
+					needsResize = false;
+				}
 				const delta = Math.min(deltaMs / 1000, 0.05);
 
 				if (!isDragging) {
@@ -667,6 +683,7 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 
 			return () => {
 				disposed = true;
+				window.clearTimeout(resizeTimer);
 				frames.dispose();
 				resizeObserver.disconnect();
 				host.removeEventListener('pointerdown', handlePointerDown);
@@ -696,13 +713,13 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 	}
 </script>
 
-<div class="space-needle-hero" aria-hidden="true">
-	<div
+<span class="space-needle-hero" aria-hidden="true">
+	<span
 		{@attach setupSpaceNeedle(reflectionImage, reflectionIsDark)}
 		class="space-needle-hero__canvas"
-	></div>
-	<div class="space-needle-hero__glow"></div>
-</div>
+	></span>
+	<span class="space-needle-hero__glow"></span>
+</span>
 
 <style>
 	.space-needle-hero,
@@ -719,7 +736,7 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 	.space-needle-hero__canvas {
 		z-index: 1;
 		cursor: grab;
-		touch-action: none;
+		touch-action: var(--needle-touch-action, none);
 	}
 
 	.space-needle-hero__canvas:active {

@@ -1,8 +1,12 @@
 <script lang="ts">
-	let { label, city }: { label: string; city: string } = $props();
+	let {
+		label,
+		city,
+		expanded = false
+	}: { label: string; city: string; expanded?: boolean } = $props();
 </script>
 
-<div class="location-caption">
+<div class={['location-caption', { expanded }]}>
 	<span>{label}</span>
 	<strong>{city}</strong>
 </div>
@@ -30,5 +34,28 @@
 	strong {
 		font: 400 clamp(0.95rem, 4.2vw, 1.38rem)/1.18 var(--font-serif);
 		letter-spacing: -0.04em;
+	}
+
+	.expanded {
+		padding: 7rem clamp(1.5rem, 4vw, 2.5rem) clamp(1.5rem, 4vw, 2.25rem);
+	}
+
+	.expanded span {
+		font-size: 0.8rem;
+	}
+
+	.expanded strong {
+		font-size: clamp(2rem, 4vw, 2.6rem);
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.location-caption {
+			transition: padding 420ms ease;
+		}
+
+		span,
+		strong {
+			transition: font-size 420ms ease;
+		}
 	}
 </style>
