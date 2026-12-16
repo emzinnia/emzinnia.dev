@@ -6,6 +6,7 @@
 	import { injectSpeedInsights } from '@vercel/speed-insights/sveltekit-next';
 	import { afterNavigate } from '$app/navigation';
 	import { asset } from '$app/paths';
+	import { publicUrl, rssPath } from '$lib/articles';
 	import AchievementInterlude from '$lib/components/blocks/AchievementInterlude.svelte';
 	import { achievementsStore } from '$lib/stores/achievementsStore.svelte';
 	import StickerLayer from '$lib/components/stickers/StickerLayer.svelte';
@@ -39,6 +40,12 @@
 
 <svelte:head>
 	<link rel="icon" type="image/png" href={asset('favicon.png')} />
+	<link
+		rel="alternate"
+		type="application/rss+xml"
+		title="EMZINNIA articles"
+		href={publicUrl(rssPath)}
+	/>
 	<script>
 		(function () {
 			const root = document.documentElement;

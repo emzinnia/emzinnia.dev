@@ -21,3 +21,6 @@ export const redesigningArticle = {
 	image: '/social/redesigning-article.jpg',
 	imageAlt: 'Redesigning This Website, Again, framed by marble columns and olive branches on gold.'
 } as const satisfies Article;
+
+export const rssPath = '/rss.xml';
+export const publishedArticles: readonly Article[] = [redesigningArticle];

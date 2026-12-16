@@ -38,6 +38,7 @@ try {
 		'/article/redesigning-article',
 		'/editor',
 		'/editor/visitor-counter',
+		'/rss.xml',
 		'/favicon.png'
 	]) {
 		const response = await fetch(new URL(path, server.resolvedUrls.local[0]), {
@@ -54,7 +55,10 @@ try {
 			'camera=(), microphone=(), geolocation=()',
 			path
 		);
-		if (path === '/favicon.png') await response.arrayBuffer();
+		if (path === '/rss.xml') {
+			assert.match(headers.get('content-type') ?? '', /^application\/rss\+xml\b/);
+			await response.text();
+		} else if (path === '/favicon.png') await response.arrayBuffer();
 		else checkPage(await response.text(), headers, path);
 		console.log(`Verified ${path} (${response.status})`);
 	}

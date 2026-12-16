@@ -33,3 +33,47 @@ test.describe('article previews', () => {
 		await expect(page.locator('img')).toHaveJSProperty('naturalHeight', 630);
 	});
 });
+
+test('readers can discover a valid RSS feed of published articles', async ({ page }) => {
+	const feed = 'https://www.emzinnia.dev/rss.xml';
+	for (const url of ['/', path]) {
+		await page.goto(url);
+		await expect(
+			page.locator('head link[rel="alternate"][type="application/rss+xml"]')
+		).toHaveAttribute('href', feed);
+	}
+
+	const response = await page.request.get(new URL(feed).pathname);
+	expect(response.status()).toBe(200);
+	expect(response.headers()['content-type']).toContain('application/rss+xml');
+	const xml = await response.text();
+	expect(xml).not.toContain('/article/the-three-moats');
+	const parsed = await page.evaluate((source) => {
+		const doc = new DOMParser().parseFromString(source, 'application/xml');
+		const channel = doc.querySelector('rss[version="2.0"] > channel');
+		const item = Array.from(doc.querySelectorAll('item')).find(
+			(entry) =>
+				entry.querySelector('title')?.textContent === document.querySelector('h1')?.textContent
+		);
+		return {
+			error: doc.querySelector('parsererror')?.textContent,
+			self: channel
+				?.getElementsByTagNameNS('http://www.w3.org/2005/Atom', 'link')[0]
+				?.getAttribute('href'),
+			link: item?.querySelector('link')?.textContent,
+			guid: item?.querySelector('guid')?.textContent,
+			date: item?.querySelector('pubDate')?.textContent,
+			image: item
+				?.getElementsByTagNameNS('http://search.yahoo.com/mrss/', 'content')[0]
+				?.getAttribute('url')
+		};
+	}, xml);
+	expect(parsed.error).toBeUndefined();
+	expect(parsed.self).toBe(feed);
+	expect(parsed.link).toBe(canonical);
+	expect(parsed.guid).toBe(canonical);
+	expect(Date.parse(parsed.date ?? '')).toBe(Date.parse('2026-12-13T11:20:01Z'));
+	expect(parsed.image).toBe(
+		await page.locator('meta[property="og:image"]').getAttribute('content')
+	);
+});

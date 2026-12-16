@@ -32,9 +32,11 @@ For browser tests, install Chromium once with `npx playwright install chromium`.
 
 When a fixed heading or its font changes, update the text in `scripts/subset-fonts.mjs` and run `npm run fonts`. The full fonts are available for additional characters.
 
-## Article previews
+## Article previews and RSS
 
 Define the article in `src/lib/articles.ts` and render `ArticleHead` on its page. Use the public path, a stable publication timestamp, and a 1200 × 630 image in `static/social/` with descriptive alt text. Canonical and social URLs always use `https://www.emzinnia.dev`, including during local development.
+
+Add the article to `publishedArticles` when it goes live. The site advertises [the RSS feed](https://www.emzinnia.dev/rss.xml) on every page. It lists summaries and images in reverse publication order and uses each canonical URL as the permanent item ID.
 
 The redesign card uses the article's fonts and artwork. After changing its title or art, update `scripts/redesigning-card.html` and regenerate the checked-in JPEG with Chromium.
 
