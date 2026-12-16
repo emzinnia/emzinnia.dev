@@ -199,6 +199,12 @@ def encode(name, quality):
                     str(work / f"{name}.png"), "-o", str(OUT / f"{name}.webp")], check=True)
 
 
+def encode_strip(name, count, quality):
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(work/"%d.png"), "-vf",
+                    f"tile={count}x1", "-frames:v", "1", str(work/f"{name}.png")], check=True)
+    encode(name, quality)
+
+
 def render_column():
     pivot = column()
     if "roll" in args:
@@ -207,9 +213,7 @@ def render_column():
             phase = frame/35
             pivot.rotation_euler.x = radians(8 + 360*(phase - sin(2*pi*phase)*.115))
             render(str(frame), 126, 350, 7)
-        subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(work/"%d.png"), "-vf",
-                        "tile=36x1", "-frames:v", "1", str(work/"doric-roll.png")], check=True)
-        encode("doric-roll", 72)
+        encode_strip("doric-roll", 36, 72)
     else:
         pivot.rotation_euler.x = radians(8)
         render("doric-marble", 324, 900, 7)
@@ -284,19 +288,32 @@ def sweep(name, points, mat, reverse=False):
     mesh(name, points, faces, mat)
 
 
-def devil_tail(gold, edge=None):
+TAIL_FRAMES = 24
+
+
+def devil_tail(gold, edge=None, frame=None):
     ruby = material("Oxblood enamel", (.72, .021, .016), .34, .29, grain=58)
     # Keep the barb and neck registered to the same point in all three poses.
     neck = ((-.62,-.13,.91), (-1.95,-.20,-.50), (.49,-.59,-.72), (1.19,-.46,-1.41))
+    turn = (neck[-1], (2.46,-.20,-2.66), (-.19,.17,-3.32), (-1.42,.26,-2.13))
+    end = (turn[-1], (-2.67,.5,-.51), (-.20,.57,.26), (.59,.38,-1.73))
+    phase = frame / (TAIL_FRAMES - 1) if frame is not None else float(edge is not None)
     if edge == "left":
-        turn = (neck[-1], (2.68,-.21,-2.88), (-1.61,-.15,-2.08), (-1.61,.01,-3.43))
-        end = (turn[-1], (-1.61,.38,-4.53), (-.25,.44,-4.82), (1.79,.42,-3.95))
+        def bend(start, target):
+            return [Vector(a).lerp(Vector(b), phase) for a, b in zip(start, target)]
+
+        elbow = (-1.61,.01,-3.43)
+        turn = bend(turn, (neck[-1], (2.68,-.21,-2.88), (-1.61,-.15,-2.08), elbow))
+        end = bend(end, (elbow, (-1.61,.38,-4.53), (-.25,.44,-4.82), (1.79,.42,-3.95)))
+        # Separate the two strands in depth as the loop turns edge-on.
+        twist = sin(pi * phase)
+        turn[2].y -= .9 * twist
+        end[1].y += .9 * twist
+        end[2].y += 1.3 * twist
+        end[3].x -= .31 * twist
     elif edge == "top":
         turn = (neck[-1], (2.46,-.28,-2.66), (-.19,-.18,-3.32), (-1.42,-.06,-2.13))
         end = (turn[-1], (-2.70,.10,-.90), (-.93,.65,.16), (.09,.67,-2.07))
-    else:
-        turn = (neck[-1], (2.46,-.20,-2.66), (-.19,.17,-3.32), (-1.42,.26,-2.13))
-        end = (turn[-1], (-2.67,.5,-.51), (-.20,.57,.26), (.59,.38,-1.73))
     path, points = [], []
     for section in (neck, turn, end):
         path.extend(interpolate_bezier(*section, 49)[:-1])
@@ -304,7 +321,7 @@ def devil_tail(gold, edge=None):
     last = len(path) - 1
     for i, center in enumerate(path):
         t = i / last
-        radius = (.153 + .093*sin(pi*t)) * (1 - t**(26 if edge else 5))
+        radius = (.153 + .093*sin(pi*t)) * (1 - t**(5 + 21*phase**6))
         tangent = (path[min(i+1, last)] - path[max(0, i-1)]).normalized()
         side = tangent.cross(Vector((0, 1, 0))).normalized()
         depth = tangent.cross(side)
@@ -352,16 +369,21 @@ def devil_tail(gold, edge=None):
         # A holdout cuts only the strand behind the sheet. Align the same edge
         # in the reader at 62.5% of the width or 72% of the height on phones.
         if edge == "left":
-            location = (6 + (.625 - .5) * span * width / height, .12, 0)
+            # By the time the paper fades in, the free end is behind it.
+            cut = .625 + 2 * max(0, .75 - phase)
+            location = (6 + (cut - .5) * span * width / height, .12, 0)
         else:
             location = (0, .24, (.5 - .72) * span - 6)
         bpy.ops.mesh.primitive_plane_add(size=12, location=location, rotation=(pi/2, 0, 0))
         bpy.context.object.is_holdout = True
-    name = f"devil-tail-{edge}" if edge else "devil-tail"
     camera.location.z = (6.32 - span) / 2
-    render(name, width, height, span)
+    if frame is not None:
+        render(str(frame), 170, 326, span)
+    else:
+        name = f"devil-tail-{edge}" if edge else "devil-tail"
+        render(name, width, height, span)
+        encode(name, 91)
     camera.location.z = 0
-    encode(name, 91)
 
 
 def wings():
@@ -426,6 +448,12 @@ if "fear" in args:
     for edge in (None, "left", "top"):
         devil_tail(gold, edge)
         clear_models()
+    scene.cycles.samples = 12
+    for frame in range(TAIL_FRAMES):
+        devil_tail(gold, "left", frame)
+        clear_models()
+    encode_strip("devil-tail-curl", TAIL_FRAMES, 78)
+    scene.cycles.samples = 40
     wings()
     clear_models()
     halo(gold)

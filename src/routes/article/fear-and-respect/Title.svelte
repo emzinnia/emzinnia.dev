@@ -1,13 +1,16 @@
 <script module lang="ts">
 	// The outgoing and incoming titles are separate component instances.
 	let activeTransition: ViewTransition | undefined;
+	let curlFrames: HTMLImageElement | undefined;
 </script>
 
 <script lang="ts">
 	import { afterNavigate, onNavigate } from '$app/navigation';
 	import { prefersReducedMotion } from 'svelte/motion';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { fearAndRespectArticle } from '$lib/articles';
 	import tail from '$lib/images/optimized/devil-tail.webp';
+	import curl from '$lib/images/optimized/devil-tail-curl.webp';
 	import tailLeft from '$lib/images/optimized/devil-tail-left.webp';
 	import tailTop from '$lib/images/optimized/devil-tail-top.webp';
 	import wings from '$lib/images/optimized/angel-wings.webp';
@@ -16,6 +19,31 @@
 
 	let { reader = false }: { reader?: boolean } = $props();
 	const path = fearAndRespectArticle.path;
+	const sideWrap = new MediaQuery('(width > 42rem)');
+
+	// Only the longer side wrap needs the Blender poses. Warm them as the
+	// artwork approaches the viewport, without ever waiting on them to navigate.
+	function prepareCurl(image: HTMLImageElement) {
+		if (
+			curlFrames ||
+			!document.startViewTransition ||
+			prefersReducedMotion.current ||
+			!sideWrap.current
+		)
+			return;
+
+		const observer = new IntersectionObserver(
+			([entry]) => {
+				if (!entry.isIntersecting) return;
+				observer.disconnect();
+				curlFrames = new Image();
+				curlFrames.src = curl;
+			},
+			{ rootMargin: '240px' }
+		);
+		observer.observe(image);
+		return () => observer.disconnect();
+	}
 
 	function artworkInView() {
 		const bounds = document.querySelector('.fear-wings')?.getBoundingClientRect();
@@ -45,18 +73,23 @@
 			classes.toggle('fear-return', closing);
 			// Capture each side independently. From deep in the essay, only the
 			// arriving artwork participates, so it can settle directly on the card.
-			classes.toggle('fear-transfer', artworkInView());
+			const sourceVisible = artworkInView();
+			classes.toggle('fear-transfer', sourceVisible);
 			const transition = document.startViewTransition(async () => {
 				resume();
 				await complete;
-				if (activeTransition === transition) classes.toggle('fear-transfer', artworkInView());
+				if (activeTransition !== transition) return;
+				const targetVisible = artworkInView();
+				const canUnwind = sideWrap.current && curlFrames?.complete && curlFrames.naturalWidth > 0;
+				classes.toggle('fear-transfer', targetVisible);
+				classes.toggle('fear-unwind', sourceVisible && targetVisible && !!canUnwind);
 			});
 			activeTransition = transition;
 			const cleanup = () => {
 				// A quick Back can start the return before the opening animation finishes.
 				if (activeTransition !== transition) return;
 				activeTransition = undefined;
-				classes.remove('fear-transition', 'fear-transfer', 'fear-return');
+				classes.remove('fear-transition', 'fear-transfer', 'fear-return', 'fear-unwind');
 			};
 			void transition.finished.then(cleanup, cleanup);
 		});
@@ -72,6 +105,7 @@
 		<source media="(width > 42rem)" srcset={tailLeft} width="544" height="1044" />
 	{/if}
 	<img
+		{@attach prepareCurl}
 		class="fear-tail"
 		src={reader ? tailTop : tail}
 		width="544"

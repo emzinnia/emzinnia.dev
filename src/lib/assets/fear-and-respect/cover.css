@@ -204,6 +204,33 @@
 		animation-delay: var(--curl-delay);
 	}
 
+	/* The 24 poses include the space below the cover loop as it unwinds. */
+	html.fear-unwind::view-transition-image-pair(fear-tail) {
+		bottom: auto;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 170 / 326;
+		transform-origin: 50% 88%;
+		background: url('../../images/optimized/devil-tail-curl.webp') no-repeat 0 0 / 2400% 100%;
+		filter: drop-shadow(0.05rem 0.25rem 0.16rem #270c0966);
+		animation:
+			fear-curl var(--travel-time) ease-in-out both,
+			fear-unwind 400ms 40ms steps(24, jump-none) both;
+	}
+
+	html.fear-return.fear-unwind::view-transition-image-pair(fear-tail) {
+		animation-delay: 0ms, 20ms;
+		animation-direction: normal, reverse;
+	}
+
+	html.fear-unwind::view-transition-old(fear-tail) {
+		animation: fear-fade 40ms linear reverse both;
+	}
+
+	html.fear-unwind::view-transition-new(fear-tail) {
+		animation: fear-fade 60ms 540ms linear both;
+	}
+
 	/* The heading may be outside the viewport at either end of a history traversal. */
 	::view-transition-old(fear-tail):only-child,
 	::view-transition-old(fear-wings):only-child,
@@ -255,6 +282,12 @@
 	@keyframes fear-curl {
 		50% {
 			transform: translateY(-6%) rotate(10deg);
+		}
+	}
+
+	@keyframes fear-unwind {
+		to {
+			background-position-x: 100%;
 		}
 	}
 

@@ -279,8 +279,8 @@ async function watchPaperMotion(page: Page) {
 	await expect(page.getByRole('button', { name: 'Light up the disco ball' })).toBeEnabled();
 	await page.evaluate(() => {
 		document.addEventListener('animationstart', (event) => {
-			if (event.animationName === 'fear-land')
-				sessionStorage.setItem('fear-land', location.pathname);
+			if (event.animationName === 'fear-land' || event.animationName === 'fear-unwind')
+				sessionStorage.setItem(event.animationName, location.pathname);
 			if (event.animationName !== 'fear-lift') return;
 			const cover = document.querySelector('.fear-binding');
 			const binding = cover && getComputedStyle(cover).viewTransitionName;
@@ -338,7 +338,7 @@ for (const [exit, from, width] of [
 		const motion = await watchPaperMotion(page);
 		const binding = 'fear-binding';
 		const artwork = ['fear-tail', 'fear-wings', 'fear-halo'];
-		const active = /fear-(transition|transfer|return)/;
+		const active = /fear-(transition|transfer|return|unwind)/;
 		const card = page.getByRole('link', { name: 'Fear & Respect Read article' });
 		await card.getByText('Read article').scrollIntoViewIfNeeded();
 		const scroll = await page.evaluate(() => window.scrollY);
@@ -351,9 +351,11 @@ for (const [exit, from, width] of [
 		await expect.poll(motion).toEqual({ path: '/', binding, artwork });
 		await expect(page.locator('html')).not.toHaveClass(active);
 		await expect(card.locator('.fear-wings')).toBeInViewport();
-		expect(await page.evaluate(() => sessionStorage.getItem('fear-land'))).toBe(
-			from === 'end' ? '/' : null
+		const [landed, unwound] = await page.evaluate(() =>
+			['fear-land', 'fear-unwind'].map((key) => sessionStorage.getItem(key) === '/')
 		);
+		expect(landed).toBe(from === 'end');
+		expect(unwound).toBe(width > 672 && from === 'heading');
 		if (exit === 'Back') expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
 	});
 }
