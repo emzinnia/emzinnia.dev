@@ -54,7 +54,8 @@ export function createPortraitReveal(
 		depthRobot: load(robotDepth)
 	};
 	const material = createPortraitMaterial(textures);
-	const geometry = new THREE.PlaneGeometry(2.16, 2.16, 160, 160);
+	const planeSize = 2 * (1 + defaults.hoverZoom);
+	const geometry = new THREE.PlaneGeometry(planeSize, planeSize, 160, 160);
 	const portrait = new THREE.Mesh(geometry, material);
 	scene.add(portrait);
 	const uniforms = material.uniforms;

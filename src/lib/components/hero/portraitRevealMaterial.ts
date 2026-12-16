@@ -6,8 +6,7 @@ export const PORTRAIT_RIPPLE_LIFETIME = 3.2;
 export const defaults = {
 	depthScale: 0.25,
 	revealRadius: 0.36,
-	panX: 0.07,
-	panY: 0.045,
+	hoverZoom: 0.02,
 	mouseDamping: 5,
 	revealDamping: 2.4,
 	depthFocusNear: 0.12,
@@ -27,8 +26,7 @@ const surfaceShader = `
  uniform vec2 uMouse;
  uniform float uProgress;
  uniform float uDepthScale;
- uniform float uPanX;
- uniform float uPanY;
+ uniform float uHoverZoom;
  uniform float uVScale;
  uniform float uVOffset;
  uniform float uAspect;
@@ -48,11 +46,11 @@ const surfaceShader = `
   float relief = mix(depth * uDepthMixLow, focus, 0.85);
   float activation = smoothstep(0.0, 1.0, uProgress);
   float z = (relief - 0.25) * uDepthScale * activation;
+  float overscan = uHoverZoom * activation;
   // Place each texel on its original camera ray so raising the face preserves its proportions.
-  vec2 plane = (point * 2.0 - 1.0) * (1.0 + 0.08 * activation);
-  // Move the whole surface within the overscan. Perspective supplies the parallax,
-  // keeping the nose and cheek together even at the far ends of a drag.
-  vec2 pan = (uMouse * 2.0 - 1.0) * vec2(uPanX, uPanY) * activation;
+  vec2 plane = (point * 2.0 - 1.0) * (1.0 + overscan);
+  // Limit travel to a share of the extra crop, leaving room for perspective at the edges.
+  vec2 pan = (uMouse * 2.0 - 1.0) * vec2(0.85, 0.55) * overscan;
   vec2 xy = plane * (1.0 - z / cameraPosition.z) + pan;
   return vec3(xy.x * uAspect, xy.y, z);
  }
