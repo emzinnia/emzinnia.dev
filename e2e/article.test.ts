@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { showArticleShareFooter } from '../src/lib/articles';
+import { showArticleShareFooter, showFearAndRespect } from '../src/lib/articles';
 
 const articles = [
 	{
@@ -16,7 +16,7 @@ const articles = [
 		alt: /copper ampersand.*devil’s tail.*wings.*gold halo/,
 		published: '2026-12-16T10:07:24Z'
 	}
-];
+].filter(({ slug }) => showFearAndRespect || slug !== 'fear-and-respect');
 
 for (const { slug, title, anchor, alt } of articles) {
 	const path = '/article/' + slug;
@@ -178,9 +178,22 @@ test('readers can discover a valid RSS feed of published articles', async ({ pag
 	expect(dates).toEqual([...dates].sort((a, b) => b - a));
 });
 
+test('hidden Fear & Respect stays off the homepage and RSS and redirects home', async ({
+	page
+}) => {
+	test.skip(showFearAndRespect, 'Fear & Respect is published');
+	await page.goto('/article/fear-and-respect');
+	await expect(page).toHaveURL('/');
+	await expect(page.locator('[data-kind="visitor-counter"]')).toBeVisible();
+	await expect(page.locator('[data-kind="fear-and-respect"]')).toHaveCount(0);
+	const feed = await page.request.get('/rss.xml');
+	expect(await feed.text()).not.toContain('fear-and-respect');
+});
+
 test('Fear & Respect spans one column and two rows beside the counter and stacks on phones', async ({
 	page
 }) => {
+	test.skip(!showFearAndRespect, 'Fear & Respect is hidden');
 	await page.goto('/');
 	const card = page.getByRole('link', { name: 'Fear & Respect Read article' });
 	const counter = page.locator('[data-kind="visitor-counter"]');
@@ -236,6 +249,7 @@ test('Fear & Respect spans one column and two rows beside the counter and stacks
 });
 
 test('the Fear & Respect tail wraps the sheet without covering the text', async ({ page }) => {
+	test.skip(!showFearAndRespect, 'Fear & Respect is hidden');
 	await page.goto('/article/fear-and-respect');
 	await page.evaluate(async () => {
 		await document.fonts.ready;
@@ -300,6 +314,7 @@ async function watchPaperMotion(page: Page) {
 test('the Fear & Respect cover opens from the keyboard without motion when reduced', async ({
 	page
 }) => {
+	test.skip(!showFearAndRespect, 'Fear & Respect is hidden');
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.goto('/');
 	const motion = await watchPaperMotion(page);
@@ -328,6 +343,7 @@ for (const [exit, from, width] of [
 	['Home', 'end', 1280]
 ] as const) {
 	test(`Fear & Respect returns to its cover via ${exit} from the ${from}`, async ({ page }) => {
+		test.skip(!showFearAndRespect, 'Fear & Respect is hidden');
 		await page.emulateMedia({ reducedMotion: 'no-preference' });
 		await page.setViewportSize({ width, height: 800 });
 		await page.goto('/');

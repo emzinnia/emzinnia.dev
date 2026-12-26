@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { preview } from 'vite';
+import { publishedArticles } from '../src/lib/articles.ts';
 import vercel from '../vercel.json' with { type: 'json' };
 
 // Exercise both prerendered HTML (CSP meta tag) and server-rendered errors (CSP header).
@@ -35,8 +36,7 @@ const server = await preview({ preview: { host: '127.0.0.1', port: 0 } });
 try {
 	for (const path of [
 		'/',
-		'/article/redesigning-article',
-		'/article/fear-and-respect',
+		...publishedArticles.map(({ path }) => path),
 		'/editor',
 		'/editor/visitor-counter',
 		'/rss.xml',

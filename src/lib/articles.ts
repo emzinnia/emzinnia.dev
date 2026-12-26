@@ -6,6 +6,9 @@ export function publicUrl(path: `/${string}`) {
 // Only controls the visible row at the end of articles. Previews and RSS stay enabled.
 export const showArticleShareFooter = false;
 
+// While false, the homepage and RSS omit Fear & Respect and its URL redirects home.
+export const showFearAndRespect = false;
+
 export type Article = {
 	path: `/article/${string}`;
 	title: string;
@@ -36,4 +39,7 @@ export const fearAndRespectArticle = {
 } as const satisfies Article;
 
 export const rssPath = '/rss.xml';
-export const publishedArticles: readonly Article[] = [fearAndRespectArticle, redesigningArticle];
+export const publishedArticles: readonly Article[] = [
+	...(showFearAndRespect ? [fearAndRespectArticle] : []),
+	redesigningArticle
+];
