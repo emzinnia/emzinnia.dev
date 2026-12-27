@@ -99,12 +99,7 @@
 				{:else if block.kind === 'home'}
 					<HomeBlock expanded={seattleExpanded} onexpand={(value) => (seattleExpanded = value)} />
 				{:else if block.kind === 'disco'}
-					<DiscoBlock
-						class="h-full w-full"
-						image={block.settings.image}
-						alt={block.settings.alt}
-						caption={block.settings.caption}
-					/>
+					<DiscoBlock class="h-full w-full" />
 				{:else if block.kind === 'pokemon'}
 					<PokemonBlock class="h-full w-full" />
 				{:else if block.kind === 'doodle'}

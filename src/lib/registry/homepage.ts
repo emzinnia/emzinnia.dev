@@ -1,5 +1,4 @@
 import { showFearAndRespect } from '$lib/articles';
-import discoImage from '$lib/images/optimized/disco.webp';
 import type { HomepageBlock } from '$lib/types/homepage';
 
 const artworkImageModules = import.meta.glob<string>(
@@ -27,24 +26,15 @@ function artworkSrcset(filename: string) {
 
 const artworkBlocks: HomepageBlock[] = Object.entries(artworkImageModules)
 	.sort(([a], [b]) => a.localeCompare(b))
-	.map(([path, image], index) => {
-		const filename =
-			path
-				.split('/')
-				.pop()
-				?.replace(/\.[^.]+$/, '') ?? 'artwork';
+	.map(([path, image]) => {
+		const filename = path.slice(path.lastIndexOf('/') + 1, path.lastIndexOf('.'));
 		const title = filename
-			.split(/[-_]+/)
-			.filter(Boolean)
-			.map((word) => word[0]?.toUpperCase() + word.slice(1))
+			.split('-')
+			.map((word) => word[0].toUpperCase() + word.slice(1))
 			.join(' ');
-		const slug = filename
-			.toLowerCase()
-			.replace(/[^a-z0-9]+/g, '-')
-			.replace(/^-|-$/g, '');
 
 		return {
-			id: `artwork-${slug || `artwork-${index}`}`,
+			id: `artwork-${filename}`,
 			kind: 'artwork',
 			settings: {
 				previewSrcset: artworkSrcset(filename),
@@ -68,11 +58,7 @@ export const homepageBlocks: HomepageBlock[] = [
 	{ id: 'houston', kind: 'houston', settings: { ariaLabel: 'Home location in Houston' } },
 	{ id: 'pokemon', kind: 'pokemon', settings: { ariaLabel: 'Pokémon team' } },
 	{ id: 'sticker', kind: 'sticker', settings: { ariaLabel: 'Sticker tray' } },
-	{
-		id: 'disco',
-		kind: 'disco',
-		settings: { alt: 'Disco ball', ariaLabel: 'Disco area', caption: 'DISCO', image: discoImage }
-	},
+	{ id: 'disco', kind: 'disco', settings: { ariaLabel: 'Disco area' } },
 	...artworkBlocks,
 	{ id: 'achievement', kind: 'achievement', settings: { ariaLabel: 'Achievement unlocked' } },
 	{ id: 'doodle', kind: 'doodle', settings: { ariaLabel: 'Doodle pad' } },

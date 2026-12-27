@@ -7,6 +7,7 @@ export type HomepageBlock = { id: string } & (
 	| {
 			kind:
 				| 'achievement'
+				| 'disco'
 				| 'doodle'
 				| 'fear-and-respect'
 				| 'home'
@@ -18,10 +19,6 @@ export type HomepageBlock = { id: string } & (
 				| 'visitor-counter'
 				| 'welcome-internet';
 			settings?: HomepageBlockSettings;
-	  }
-	| {
-			kind: 'disco';
-			settings: HomepageBlockSettings & { alt: string; caption: string; image: string };
 	  }
 	| {
 			kind: 'artwork';
