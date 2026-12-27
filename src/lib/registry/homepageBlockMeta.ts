@@ -5,7 +5,6 @@ const homepageBlockLabels: Record<HomepageBlockKind, string> = {
 	artwork: 'Artwork',
 	home: 'Seattle',
 	'redesigning-article': 'Redesigning This Website, Again',
-	'fear-and-respect': 'Fear & Respect',
 	disco: 'Disco',
 	pokemon: 'Pokémon Team',
 	houston: 'Houston',

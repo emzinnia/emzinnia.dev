@@ -9,7 +9,6 @@ export type HomepageBlock = { id: string } & (
 				| 'achievement'
 				| 'disco'
 				| 'doodle'
-				| 'fear-and-respect'
 				| 'home'
 				| 'houston'
 				| 'pokemon'

@@ -6,7 +6,9 @@ export function publicUrl(path: `/${string}`) {
 // Only controls the visible row at the end of articles. Previews and RSS stay enabled.
 export const showArticleShareFooter = false;
 
-// While false, the homepage and RSS omit Fear & Respect and its URL redirects home.
+// While false, RSS omits Fear & Respect and its URL redirects home.
+// Its homepage tile is unplugged so hidden styles don't ship. Before publishing, revert the
+// commit "perf(homepage): unplug the hidden Fear & Respect tile".
 export const showFearAndRespect = false;
 
 export type Article = {

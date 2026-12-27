@@ -1,4 +1,3 @@
-import { showFearAndRespect } from '$lib/articles';
 import type { HomepageBlock } from '$lib/types/homepage';
 
 const artworkImageModules = import.meta.glob<string>(
@@ -63,15 +62,6 @@ export const homepageBlocks: HomepageBlock[] = [
 	{ id: 'achievement', kind: 'achievement', settings: { ariaLabel: 'Achievement unlocked' } },
 	{ id: 'doodle', kind: 'doodle', settings: { ariaLabel: 'Doodle pad' } },
 	{ id: 'changelog', kind: 'changelog', settings: { ariaLabel: 'Recent project changelog' } },
-	...(showFearAndRespect
-		? [
-				{
-					id: 'fear-and-respect',
-					kind: 'fear-and-respect',
-					settings: { labelledBy: 'fear-and-respect-heading' }
-				} satisfies HomepageBlock
-			]
-		: []),
 	{
 		id: 'visitor-counter',
 		kind: 'visitor-counter',

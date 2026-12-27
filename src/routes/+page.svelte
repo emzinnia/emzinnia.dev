@@ -13,7 +13,6 @@
 	import { counterEditor } from '$lib/components/editor/counters/variants';
 	import { homepageBlocks } from '$lib/registry/homepage';
 	import { homepageBlocksStore } from '$lib/stores/homepageBlocksStore.svelte';
-	import FearAndRespectTile from './article/fear-and-respect/Tile.svelte';
 	import RedesigningArticle from './article/redesigning-article/RedesigningArticle.svelte';
 
 	let seattleExpanded = $state(false);
@@ -106,8 +105,6 @@
 					<DoodleBlock />
 				{:else if block.kind === 'achievement'}
 					<AchievementBlock />
-				{:else if block.kind === 'fear-and-respect'}
-					<FearAndRespectTile />
 				{:else if block.kind === 'visitor-counter'}
 					{#if counterEditor && preview}
 						<counterEditor.Preview variant={preview} />
@@ -189,19 +186,6 @@
 		}
 	}
 
-	/* If either card is hidden in the editor, its neighbor keeps the full row. */
-	@media (min-width: 36rem) {
-		[data-kind='fear-and-respect']:has(+ [data-kind='visitor-counter']) {
-			grid-column: 1;
-			grid-row: span 2;
-		}
-
-		[data-kind='fear-and-respect'] + [data-kind='visitor-counter'] {
-			grid-column: 2 / -1;
-			grid-row: span 2;
-		}
-	}
-
 	@media (min-width: 62rem) {
 		.home-grid {
 			grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -215,7 +199,6 @@
 		}
 
 		[data-kind='welcome-internet'],
-		[data-kind='fear-and-respect'],
 		[data-kind='visitor-counter'] {
 			grid-column: 1 / -1;
 		}
