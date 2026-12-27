@@ -393,7 +393,7 @@
 <style>
 	@font-face {
 		font-family: 'Disco Italic';
-		src: url('$lib/assets/fonts/disco.woff2') format('woff2');
+		src: url('$lib/assets/fonts/disco.woff2?no-inline') format('woff2');
 		font-style: italic;
 		font-weight: 100 900;
 		font-display: swap;

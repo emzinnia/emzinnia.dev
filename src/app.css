@@ -1,11 +1,5 @@
 @import 'tailwindcss';
-@import '@fontsource/dm-serif-text/400.css';
-@import '@fontsource/dm-serif-text/400-italic.css';
-@import '@fontsource/im-fell-english/400.css';
-@import '@fontsource-variable/libre-baskerville/wght.css';
-@import '@fontsource-variable/libre-baskerville/wght-italic.css';
-@import '@fontsource-variable/noto-sans/wght.css';
-@import '@fontsource-variable/noto-sans/wght-italic.css';
+@import './fonts.css';
 
 @font-face {
 	font-family: 'Wordmark';

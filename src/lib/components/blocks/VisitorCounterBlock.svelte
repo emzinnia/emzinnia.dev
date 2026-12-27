@@ -195,7 +195,7 @@
 
 	@font-face {
 		font-family: 'Visitor';
-		src: url('$lib/assets/fonts/visitor.woff2') format('woff2');
+		src: url('$lib/assets/fonts/visitor.woff2?no-inline') format('woff2');
 		font-weight: 800;
 		font-display: swap;
 	}
