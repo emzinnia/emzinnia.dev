@@ -24,7 +24,7 @@ npm run dev
 
 The changelog reads public commits from `emzinnia/emzinnia.dev` without credentials. To use a different public repository, set `GITHUB_REPOSITORY` to its current `owner/repo` name. Redirects and private repositories are unsupported. Remove any old `GITHUB_ACCESS_TOKEN` setting used only by this site.
 
-For browser tests, install Chromium once with `npx playwright install chromium`.
+For browser tests, install Chromium once with `npx playwright install chromium`. The tests reuse any server already on port 5174. If another project is using it, set `E2E_PORT` to a free port.
 
 ## Scripts
 

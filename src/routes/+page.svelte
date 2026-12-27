@@ -13,7 +13,6 @@
 	import { counterEditor } from '$lib/components/editor/counters/variants';
 	import { homepageBlocks } from '$lib/registry/homepage';
 	import { homepageBlocksStore } from '$lib/stores/homepageBlocksStore.svelte';
-	import FearAndRespectTile from './article/fear-and-respect/Tile.svelte';
 	import RedesigningArticle from './article/redesigning-article/RedesigningArticle.svelte';
 
 	let seattleExpanded = $state(false);
@@ -95,24 +94,17 @@
 				aria-labelledby={block.settings?.labelledBy}
 			>
 				{#if block.kind === 'welcome-internet'}
-					<WelcomeInternetBlock class="h-full w-full" />
+					<WelcomeInternetBlock />
 				{:else if block.kind === 'home'}
 					<HomeBlock expanded={seattleExpanded} onexpand={(value) => (seattleExpanded = value)} />
 				{:else if block.kind === 'disco'}
-					<DiscoBlock
-						class="h-full w-full"
-						image={block.settings.image}
-						alt={block.settings.alt}
-						caption={block.settings.caption}
-					/>
+					<DiscoBlock />
 				{:else if block.kind === 'pokemon'}
-					<PokemonBlock class="h-full w-full" />
+					<PokemonBlock />
 				{:else if block.kind === 'doodle'}
-					<DoodleBlock class="h-full w-full" />
+					<DoodleBlock />
 				{:else if block.kind === 'achievement'}
-					<AchievementBlock class="h-full w-full" />
-				{:else if block.kind === 'fear-and-respect'}
-					<FearAndRespectTile />
+					<AchievementBlock />
 				{:else if block.kind === 'visitor-counter'}
 					{#if counterEditor && preview}
 						<counterEditor.Preview variant={preview} />
@@ -121,14 +113,13 @@
 					{/if}
 				{:else if block.kind === 'artwork'}
 					<ArtworkBlock
-						class="h-full w-full"
 						image={block.settings.image}
 						alt={block.settings.alt}
 						previewSrcset={block.settings.previewSrcset}
 						title={block.settings.title}
 					/>
 				{:else}
-					<DeferredHomepageBlock kind={block.kind} class="h-full w-full" />
+					<DeferredHomepageBlock kind={block.kind} />
 				{/if}
 			</article>
 		{/if}
@@ -195,19 +186,6 @@
 		}
 	}
 
-	/* If either card is hidden in the editor, its neighbor keeps the full row. */
-	@media (min-width: 36rem) {
-		[data-kind='fear-and-respect']:has(+ [data-kind='visitor-counter']) {
-			grid-column: 1;
-			grid-row: span 2;
-		}
-
-		[data-kind='fear-and-respect'] + [data-kind='visitor-counter'] {
-			grid-column: 2 / -1;
-			grid-row: span 2;
-		}
-	}
-
 	@media (min-width: 62rem) {
 		.home-grid {
 			grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -221,7 +199,6 @@
 		}
 
 		[data-kind='welcome-internet'],
-		[data-kind='fear-and-respect'],
 		[data-kind='visitor-counter'] {
 			grid-column: 1 / -1;
 		}

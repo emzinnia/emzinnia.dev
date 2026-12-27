@@ -1,13 +1,8 @@
 <script lang="ts">
 	import PortraitReveal from '$lib/components/hero/PortraitReveal.svelte';
-	interface Props {
-		class?: string;
-	}
-
-	let { class: className = '' }: Props = $props();
 </script>
 
-<div class="welcome-internet {className}">
+<div class="welcome-internet">
 	<div class="welcome-internet__portrait"><PortraitReveal /></div>
 	<div class="welcome-internet__copy">
 		<h1 id="welcome-internet-heading" class="welcome-internet__title">
@@ -42,6 +37,7 @@
 	}
 
 	.welcome-internet {
+		height: 100%;
 		position: relative;
 		isolation: isolate;
 		display: grid;

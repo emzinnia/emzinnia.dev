@@ -1,18 +1,12 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import type { Attachment } from 'svelte/attachments';
 	import { achievementsStore } from '$lib/stores/achievementsStore.svelte';
 	import AchievementBadge from './AchievementBadge.svelte';
 	import { ACHIEVEMENT_IDS } from '$lib/types/achievements';
 
-	type Props = {
-		class?: string;
-	};
-
 	const achievementUnlockerId = 'achievement-unlocker' as const;
 
-	let { class: className = '' }: Props = $props();
-	let achievementsDialog: HTMLDialogElement | undefined;
+	let achievementsDialog: HTMLDialogElement;
 	let isClaimInProgress = $state(false);
 	let highlightClaim = $state(false);
 
@@ -25,23 +19,9 @@
 				: 'Claim My Achievement'
 	);
 
-	const attachAchievementsDialog: Attachment<HTMLDialogElement> = (dialog) => {
-		achievementsDialog = dialog;
-
-		return () => {
-			if (achievementsDialog === dialog) {
-				achievementsDialog = undefined;
-			}
-		};
-	};
-
 	function handleClaimButtonClick() {
-		if (isClaimInProgress || achievementsDialog?.open) {
-			return;
-		}
-
 		if (hasClaimedAchievement) {
-			achievementsDialog?.showModal();
+			achievementsDialog.showModal();
 			return;
 		}
 
@@ -53,13 +33,13 @@
 				isClaimInProgress = false;
 				await tick();
 				highlightClaim = true;
-				achievementsDialog?.showModal();
+				achievementsDialog.showModal();
 			}
 		});
 	}
 </script>
 
-<div class={['achievement-block', className]}>
+<div class="achievement-block">
 	<div class="badge"><AchievementBadge /></div>
 	<h2>{hasClaimedAchievement ? 'My Achievements' : 'Achievement Unlocked'}</h2>
 	<button
@@ -73,7 +53,9 @@
 </div>
 
 <dialog
-	{@attach attachAchievementsDialog}
+	{@attach (dialog) => {
+		achievementsDialog = dialog;
+	}}
 	aria-labelledby="achievements-dialog-title"
 	onclose={() => (highlightClaim = false)}
 >
@@ -85,7 +67,7 @@
 		<button
 			type="button"
 			aria-label="Close achievements dialog"
-			onclick={() => achievementsDialog?.close()}
+			onclick={() => achievementsDialog.close()}
 		>
 			<span aria-hidden="true">×</span>
 		</button>
@@ -127,6 +109,7 @@
 	}
 
 	.achievement-block {
+		height: 100%;
 		display: grid;
 		place-content: center;
 		justify-items: center;

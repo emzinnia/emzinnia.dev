@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { disposeObject } from '../disposeObject';
 	import { visibleFrames } from '../visibleFrames';
 	import spaceNeedleModel from '$lib/assets/models/space_needle_v2_reference_study.glb';
 	import * as THREE from 'three';
@@ -66,13 +67,6 @@
 		reflectionIsDark: boolean;
 		dragOnly: boolean;
 	} = $props();
-
-	function canUseWebGL(): boolean {
-		if (typeof document === 'undefined') return false;
-
-		const canvas = document.createElement('canvas');
-		return !!(canvas.getContext('webgl2') ?? canvas.getContext('webgl'));
-	}
 
 	function createChromeFallbackTexture() {
 		const texture = new THREE.DataTexture(
@@ -283,24 +277,6 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 		return material;
 	}
 
-	function disposeObject(object: THREE.Object3D) {
-		object.traverse((child) => {
-			if (!(child instanceof THREE.Mesh)) return;
-
-			child.geometry.dispose();
-			const materials = Array.isArray(child.material) ? child.material : [child.material];
-			for (const material of materials) {
-				for (const [key, value] of Object.entries(material)) {
-					if (key === 'envMap') continue;
-					if (value instanceof THREE.Texture) {
-						value.dispose();
-					}
-				}
-				material.dispose();
-			}
-		});
-	}
-
 	function getChromePart(mesh: THREE.Mesh): ChromePart {
 		mesh.geometry.computeBoundingBox();
 		const bounds = mesh.geometry.boundingBox;
@@ -324,29 +300,6 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 			if (!(child instanceof THREE.Mesh)) return;
 
 			child.material = createMirrorChromeMaterial(getChromePart(child), reflectionUniforms);
-			child.castShadow = true;
-			child.receiveShadow = true;
-		});
-	}
-
-	function refreshEnvironmentMaterials(
-		object: THREE.Object3D,
-		envMap: THREE.Texture | null,
-		intensity: number,
-		rotation: THREE.Euler
-	) {
-		object.traverse((child) => {
-			if (!(child instanceof THREE.Mesh)) return;
-
-			const materials = Array.isArray(child.material) ? child.material : [child.material];
-			for (const material of materials) {
-				if (material instanceof THREE.MeshStandardMaterial) {
-					material.envMap = envMap;
-					material.envMapIntensity = intensity;
-					material.envMapRotation.copy(rotation);
-				}
-				material.needsUpdate = true;
-			}
 		});
 	}
 
@@ -366,8 +319,18 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 	}
 
 	function setupSpaceNeedle(reflectionUrl: string, useDarkReflection: boolean) {
-		return (host: Element) => {
-			if (!(host instanceof HTMLElement) || !canUseWebGL()) return;
+		return (host: HTMLElement) => {
+			let renderer: THREE.WebGLRenderer;
+			try {
+				renderer = new THREE.WebGLRenderer({
+					alpha: true,
+					antialias: true,
+					powerPreference: 'high-performance'
+				});
+			} catch {
+				// The skyline photo stands on its own without WebGL.
+				return;
+			}
 
 			const scene = new THREE.Scene();
 			scene.environmentIntensity = useDarkReflection ? 4.8 : 3.9;
@@ -376,11 +339,6 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 			const camera = new THREE.PerspectiveCamera(34, 1, 0.01, 100);
 			camera.position.set(0, 0, 6);
 
-			const renderer = new THREE.WebGLRenderer({
-				alpha: true,
-				antialias: true,
-				powerPreference: 'high-performance'
-			});
 			renderer.outputColorSpace = THREE.SRGBColorSpace;
 			renderer.toneMapping = THREE.ACESFilmicToneMapping;
 			renderer.toneMappingExposure = useDarkReflection ? 1.18 : 1.08;
@@ -389,7 +347,6 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 
 			const pmremGenerator = new THREE.PMREMGenerator(renderer);
 			pmremGenerator.compileEquirectangularShader();
-			const textureLoader = new THREE.TextureLoader();
 			const fallbackReflectionTexture = createChromeFallbackTexture();
 			const chromeReflectionUniforms: ChromeReflectionUniforms = {
 				map: { value: fallbackReflectionTexture },
@@ -399,62 +356,25 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 			modelRoot.rotation.set(-0.2, 0.82, -0.1);
 			scene.add(modelRoot);
 
-			let envRenderTarget: THREE.WebGLRenderTarget | null = null;
-			let reflectionTexture: THREE.Texture | null = null;
-			let envLoadId = 0;
+			let envRenderTarget: THREE.WebGLRenderTarget | undefined;
+			let loadedModel: THREE.Object3D | undefined;
 			let disposed = false;
-			let loadedModel: THREE.Object3D | null = null;
 			const frames = visibleFrames(host, render);
 
-			function rebuildReflectionEnvironment() {
-				const loadId = ++envLoadId;
-				if (envRenderTarget) {
-					refreshEnvironmentMaterials(modelRoot, null, 1, scene.environmentRotation);
-					envRenderTarget.dispose();
-					envRenderTarget = null;
-				}
-				if (reflectionTexture) {
-					chromeReflectionUniforms.map.value = fallbackReflectionTexture;
-					reflectionTexture.dispose();
-					reflectionTexture = null;
-				}
+			const reflectionTexture = new THREE.TextureLoader().load(reflectionUrl, (texture) => {
+				if (disposed) return;
+				chromeReflectionUniforms.map.value = texture;
+				envRenderTarget = pmremGenerator.fromEquirectangular(texture);
+				scene.environment = envRenderTarget.texture;
+				frames.wake();
+			});
+			reflectionTexture.colorSpace = THREE.SRGBColorSpace;
+			reflectionTexture.mapping = THREE.EquirectangularReflectionMapping;
+			reflectionTexture.minFilter = THREE.LinearFilter;
 
-				scene.environment = null;
-				textureLoader.load(reflectionUrl, (texture) => {
-					if (disposed || loadId !== envLoadId) {
-						texture.dispose();
-						return;
-					}
-
-					texture.colorSpace = THREE.SRGBColorSpace;
-					texture.mapping = THREE.EquirectangularReflectionMapping;
-					texture.minFilter = THREE.LinearFilter;
-					texture.magFilter = THREE.LinearFilter;
-					reflectionTexture = texture;
-					frames.wake();
-					chromeReflectionUniforms.map.value = texture;
-					envRenderTarget = pmremGenerator.fromEquirectangular(texture);
-					scene.environment = envRenderTarget.texture;
-					scene.environmentIntensity = useDarkReflection ? 4.8 : 3.9;
-					scene.environmentRotation.set(0.34, useDarkReflection ? 1.15 : 0.95, 0);
-					refreshEnvironmentMaterials(
-						modelRoot,
-						envRenderTarget.texture,
-						scene.environmentIntensity,
-						scene.environmentRotation
-					);
-				});
-			}
-
-			rebuildReflectionEnvironment();
-
-			const baseRotation = {
-				x: modelRoot.rotation.x,
-				y: modelRoot.rotation.y,
-				z: modelRoot.rotation.z
-			};
-			const targetRotation = { ...baseRotation };
-			const angularVelocity = { x: 0, y: 0, z: 0 };
+			const baseRotation = modelRoot.rotation.clone();
+			const targetRotation = baseRotation.clone();
+			const angularVelocity = new THREE.Vector3();
 			const previousPointer = { x: 0, y: 0, time: 0 };
 			let isDragging = false;
 
@@ -472,108 +392,78 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 
 			scene.add(new THREE.AmbientLight('#ffe5da', 0.25));
 
-			function setTargetFromPointer(event: PointerEvent) {
-				const { width, height, left, top } = host.getBoundingClientRect();
-				if (width <= 0 || height <= 0) return;
-
-				const pointerX = ((event.clientX - left) / width - 0.5) * 2;
-				const pointerY = ((event.clientY - top) / height - 0.5) * 2;
-
-				targetRotation.x = baseRotation.x + pointerY * 0.95;
-				targetRotation.y = baseRotation.y + pointerX * 1.15;
-				targetRotation.z = baseRotation.z + pointerX * pointerY * 0.45;
-			}
-
-			function syncTargetToCurrent() {
-				targetRotation.x = modelRoot.rotation.x;
-				targetRotation.y = modelRoot.rotation.y;
-				targetRotation.z = modelRoot.rotation.z;
-			}
-
-			function clampVelocity(value: number) {
-				return THREE.MathUtils.clamp(value, -7, 7);
-			}
-
 			const handlePointerDown = (event: PointerEvent) => {
 				isDragging = true;
-				angularVelocity.x = 0;
-				angularVelocity.y = 0;
-				angularVelocity.z = 0;
+				angularVelocity.set(0, 0, 0);
 				previousPointer.x = event.clientX;
 				previousPointer.y = event.clientY;
 				previousPointer.time = event.timeStamp;
 				host.setPointerCapture(event.pointerId);
-				syncTargetToCurrent();
+				targetRotation.copy(modelRoot.rotation);
 			};
 
 			const handlePointerMove = (event: PointerEvent) => {
 				if (dragOnly && !isDragging) return;
 				frames.wake();
-				if (!isDragging) {
-					setTargetFromPointer(event);
-					return;
-				}
 
 				const { width, height, left, top } = host.getBoundingClientRect();
-				if (width <= 0 || height <= 0) return;
+				if (!width || !height) return;
+
+				const pointerX = ((event.clientX - left) / width - 0.5) * 2;
+				const pointerY = ((event.clientY - top) / height - 0.5) * 2;
+				if (!isDragging) {
+					targetRotation.x = baseRotation.x + pointerY * 0.95;
+					targetRotation.y = baseRotation.y + pointerX * 1.15;
+					targetRotation.z = baseRotation.z + pointerX * pointerY * 0.45;
+					return;
+				}
 
 				const deltaTime = Math.max((event.timeStamp - previousPointer.time) / 1000, 0.001);
 				const deltaX = (event.clientX - previousPointer.x) / width;
 				const deltaY = (event.clientY - previousPointer.y) / height;
-				const pointerX = ((event.clientX - left) / width - 0.5) * 2;
-				const pointerY = ((event.clientY - top) / height - 0.5) * 2;
-				const rotationDelta = {
-					x: deltaY * 4.2,
-					y: deltaX * 4.2,
-					z: (deltaX * pointerY - deltaY * pointerX) * 2.2
-				};
+				const turn = new THREE.Vector3(
+					deltaY * 4.2,
+					deltaX * 4.2,
+					(deltaX * pointerY - deltaY * pointerX) * 2.2
+				);
 
-				modelRoot.rotation.x += rotationDelta.x;
-				modelRoot.rotation.y += rotationDelta.y;
-				modelRoot.rotation.z += rotationDelta.z;
-				angularVelocity.x = clampVelocity(rotationDelta.x / deltaTime);
-				angularVelocity.y = clampVelocity(rotationDelta.y / deltaTime);
-				angularVelocity.z = clampVelocity(rotationDelta.z / deltaTime);
+				rotateBy(turn);
+				angularVelocity.copy(turn).divideScalar(deltaTime).clampScalar(-7, 7);
 				previousPointer.x = event.clientX;
 				previousPointer.y = event.clientY;
 				previousPointer.time = event.timeStamp;
-				syncTargetToCurrent();
 			};
 
-			const handlePointerUp = (event: PointerEvent) => {
+			// Keep the resting pose with the model, so it doesn't spring back after a spin.
+			function rotateBy({ x, y, z }: THREE.Vector3) {
+				modelRoot.rotation.x += x;
+				modelRoot.rotation.y += y;
+				modelRoot.rotation.z += z;
+				targetRotation.copy(modelRoot.rotation);
+			}
+
+			const handlePointerUp = () => {
 				if (!isDragging) return;
 				if (!dragOnly) frames.wake();
-
 				isDragging = false;
-				if (host.hasPointerCapture(event.pointerId)) {
-					host.releasePointerCapture(event.pointerId);
-				}
-				syncTargetToCurrent();
 			};
 
-			const handlePointerCancel = (event: PointerEvent) => {
+			const handlePointerCancel = () => {
 				isDragging = false;
-				angularVelocity.x = 0;
-				angularVelocity.y = 0;
-				angularVelocity.z = 0;
-				if (host.hasPointerCapture(event.pointerId)) {
-					host.releasePointerCapture(event.pointerId);
-				}
-				syncTargetToCurrent();
+				angularVelocity.set(0, 0, 0);
+				targetRotation.copy(modelRoot.rotation);
 			};
 
 			const handlePointerLeave = () => {
 				if (isDragging) return;
 
 				frames.wake();
-				targetRotation.x = baseRotation.x;
-				targetRotation.y = baseRotation.y;
-				targetRotation.z = baseRotation.z;
+				targetRotation.copy(baseRotation);
 			};
 
 			function resize() {
 				const { width, height } = host.getBoundingClientRect();
-				if (width <= 0 || height <= 0) return;
+				if (!width || !height) return;
 
 				renderer.setSize(width, height, false);
 				chromeReflectionUniforms.viewport.value.set(
@@ -617,15 +507,6 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 
 				loadedModel.position.sub(center);
 				prepareModel(loadedModel, chromeReflectionUniforms);
-				if (envRenderTarget) {
-					refreshEnvironmentMaterials(
-						loadedModel,
-						envRenderTarget.texture,
-						scene.environmentIntensity,
-						scene.environmentRotation
-					);
-				}
-
 				const modelFrame = new THREE.Group();
 				modelFrame.rotation.x = -Math.PI / 2;
 				modelFrame.scale.setScalar(maxDimension > 0 ? 3.4 / maxDimension : 1);
@@ -644,26 +525,11 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 				const delta = Math.min(deltaMs / 1000, 0.05);
 
 				if (!isDragging) {
-					const velocityMagnitude = Math.hypot(
-						angularVelocity.x,
-						angularVelocity.y,
-						angularVelocity.z
-					);
-
-					if (velocityMagnitude > 0.01) {
-						modelRoot.rotation.x += angularVelocity.x * delta;
-						modelRoot.rotation.y += angularVelocity.y * delta;
-						modelRoot.rotation.z += angularVelocity.z * delta;
-
-						const damping = Math.exp(-delta * 1.8);
-						angularVelocity.x *= damping;
-						angularVelocity.y *= damping;
-						angularVelocity.z *= damping;
-						syncTargetToCurrent();
+					if (angularVelocity.length() > 0.01) {
+						rotateBy(angularVelocity.clone().multiplyScalar(delta));
+						angularVelocity.multiplyScalar(Math.exp(-delta * 1.8));
 					} else {
-						angularVelocity.x = 0;
-						angularVelocity.y = 0;
-						angularVelocity.z = 0;
+						angularVelocity.set(0, 0, 0);
 						const smoothing = 1 - Math.exp(-delta * 8);
 						modelRoot.rotation.x += (targetRotation.x - modelRoot.rotation.x) * smoothing;
 						modelRoot.rotation.y += (targetRotation.y - modelRoot.rotation.y) * smoothing;
@@ -674,7 +540,7 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 				renderer.render(scene, camera);
 				return (
 					!isDragging &&
-					(Math.hypot(angularVelocity.x, angularVelocity.y, angularVelocity.z) > 0.01 ||
+					(angularVelocity.length() > 0.01 ||
 						Math.abs(targetRotation.x - modelRoot.rotation.x) > 0.001 ||
 						Math.abs(targetRotation.y - modelRoot.rotation.y) > 0.001 ||
 						Math.abs(targetRotation.z - modelRoot.rotation.z) > 0.001)
@@ -691,23 +557,13 @@ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(1.0));
 				host.removeEventListener('pointerup', handlePointerUp);
 				host.removeEventListener('pointercancel', handlePointerCancel);
 				host.removeEventListener('pointerleave', handlePointerLeave);
-				envLoadId += 1;
-				if (envRenderTarget) {
-					envRenderTarget.dispose();
-					envRenderTarget = null;
-				}
-				if (reflectionTexture) {
-					reflectionTexture.dispose();
-					reflectionTexture = null;
-				}
+				reflectionTexture.dispose();
+				envRenderTarget?.dispose();
 				fallbackReflectionTexture.dispose();
-				scene.environment = null;
 				pmremGenerator.dispose();
 				if (loadedModel) disposeObject(loadedModel);
 				renderer.dispose();
-				if (renderer.domElement.parentNode === host) {
-					host.removeChild(renderer.domElement);
-				}
+				renderer.domElement.remove();
 			};
 		};
 	}

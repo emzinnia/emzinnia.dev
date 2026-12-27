@@ -2,7 +2,7 @@
 alwaysApply: true
 ---
 
-# **Cursor Rules — Svelte 5 / Tailwind / Vite / Vitest / ESLint / Playwright**
+# **Cursor Rules — Svelte 5 / CSS / Vite / Vitest / ESLint / Playwright**
 
 ## **General Principles**
 
@@ -20,14 +20,14 @@ alwaysApply: true
 
 ### **Component Structure**
 
-* Use the Svelte 5 `$state` and `$effect` primitives idiomatically.
+* Use the Svelte 5 `$state`, `$derived` and `{@attach}` primitives idiomatically.
 * Prefer **store modules** for shared state instead of prop drilling.
 * Co-locate files using the SvelteKit routing convention.
 * Keep each component focused on a single role; extract helpers into modules.
 
 ### **Reactivity**
 
-* Use `$effect` for reactive relationships rather than manual subscriptions.
+* Use `$derived` for values computed from other state. Reserve `$effect` for syncing with something outside Svelte.
 * Avoid overly defensive reactive conditions; assume props are typed correctly.
 
 ### **Props & State**
@@ -46,13 +46,13 @@ alwaysApply: true
 * Use `aria-*` only when semantic HTML isn't enough.
 * Ensure form fields are properly labeled.
 
-### **Styling with Tailwind**
+### **Styling**
 
-* Use Tailwind utility classes for all styling.
-* Avoid writing custom CSS unless absolutely necessary.
-* Prefer semantic class groups: `flex`, `items-center`, `gap-4`, etc.
-* Use Tailwind’s design tokens (`text-lg`, `bg-primary`, etc.) instead of arbitrary values unless justified.
-* If a Tailwind class cluster repeats 3+ times, extract a component.
+* Style components with plain CSS in their scoped `<style>` block. This is the default for blocks, articles and anything with its own look.
+* Name classes for what they are (`.disco-block__caption`, `.badge`), not how they look.
+* Take colors, fonts and site spacing from the custom properties in `src/app.css` (`var(--page-bg)`, `var(--text-primary)`, `var(--site-gap)`). They already switch with `.dark`.
+* Tailwind utilities work only in the dev-only editor, through `src/lib/components/editor/editor.css`. Public pages load Tailwind's reset and no utilities, so utility classes do nothing there.
+* Keep `src/app.css` for tokens and true site-wide defaults, and declare shared fonts in `src/fonts.css`. Share a CSS file only when several components need the same rules.
 
 ---
 
@@ -123,11 +123,11 @@ alwaysApply: true
 
 * Favor simplicity: minimal clicks, clear flows.
 * Keep interactive elements spaced and easily targetable.
-* Tailwind spacing rules (`gap-*`, `space-y-*`) should reflect real hierarchy.
+* Spacing should reflect real hierarchy.
 
 ### **Consistency**
 
-* Adopt a spacing scale and stick to it (`2, 4, 6, 8` etc.).
+* Reuse the shared spacing properties and nearby values before adding new ones.
 * Align components to a design system:
 
   * consistent colors,
@@ -137,7 +137,8 @@ alwaysApply: true
 ### **Responsiveness**
 
 * Mobile-first design.
-* Use Tailwind breakpoints systematically (`sm:`, `md:`, `lg:`).
+* Use `@media` for page layout and `@container` for blocks that must adapt to their own width.
+* Put motion behind `prefers-reduced-motion`.
 
 ---
 
@@ -185,7 +186,7 @@ When Cursor generates code:
 ### **Always:**
 
 * Follow Svelte 5 idioms.
-* Use Tailwind for styling.
+* Use scoped component CSS and the shared custom properties for styling.
 * Use TypeScript everywhere.
 * Maintain accessibility.
 * Keep functions small and clear.
@@ -198,4 +199,4 @@ When Cursor generates code:
 * Add redundant null checks.
 * Implement complicated abstractions prematurely.
 * Use default exports (except Svelte components).
-* Add CSS files unless unavoidable.
+* Add a global CSS file for styles that belong to one component.

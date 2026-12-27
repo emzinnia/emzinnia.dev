@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const devPort = 5174;
+// Set E2E_PORT when another project's server already holds the default port.
+const devPort = Number(process.env.E2E_PORT ?? 5174);
 const devHost = 'localhost';
 const baseURL = `http://${devHost}:${devPort}`;
 
@@ -12,7 +13,7 @@ export default defineConfig({
 		...devices['Desktop Chrome']
 	},
 	webServer: {
-		command: `npm run dev -- --host ${devHost} --port ${devPort}`,
+		command: `npm run dev -- --host ${devHost} --port ${devPort} --strictPort`,
 		url: baseURL,
 		reuseExistingServer: !process.env.CI,
 		timeout: 120_000

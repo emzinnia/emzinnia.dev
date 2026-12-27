@@ -1,5 +1,5 @@
-import { browser } from '$app/env';
 import { achievementsStore } from '$lib/stores/achievementsStore.svelte';
+import { loadRecord, saveRecord } from './storage';
 
 type StickerId = string;
 
@@ -30,11 +30,6 @@ type StoredStickerPlacement = {
 	scale?: number;
 	rotation?: number;
 	zIndex?: number;
-};
-
-type StoredStickerState = {
-	version: typeof STORED_STATE_VERSION;
-	placements: Partial<Record<StickerId, StoredStickerPlacement>>;
 };
 
 type Gesture = { id: StickerId; pointerId: number } & (
@@ -180,17 +175,10 @@ const stickersById = new Map(stickerDefinitions.map((sticker) => [sticker.id, st
 function isStoredPlacement(value: unknown): value is StoredStickerPlacement {
 	if (!value || typeof value !== 'object') return false;
 
-	const candidate = value as Record<string, unknown>;
+	const { x, y, scale, rotation, zIndex } = value as Record<string, unknown>;
 	return (
-		typeof candidate.x === 'number' &&
-		Number.isFinite(candidate.x) &&
-		typeof candidate.y === 'number' &&
-		Number.isFinite(candidate.y) &&
-		(candidate.rotation === undefined || Number.isFinite(candidate.rotation)) &&
-		(candidate.scale === undefined ||
-			(typeof candidate.scale === 'number' && Number.isFinite(candidate.scale))) &&
-		(candidate.zIndex === undefined ||
-			(typeof candidate.zIndex === 'number' && Number.isFinite(candidate.zIndex)))
+		[x, y].every(Number.isFinite) &&
+		[scale, rotation, zIndex].every((field) => field === undefined || Number.isFinite(field))
 	);
 }
 
@@ -209,39 +197,26 @@ class StickerBoard {
 	gesture = $state<Gesture | null>(null);
 	maxScale = $state(1);
 	nextZIndex = $state(DEFAULT_Z_INDEX);
-	initialized = false;
 
 	init() {
-		if (!browser || this.initialized) return;
-
-		this.initialized = true;
 		this.fitViewport();
 
-		try {
-			const raw = localStorage.getItem(STORAGE_KEY);
-			if (!raw) return;
+		const stored = loadRecord(STORAGE_KEY, STORED_STATE_VERSION)?.placements;
+		for (const [id, placement] of Object.entries(stored ?? {})) {
+			const sticker = stickersById.get(id);
+			if (!sticker || !isStoredPlacement(placement)) continue;
 
-			const parsed = JSON.parse(raw) as Partial<StoredStickerState>;
-			if (parsed.version !== STORED_STATE_VERSION || !parsed.placements) return;
-
-			for (const [id, placement] of Object.entries(parsed.placements)) {
-				const sticker = stickersById.get(id);
-				if (!sticker || !isStoredPlacement(placement)) continue;
-
-				const zIndex = placement.zIndex ?? DEFAULT_Z_INDEX;
-				this.placements[id] = {
-					id,
-					x: placement.x,
-					y: placement.y,
-					zIndex,
-					scale: placement.scale ?? sticker.scale,
-					rotation: degrees(placement.rotation ?? sticker.rotation)
-				};
-				this.fit(this.placements[id]);
-				this.nextZIndex = Math.max(this.nextZIndex, zIndex + 1);
-			}
-		} catch {
-			// Ignore stale sticker data from earlier experiments.
+			const zIndex = placement.zIndex ?? DEFAULT_Z_INDEX;
+			this.placements[id] = {
+				id,
+				x: placement.x,
+				y: placement.y,
+				zIndex,
+				scale: placement.scale ?? sticker.scale,
+				rotation: degrees(placement.rotation ?? sticker.rotation)
+			};
+			this.fit(this.placements[id]);
+			this.nextZIndex = Math.max(this.nextZIndex, zIndex + 1);
 		}
 	}
 
@@ -263,7 +238,6 @@ class StickerBoard {
 	}
 
 	fitViewport() {
-		if (!browser) return;
 		this.zoomAnchor = null;
 		this.maxScale = Math.max(
 			MIN_PLACED_SCALE,
@@ -440,9 +414,7 @@ class StickerBoard {
 	}
 
 	private persist() {
-		if (!browser) return;
-
-		const placements: StoredStickerState['placements'] = {};
+		const placements: Record<StickerId, StoredStickerPlacement> = {};
 		for (const [id, placement] of Object.entries(this.placements)) {
 			if (!placement) continue;
 
@@ -455,13 +427,7 @@ class StickerBoard {
 			};
 		}
 
-		localStorage.setItem(
-			STORAGE_KEY,
-			JSON.stringify({
-				version: STORED_STATE_VERSION,
-				placements
-			} satisfies StoredStickerState)
-		);
+		saveRecord(STORAGE_KEY, STORED_STATE_VERSION, { placements });
 	}
 }
 

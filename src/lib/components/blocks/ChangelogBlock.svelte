@@ -2,7 +2,6 @@
 	import { onMount } from 'svelte';
 	import type { ChangelogResponse } from '$lib/types/changelog';
 
-	let { class: className = '' }: { class?: string } = $props();
 	const commitDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
 	let changelog = $state.raw<ChangelogResponse | null>();
 
@@ -25,7 +24,7 @@
 </script>
 
 <!-- eslint-disable svelte/no-navigation-without-resolve -- The API supplies absolute GitHub URLs for the repository and its commits. -->
-<section class={['changelog-block', className]} aria-labelledby="changelog-block-heading">
+<section class="changelog-block" aria-labelledby="changelog-block-heading">
 	<header>
 		<h2 id="changelog-block-heading">Changelog</h2>
 		{#if changelog?.repository.url}

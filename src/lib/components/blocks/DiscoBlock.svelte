@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import discoImage from '$lib/images/optimized/disco.webp';
 	import { achievementsStore } from '$lib/stores/achievementsStore.svelte';
 
 	type LightBeam = {
@@ -27,32 +28,11 @@
 		y: number;
 	};
 
-	type Props = {
-		alt: string;
-		caption?: string;
-		class?: string;
-		effectsEnabled?: boolean;
-		image: string;
-	};
-
 	const clicksToUnlock = 3;
-	const discoParams = {
-		clickBaseVolatility: 0.7,
-		clickBeamCount: 180,
-		maxBeams: 260,
-		minBeams: 36,
-		sampleHistorySize: 12,
-		volatilityDecay: 0.92,
-		volatilitySmoothing: 0.15
-	};
-
-	let {
-		alt,
-		caption = 'Disco',
-		class: className = '',
-		effectsEnabled = true,
-		image
-	}: Props = $props();
+	const minBeams = 36;
+	const maxBeams = 260;
+	const clickBeams = 180;
+	const cursorSamples = 12;
 
 	let mounted = $state(false);
 	let clicks = 0;
@@ -72,12 +52,10 @@
 	let cursorY = $state(0);
 
 	function getVisibleBeamCount(volatility: number) {
-		return Math.floor(
-			discoParams.minBeams + (discoParams.maxBeams - discoParams.minBeams) * volatility
-		);
+		return Math.floor(minBeams + (maxBeams - minBeams) * volatility);
 	}
 
-	function generateBeams(count = discoParams.maxBeams, reach = 400): LightBeam[] {
+	function generateBeams(count: number, reach: number): LightBeam[] {
 		const beams: LightBeam[] = [];
 		const rings = 10;
 		const beamsPerRing = Math.floor(count / rings);
@@ -108,7 +86,7 @@
 	function setupDisco(node: HTMLButtonElement) {
 		const canvas = node.querySelector<HTMLCanvasElement>('.disco-block__canvas');
 		const ctx = canvas?.getContext('2d');
-		if (!canvas || !ctx || !effectsEnabled) return;
+		if (!canvas || !ctx) return;
 		const canvasElement = canvas;
 		const context = ctx;
 
@@ -120,8 +98,6 @@
 		let discoBalls: DiscoBall[] = [];
 		let lastFrameAt = 0;
 		let cursorHistory: CursorSample[] = [];
-		let cursorHistoryIndex = 0;
-		let cursorHistoryCount = 0;
 		const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 		let hasPendingCursor = false;
 		let hovering = false;
@@ -146,58 +122,17 @@
 			return Math.max(320, baseReach);
 		}
 
-		function resetCursorHistory() {
-			cursorHistory = [];
-			cursorHistoryIndex = 0;
-			cursorHistoryCount = 0;
-		}
-
-		function getCursorSample(index: number) {
-			const start =
-				(cursorHistoryIndex - cursorHistoryCount + cursorHistory.length) % cursorHistory.length;
-			return cursorHistory[(start + index) % cursorHistory.length];
-		}
-
-		function pushCursorSample(sample: CursorSample) {
-			const limit = discoParams.sampleHistorySize;
-			if (limit <= 0) {
-				resetCursorHistory();
-				return;
-			}
-
-			if (cursorHistory.length !== limit) {
-				const keepCount = Math.min(cursorHistoryCount, limit - 1);
-				const recentSamples = Array.from({ length: keepCount }, (_, index) =>
-					getCursorSample(Math.max(0, cursorHistoryCount - keepCount + index))
-				);
-				cursorHistory = recentSamples;
-				cursorHistoryIndex = recentSamples.length % limit;
-				cursorHistoryCount = recentSamples.length;
-			}
-
-			if (cursorHistory.length < limit) {
-				cursorHistory.push(sample);
-				cursorHistoryCount = cursorHistory.length;
-				cursorHistoryIndex = cursorHistory.length % limit;
-				return;
-			}
-
-			cursorHistory[cursorHistoryIndex] = sample;
-			cursorHistoryIndex = (cursorHistoryIndex + 1) % limit;
-			cursorHistoryCount = limit;
-		}
-
 		function calculateVolatility() {
-			if (cursorHistoryCount < 3) return 0;
+			if (cursorHistory.length < 3) return 0;
 
 			let totalSpeed = 0;
 			let directionChanges = 0;
 			let prevDx = 0;
 			let prevDy = 0;
 
-			for (let index = 1; index < cursorHistoryCount; index += 1) {
-				const prev = getCursorSample(index - 1);
-				const curr = getCursorSample(index);
+			for (let index = 1; index < cursorHistory.length; index += 1) {
+				const prev = cursorHistory[index - 1];
+				const curr = cursorHistory[index];
 				const dt = Math.max(curr.time - prev.time, 1);
 				const dx = curr.x - prev.x;
 				const dy = curr.y - prev.y;
@@ -220,15 +155,16 @@
 				prevDy = dy;
 			}
 
-			const avgSpeed = totalSpeed / (cursorHistoryCount - 1);
-			const avgDirectionChange = directionChanges / Math.max(cursorHistoryCount - 2, 1);
+			const avgSpeed = totalSpeed / (cursorHistory.length - 1);
+			const avgDirectionChange = directionChanges / Math.max(cursorHistory.length - 2, 1);
 			const speedFactor = Math.min(avgSpeed / 3, 1);
 
 			return Math.min(speedFactor * 0.6 + avgDirectionChange * 0.4, 1);
 		}
 
 		function updateCursorTracking(x: number, y: number) {
-			pushCursorSample({ time: performance.now(), x, y });
+			cursorHistory.push({ time: performance.now(), x, y });
+			if (cursorHistory.length > cursorSamples) cursorHistory.shift();
 			targetVolatility = calculateVolatility();
 		}
 
@@ -242,9 +178,9 @@
 
 		function updateVolatility() {
 			if (targetVolatility > volatility) {
-				volatility += (targetVolatility - volatility) * discoParams.volatilitySmoothing;
+				volatility += (targetVolatility - volatility) * 0.15;
 			} else {
-				volatility *= discoParams.volatilityDecay;
+				volatility *= 0.92;
 				if (volatility < 0.01) volatility = 0;
 			}
 		}
@@ -332,7 +268,7 @@
 				context.clearRect(0, 0, canvasWidth, canvasHeight);
 				lightBeams = [];
 				discoBalls = [];
-				resetCursorHistory();
+				cursorHistory = [];
 				volatility = 0;
 				targetVolatility = 0;
 			}
@@ -340,7 +276,7 @@
 
 		function resize() {
 			containerBounds = node.getBoundingClientRect();
-			const dpr = Math.min(window.devicePixelRatio || 1, 2);
+			const dpr = Math.min(window.devicePixelRatio, 2);
 			canvasWidth = containerBounds.width;
 			canvasHeight = containerBounds.height;
 			canvasElement.width = Math.max(1, Math.floor(canvasWidth * dpr));
@@ -348,14 +284,14 @@
 			context.setTransform(dpr, 0, 0, dpr, 0, 0);
 
 			if (hovering) {
-				lightBeams = generateBeams(discoParams.maxBeams, getBeamReach());
+				lightBeams = generateBeams(maxBeams, getBeamReach());
 			}
 
 			if (discoBalls.length) {
 				const reach = getBeamReach();
 				discoBalls = discoBalls.map((ball) => ({
 					...ball,
-					beams: generateBeams(discoParams.clickBeamCount, reach)
+					beams: generateBeams(clickBeams, reach)
 				}));
 			}
 
@@ -367,8 +303,8 @@
 			hovering = true;
 			cursorVisible = true;
 			containerBounds = node.getBoundingClientRect();
-			lightBeams = generateBeams(discoParams.maxBeams, getBeamReach());
-			resetCursorHistory();
+			lightBeams = generateBeams(maxBeams, getBeamReach());
+			cursorHistory = [];
 			volatility = 0;
 			targetVolatility = 0;
 		}
@@ -399,9 +335,9 @@
 			discoBalls = [
 				...discoBalls.slice(-3),
 				{
-					beams: generateBeams(discoParams.clickBeamCount, getBeamReach()),
+					beams: generateBeams(clickBeams, getBeamReach()),
 					life: 1,
-					volatility: Math.max(volatility, discoParams.clickBaseVolatility),
+					volatility: Math.max(volatility, 0.7),
 					x,
 					y
 				}
@@ -429,13 +365,19 @@
 
 <button
 	type="button"
-	disabled={!mounted || !effectsEnabled}
+	disabled={!mounted}
 	onclick={countClick}
-	class={['disco-block', className]}
+	class="disco-block"
 	aria-label="Light up the disco ball"
 	{@attach setupDisco}
 >
-	<img class="disco-block__image" src={image} {alt} loading="lazy" decoding="async" />
+	<img
+		class="disco-block__image"
+		src={discoImage}
+		alt="Disco ball"
+		loading="lazy"
+		decoding="async"
+	/>
 	<span class="disco-block__wash"></span>
 	<canvas class="disco-block__canvas"></canvas>
 	<span
@@ -443,21 +385,20 @@
 		style:--cursor-x={`${cursorX}px`}
 		style:--cursor-y={`${cursorY}px`}
 	></span>
-	{#if caption}
-		<span class="disco-block__caption">{caption}</span>
-	{/if}
+	<span class="disco-block__caption">DISCO</span>
 </button>
 
 <style>
 	@font-face {
 		font-family: 'Disco Italic';
-		src: url('$lib/assets/fonts/disco.woff2') format('woff2');
+		src: url('$lib/assets/fonts/disco.woff2?no-inline') format('woff2');
 		font-style: italic;
 		font-weight: 100 900;
 		font-display: swap;
 	}
 
 	.disco-block {
+		height: 100%;
 		position: relative;
 		isolation: isolate;
 		display: block;

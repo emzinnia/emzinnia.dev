@@ -2,61 +2,37 @@
 	import type { Component } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 
-	type DeferredBlockKind = 'changelog' | 'houston' | 'sticker';
-	type DeferredBlockProps = {
-		class?: string;
-	};
-	type Props = DeferredBlockProps & {
-		kind: DeferredBlockKind;
-	};
-
 	const blockLoaders = {
 		changelog: () => import('./ChangelogBlock.svelte'),
 		houston: () => import('./HoustonBlock.svelte'),
 		sticker: () => import('./StickerBlock.svelte')
-	} as const;
+	};
 
-	let { kind, class: className = '' }: Props = $props();
-	let LoadedBlock = $state<Component<DeferredBlockProps> | null>(null);
-	let isLoading = false;
+	let { kind }: { kind: keyof typeof blockLoaders } = $props();
+	let LoadedBlock = $state.raw<Component>();
 
-	async function loadBlock() {
-		if (LoadedBlock || isLoading) return;
-
-		isLoading = true;
-		const module = await blockLoaders[kind]();
-		LoadedBlock = module.default as Component<DeferredBlockProps>;
-	}
-
-	const observeViewport: Attachment<HTMLDivElement> = (element) => {
-		if (typeof IntersectionObserver === 'undefined') {
-			void loadBlock();
-			return;
-		}
-
+	const loadNearViewport: Attachment<HTMLDivElement> = (element) => {
 		const observer = new IntersectionObserver(
-			(entries) => {
+			async (entries) => {
 				if (!entries.some((entry) => entry.isIntersecting)) return;
 
 				observer.disconnect();
-				void loadBlock();
+				LoadedBlock = (await blockLoaders[kind]()).default;
 			},
 			{ rootMargin: '360px 0px' }
 		);
-
 		observer.observe(element);
-
 		return () => observer.disconnect();
 	};
 </script>
 
 <div
-	{@attach observeViewport}
+	{@attach loadNearViewport}
 	class="deferred-homepage-block"
 	aria-busy={LoadedBlock ? undefined : 'true'}
 >
 	{#if LoadedBlock}
-		<LoadedBlock class={className} />
+		<LoadedBlock />
 	{:else}
 		<div class="deferred-homepage-block__placeholder" aria-hidden="true"></div>
 	{/if}

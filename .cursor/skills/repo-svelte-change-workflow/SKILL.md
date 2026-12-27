@@ -15,13 +15,13 @@ description: Changes Svelte 5 and SvelteKit files in this repo using the require
 
 1. Read `AGENTS.md`.
 2. Use the Svelte MCP in this order: `list-sections`, then `get-documentation` for every relevant section.
-3. Make the change with the Svelte 5 patterns already used here: `$props`, `$state`, `$effect`, and shared state in `.svelte.ts` modules.
+3. Make the change with the Svelte 5 patterns already used here: `$props`, `$state`, `$derived`, `{@attach}`, and shared state in `.svelte.ts` modules.
 4. Run the Svelte autofixer and keep iterating until it returns no issues or suggestions.
 5. Run targeted verification such as `npm run check`, the nearest Vitest file, or the relevant Playwright spec.
 
 ## Repo conventions
 
-- Prefer Tailwind utilities over custom CSS.
+- Style with scoped `<style>` CSS and the custom properties in `src/app.css`. Tailwind utilities work only in the dev-only editor.
 - Keep components focused; extract helpers before adding new abstractions.
 - Put shared mutable state in `src/lib/stores/*.svelte.ts`.
 - Keep markup semantic and accessible so tests can use role-based queries.

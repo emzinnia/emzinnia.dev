@@ -1,13 +1,12 @@
 <script lang="ts">
 	type Props = {
 		alt: string;
-		class?: string;
 		image: string;
 		previewSrcset?: string;
 		title: string;
 	};
 
-	let { alt, class: className = '', image, previewSrcset, title }: Props = $props();
+	let { alt, image, previewSrcset, title }: Props = $props();
 
 	let viewer: HTMLDialogElement;
 	let thumbnail: HTMLImageElement;
@@ -30,7 +29,7 @@
 
 <button
 	type="button"
-	class={['artwork-block', className]}
+	class="artwork-block"
 	aria-label={`Open ${title} artwork`}
 	aria-haspopup="dialog"
 	onclick={openViewer}

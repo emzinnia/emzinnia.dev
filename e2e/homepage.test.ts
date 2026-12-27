@@ -126,8 +126,11 @@ test('a claimed article achievement persists in the homepage dialog', async ({ p
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.goto('/article/redesigning-article');
 	const claim = page.getByRole('button', { name: 'this achievement.' });
-	await claim.click();
-	await expect(claim).toBeDisabled();
+	// The prerendered button is clickable before the page hydrates.
+	await expect(async () => {
+		if (await claim.isEnabled()) await claim.click();
+		await expect(claim).toBeDisabled({ timeout: 250 });
+	}).toPass();
 	await page.reload();
 	await expect(claim).toBeDisabled();
 	await page.getByRole('link', { name: 'Home', exact: true }).click();
@@ -149,6 +152,36 @@ test('a claimed article achievement persists in the homepage dialog', async ({ p
 	await expect(dialog).toBeVisible();
 	await dialog.getByRole('button', { name: 'Close achievements dialog' }).click();
 	await expect(dialog).not.toBeVisible();
+});
+
+test('achievements still unlock when the browser refuses to save them', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.addInitScript(() => {
+		Storage.prototype.setItem = () => {
+			throw new DOMException('Storage is full', 'QuotaExceededError');
+		};
+	});
+	await page.goto('/');
+	// This button is only enabled once the page can respond to clicks.
+	await expect(page.getByRole('button', { name: 'Light up the disco ball' })).toBeEnabled();
+	await page.getByRole('button', { name: 'Claim My Achievement' }).click();
+	await expect(page.getByRole('dialog', { name: 'Achievements' })).toContainText(
+		/1 of \d+ unlocked/
+	);
+});
+
+test('an unknown saved achievement does not discard the others', async ({ page }) => {
+	await page.addInitScript(() => {
+		localStorage.setItem(
+			'emzinnia:achievements',
+			JSON.stringify({ version: 1, unlocked: ['achievement-unlocker', 'retired-achievement'] })
+		);
+	});
+	await page.goto('/');
+	await page.getByRole('button', { name: 'View My Achievements' }).click();
+	await expect(page.getByRole('dialog', { name: 'Achievements' })).toContainText(
+		/1 of \d+ unlocked/
+	);
 });
 
 test('the dev editor remembers hidden blocks and restores them', async ({ page }) => {

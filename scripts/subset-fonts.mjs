@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import subsetFont from 'subset-font';
 
 // Run npm run fonts when the fixed display copy or its font packages change.
-// The full Fontsource faces remain available in CSS for any additional characters.
+// src/fonts.css keeps the full Latin faces available for any additional characters.
 const labels = [
 	['wordmark', 'emzinnia', '@fontsource/dm-serif-text', 'dm-serif-text-latin-400-normal'],
 	[
