@@ -126,8 +126,11 @@ test('a claimed article achievement persists in the homepage dialog', async ({ p
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.goto('/article/redesigning-article');
 	const claim = page.getByRole('button', { name: 'this achievement.' });
-	await claim.click();
-	await expect(claim).toBeDisabled();
+	// The prerendered button is clickable before the page hydrates.
+	await expect(async () => {
+		if (await claim.isEnabled()) await claim.click();
+		await expect(claim).toBeDisabled({ timeout: 250 });
+	}).toPass();
 	await page.reload();
 	await expect(claim).toBeDisabled();
 	await page.getByRole('link', { name: 'Home', exact: true }).click();
