@@ -5,6 +5,7 @@
 	import houstonNightPlate from '$lib/images/optimized/houston-night.webp';
 	import { theme } from '$lib/stores';
 	import { achievementsStore } from '$lib/stores/achievementsStore.svelte';
+	import { disposeObject } from '../disposeObject';
 	import { visibleFrames } from '../visibleFrames';
 	import * as THREE from 'three';
 	import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -26,7 +27,6 @@
 	let canPressRocket = $derived(hasScene && !hasLiftedOff && countdown === null);
 
 	const rocketModel = asset('simple_rocket.glb');
-	const liftoffAchievementId = 'houston-we-have-liftoff';
 	let launch: (() => void) | undefined;
 
 	function updateLiftoffNote(event: PointerEvent) {
@@ -46,40 +46,6 @@
 		hideLiftoffNote();
 		countdown = 5;
 		launch();
-	}
-
-	function addUnique<T>(items: T[], item: T) {
-		if (!items.includes(item)) items.push(item);
-	}
-
-	function disposeMaterialTexture(material: THREE.Material, key: keyof THREE.Material) {
-		const value = material[key];
-
-		if (value instanceof THREE.Texture) value.dispose();
-	}
-
-	function disposeObject(object: THREE.Object3D) {
-		const geometries: THREE.BufferGeometry[] = [];
-		const materials: THREE.Material[] = [];
-
-		object.traverse((child) => {
-			if (!(child instanceof THREE.Mesh)) return;
-
-			addUnique(geometries, child.geometry);
-			if (Array.isArray(child.material)) {
-				child.material.forEach((material) => addUnique(materials, material));
-			} else {
-				addUnique(materials, child.material);
-			}
-		});
-
-		geometries.forEach((geometry) => geometry.dispose());
-		materials.forEach((material) => {
-			for (const key of Object.keys(material) as (keyof THREE.Material)[]) {
-				disposeMaterialTexture(material, key);
-			}
-			material.dispose();
-		});
 	}
 
 	function setupRocketStage(canvas: HTMLCanvasElement) {
@@ -167,7 +133,7 @@
 					if (flightHeight) canvas.hidePopover?.();
 					countdown = null;
 					hasLiftedOff = true;
-					achievementsStore.unlock(liftoffAchievementId);
+					achievementsStore.unlock('houston-we-have-liftoff');
 					return false;
 				}
 			}
@@ -216,7 +182,7 @@
 			if (flightHeight) return;
 			const { width, height } = canvas.getBoundingClientRect();
 			if (!width || !height) return;
-			renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+			renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 			renderer.setSize(width, height, false);
 			camera.aspect = width / height;
 			camera.updateProjectionMatrix();
@@ -294,7 +260,7 @@
 			onpointerenter={updateLiftoffNote}
 			onpointermove={updateLiftoffNote}
 			onpointerleave={hideLiftoffNote}
-			onfocus={() => (canPressRocket ? (liftoffNoteVisible = true) : undefined)}
+			onfocus={() => (liftoffNoteVisible = canPressRocket)}
 			onblur={hideLiftoffNote}
 		></button>
 	{/if}
@@ -451,7 +417,7 @@
 
 	.houston-block__liftoff-note {
 		position: fixed;
-		z-index: 2147483647;
+		z-index: 70;
 		top: var(--note-y, 50%);
 		left: var(--note-x, 50%);
 		padding: 0.45rem 0.68rem;
