@@ -10,7 +10,9 @@
 	import seattleDayPlate from '$lib/images/optimized/seattle-day.webp';
 	import seattleNightPlate from '$lib/images/optimized/seattle-night.webp';
 	import seattleDayWide from '$lib/images/optimized/seattle-day-wide.webp';
+	import seattleDayWidePreview from '$lib/images/optimized/seattle-day-wide-preview.webp?inline';
 	import seattleNightWide from '$lib/images/optimized/seattle-night-wide.webp';
+	import seattleNightWidePreview from '$lib/images/optimized/seattle-night-wide-preview.webp?inline';
 	import seattleMap from '$lib/images/optimized/seattle-map.svg';
 
 	const daySources = seattleDaySmall + ' 420w, ' + seattleDayPreview + ' 640w';
@@ -109,7 +111,8 @@
 
 	{#if wideLayout.current && (hasOpened || modelRequested)}
 		<img
-			class={['panorama', { night: isDark }]}
+			class="panorama"
+			style:background-image={`url("${isDark ? seattleNightWidePreview : seattleDayWidePreview}")`}
 			src={isDark ? seattleNightWide : seattleDayWide}
 			width="1659"
 			height="948"
@@ -232,14 +235,10 @@
 
 	/* Match the compact crop at the start, then reveal the full-width skyline. */
 	.panorama {
-		background: url('$lib/images/optimized/seattle-day-wide-preview.webp?inline') center 40% / cover;
+		background: center 40% / cover;
 		opacity: min(1, calc(6 * var(--seattle-expansion)));
 		transform-origin: center 40%;
 		transform: scale(calc(1.5 - 0.5 * var(--seattle-expansion)));
-	}
-
-	.panorama.night {
-		background-image: url('$lib/images/optimized/seattle-night-wide-preview.webp?inline');
 	}
 
 	.home-map {
