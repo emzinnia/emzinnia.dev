@@ -1,11 +1,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import { achievementsStore } from '$lib/stores/achievementsStore.svelte';
-
-	type BasicColor = {
-		name: string;
-		value: string;
-	};
 
 	type DrawingTool = 'pencil' | 'eraser';
 
@@ -18,7 +14,7 @@
 		class?: string;
 	};
 
-	const colors: BasicColor[] = [
+	const colors = [
 		{ name: 'black', value: '#000000' },
 		{ name: 'silver', value: '#c0c0c0' },
 		{ name: 'gray', value: '#808080' },
@@ -42,198 +38,103 @@
 	let selectedTool = $state<DrawingTool>('pencil');
 	let hasDrawing = $state(false);
 	let isPeeling = $state(false);
-	let drawingCanvas: HTMLCanvasElement | undefined;
-	let peelCompletionTimer: ReturnType<typeof globalThis.setTimeout> | undefined;
-
-	function clearPeelCompletionTimer() {
-		if (peelCompletionTimer === undefined) return;
-
-		globalThis.clearTimeout(peelCompletionTimer);
-		peelCompletionTimer = undefined;
-	}
-
-	function prefersReducedMotion() {
-		return (
-			typeof window !== 'undefined' &&
-			typeof window.matchMedia === 'function' &&
-			window.matchMedia('(prefers-reduced-motion: reduce)').matches
-		);
-	}
-
-	function getPixelRatio() {
-		if (typeof window === 'undefined') return 1;
-
-		return Math.min(window.devicePixelRatio || 1, 3);
-	}
-
-	function clearDrawingCanvas() {
-		const canvas = drawingCanvas;
-		if (!canvas) return;
-
-		const context = canvas.getContext('2d');
-		if (!context) return;
-
-		context.save();
-		context.setTransform(1, 0, 0, 1, 0, 0);
-		context.clearRect(0, 0, canvas.width, canvas.height);
-		context.restore();
-		hasDrawing = false;
-	}
+	let context: CanvasRenderingContext2D | null = null;
+	let peelTimer: ReturnType<typeof setTimeout> | undefined;
+	let stroke: { pointerId: number; last: Point } | undefined;
 
 	function finishClear() {
 		isPeeling = false;
-		clearDrawingCanvas();
-		peelCompletionTimer = undefined;
+		hasDrawing = false;
+		if (!context) return;
+
+		context.save();
+		context.resetTransform();
+		context.clearRect(0, 0, context.canvas.width, context.canvas.height);
+		context.restore();
 	}
 
 	function clearPage() {
-		if (isPeeling) return;
-
 		achievementsStore.unlock('doodle-artist');
-
-		clearPeelCompletionTimer();
 		isPeeling = true;
-
-		peelCompletionTimer = globalThis.setTimeout(finishClear, prefersReducedMotion() ? 120 : 920);
+		peelTimer = setTimeout(finishClear, prefersReducedMotion.current ? 120 : 920);
 	}
 
-	onDestroy(() => {
-		clearPeelCompletionTimer();
-	});
+	onDestroy(() => clearTimeout(peelTimer));
 
 	function setupDrawingPad(canvas: HTMLCanvasElement) {
-		const context = canvas.getContext('2d');
-		if (!context) return;
-		const drawingContext = context;
-		drawingCanvas = canvas;
+		context = canvas.getContext('2d');
 
-		let activePointerId: number | null = null;
-		let lastPoint: Point | null = null;
-		let canvasWidth = 0;
-		let canvasHeight = 0;
-		let pixelRatio = 1;
-
-		function getCanvasPoint(event: PointerEvent): Point {
-			const bounds = canvas.getBoundingClientRect();
-
-			return {
-				x: event.clientX - bounds.left,
-				y: event.clientY - bounds.top
-			};
-		}
-
-		function configureContext() {
-			drawingContext.lineCap = 'round';
-			drawingContext.lineJoin = 'round';
-			drawingContext.miterLimit = 2;
-		}
-
+		// Resizing a canvas erases it and resets its context, so carry the drawing over.
 		function resize() {
 			const { width, height } = canvas.getBoundingClientRect();
-			if (width <= 0 || height <= 0) return;
+			if (!context || !width || !height) return;
 
-			const nextPixelRatio = getPixelRatio();
-			const nextWidth = Math.round(width * nextPixelRatio);
-			const nextHeight = Math.round(height * nextPixelRatio);
-			if (nextWidth === canvasWidth && nextHeight === canvasHeight) return;
+			const pixelRatio = Math.min(window.devicePixelRatio, 3);
+			const nextWidth = Math.round(width * pixelRatio);
+			const nextHeight = Math.round(height * pixelRatio);
+			if (nextWidth === canvas.width && nextHeight === canvas.height) return;
 
-			const previousDrawing = document.createElement('canvas');
-			previousDrawing.width = canvas.width;
-			previousDrawing.height = canvas.height;
-			const previousContext = previousDrawing.getContext('2d');
-			if (previousContext && canvas.width > 0 && canvas.height > 0) {
-				previousContext.drawImage(canvas, 0, 0);
-			}
+			const previous = document.createElement('canvas');
+			previous.width = canvas.width;
+			previous.height = canvas.height;
+			previous.getContext('2d')?.drawImage(canvas, 0, 0);
 
-			canvasWidth = nextWidth;
-			canvasHeight = nextHeight;
-			pixelRatio = nextPixelRatio;
-			canvas.width = canvasWidth;
-			canvas.height = canvasHeight;
-			drawingContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-			configureContext();
-
-			if (previousDrawing.width > 0 && previousDrawing.height > 0) {
-				drawingContext.drawImage(previousDrawing, 0, 0, width, height);
-			}
-		}
-
-		function drawStroke(from: Point, to: Point) {
-			hasDrawing = true;
-			drawingContext.save();
-			drawingContext.globalCompositeOperation =
-				selectedTool === 'eraser' ? 'destination-out' : 'source-over';
-			drawingContext.strokeStyle = selectedColor;
-			drawingContext.lineWidth = selectedTool === 'eraser' ? 18 : 4;
-			drawingContext.beginPath();
-			drawingContext.moveTo(from.x, from.y);
-			drawingContext.lineTo(to.x, to.y);
-			drawingContext.stroke();
-			drawingContext.restore();
-			configureContext();
-		}
-
-		function drawDot(point: Point) {
-			hasDrawing = true;
-			drawingContext.save();
-			drawingContext.globalCompositeOperation =
-				selectedTool === 'eraser' ? 'destination-out' : 'source-over';
-			drawingContext.fillStyle = selectedColor;
-			drawingContext.beginPath();
-			drawingContext.arc(point.x, point.y, selectedTool === 'eraser' ? 9 : 2, 0, Math.PI * 2);
-			drawingContext.fill();
-			drawingContext.restore();
-			configureContext();
-		}
-
-		function handlePointerDown(event: PointerEvent) {
-			event.preventDefault();
-			canvas.setPointerCapture(event.pointerId);
-			activePointerId = event.pointerId;
-			lastPoint = getCanvasPoint(event);
-			drawDot(lastPoint);
-		}
-
-		function handlePointerMove(event: PointerEvent) {
-			if (activePointerId !== event.pointerId || !lastPoint) return;
-
-			const nextPoint = getCanvasPoint(event);
-			drawStroke(lastPoint, nextPoint);
-			lastPoint = nextPoint;
-		}
-
-		function finishStroke(event: PointerEvent) {
-			if (activePointerId !== event.pointerId) return;
-
-			if (canvas.hasPointerCapture(event.pointerId)) {
-				canvas.releasePointerCapture(event.pointerId);
-			}
-			activePointerId = null;
-			lastPoint = null;
+			canvas.width = nextWidth;
+			canvas.height = nextHeight;
+			context.scale(pixelRatio, pixelRatio);
+			context.lineCap = 'round';
+			context.drawImage(previous, 0, 0, width, height);
 		}
 
 		const resizeObserver = new ResizeObserver(resize);
 		resizeObserver.observe(canvas);
 		resize();
+		return () => resizeObserver.disconnect();
+	}
 
-		canvas.addEventListener('pointerdown', handlePointerDown);
-		canvas.addEventListener('pointermove', handlePointerMove);
-		canvas.addEventListener('pointerup', finishStroke);
-		canvas.addEventListener('pointercancel', finishStroke);
-		canvas.addEventListener('lostpointercapture', finishStroke);
+	function getCanvasPoint(event: PointerEvent & { currentTarget: HTMLCanvasElement }): Point {
+		const { left, top } = event.currentTarget.getBoundingClientRect();
+		return { x: event.clientX - left, y: event.clientY - top };
+	}
 
-		return () => {
-			if (drawingCanvas === canvas) {
-				drawingCanvas = undefined;
-			}
+	// Without a starting point, leave a single dot.
+	function draw(to: Point, from?: Point) {
+		if (!context) return;
 
-			resizeObserver.disconnect();
-			canvas.removeEventListener('pointerdown', handlePointerDown);
-			canvas.removeEventListener('pointermove', handlePointerMove);
-			canvas.removeEventListener('pointerup', finishStroke);
-			canvas.removeEventListener('pointercancel', finishStroke);
-			canvas.removeEventListener('lostpointercapture', finishStroke);
-		};
+		hasDrawing = true;
+		const erasing = selectedTool === 'eraser';
+		context.globalCompositeOperation = erasing ? 'destination-out' : 'source-over';
+		context.lineWidth = erasing ? 18 : 4;
+		context.strokeStyle = context.fillStyle = selectedColor;
+		context.beginPath();
+		if (from) {
+			context.moveTo(from.x, from.y);
+			context.lineTo(to.x, to.y);
+			context.stroke();
+		} else {
+			context.arc(to.x, to.y, context.lineWidth / 2, 0, Math.PI * 2);
+			context.fill();
+		}
+	}
+
+	function startStroke(event: PointerEvent & { currentTarget: HTMLCanvasElement }) {
+		event.preventDefault();
+		event.currentTarget.setPointerCapture(event.pointerId);
+		stroke = { pointerId: event.pointerId, last: getCanvasPoint(event) };
+		draw(stroke.last);
+	}
+
+	function continueStroke(event: PointerEvent & { currentTarget: HTMLCanvasElement }) {
+		if (stroke?.pointerId !== event.pointerId) return;
+
+		const point = getCanvasPoint(event);
+		draw(point, stroke.last);
+		stroke.last = point;
+	}
+
+	// The browser releases capture on both pointerup and pointercancel.
+	function finishStroke(event: PointerEvent) {
+		if (stroke?.pointerId === event.pointerId) stroke = undefined;
 	}
 </script>
 
@@ -303,7 +204,14 @@
 	</div>
 
 	<div class={['doodle-block__paper', isPeeling && 'doodle-block__paper--peeling']}>
-		<canvas {@attach setupDrawingPad} class="doodle-block__canvas" aria-label="Drawing canvas">
+		<canvas
+			{@attach setupDrawingPad}
+			class="doodle-block__canvas"
+			aria-label="Drawing canvas"
+			onpointerdown={startStroke}
+			onpointermove={continueStroke}
+			onlostpointercapture={finishStroke}
+		>
 			Drawing canvas
 		</canvas>
 	</div>
