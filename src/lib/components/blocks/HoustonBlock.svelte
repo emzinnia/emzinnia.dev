@@ -10,11 +10,6 @@
 	import * as THREE from 'three';
 	import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-	interface HoustonBlockProps {
-		class?: string;
-	}
-
-	let { class: className }: HoustonBlockProps = $props();
 	let hasScene = $state(false);
 	let countdown = $state<number | null>(null);
 	let hasLiftedOff = $state(false);
@@ -233,7 +228,7 @@
 	}
 </script>
 
-<div class={['houston-block', className]}>
+<div class="houston-block">
 	<img
 		src={skylineImage}
 		alt={skylineAlt}
@@ -298,6 +293,7 @@
 
 <style>
 	.houston-block {
+		height: 100%;
 		position: relative;
 		overflow: hidden;
 		border-radius: 1.5rem;

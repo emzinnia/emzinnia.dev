@@ -21,7 +21,7 @@ description: Changes Svelte 5 and SvelteKit files in this repo using the require
 
 ## Repo conventions
 
-- Style with scoped `<style>` CSS and the custom properties in `src/app.css`. Tailwind utilities are fine for simple layout and editor UI.
+- Style with scoped `<style>` CSS and the custom properties in `src/app.css`. Tailwind utilities work only in the dev-only editor.
 - Keep components focused; extract helpers before adding new abstractions.
 - Put shared mutable state in `src/lib/stores/*.svelte.ts`.
 - Keep markup semantic and accessible so tests can use role-based queries.

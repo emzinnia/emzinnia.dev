@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { dev } from '$app/env';
 	import { resolve } from '$app/paths';
+	import '$lib/components/editor/editor.css';
 	import HomepageBlocksSection from '$lib/components/editor/HomepageBlocksSection.svelte';
 </script>
 

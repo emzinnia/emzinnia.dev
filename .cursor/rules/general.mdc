@@ -51,9 +51,8 @@ alwaysApply: true
 * Style components with plain CSS in their scoped `<style>` block. This is the default for blocks, articles and anything with its own look.
 * Name classes for what they are (`.disco-block__caption`, `.badge`), not how they look.
 * Take colors, fonts and site spacing from the custom properties in `src/app.css` (`var(--page-bg)`, `var(--text-primary)`, `var(--site-gap)`). They already switch with `.dark`.
-* Tailwind utilities are fine for simple layout and plain UI such as the editor. Use the same tokens there: `text-(--text-secondary)`.
-* Do not convert existing scoped CSS to utilities, or mix both on one element without a reason.
-* Keep `src/app.css` for tokens, fonts and true site-wide defaults. Share a CSS file only when several components need the same rules.
+* Tailwind utilities work only in the dev-only editor, through `src/lib/components/editor/editor.css`. Public pages load Tailwind's reset and no utilities, so utility classes do nothing there.
+* Keep `src/app.css` for tokens and true site-wide defaults, and declare shared fonts in `src/fonts.css`. Share a CSS file only when several components need the same rules.
 
 ---
 

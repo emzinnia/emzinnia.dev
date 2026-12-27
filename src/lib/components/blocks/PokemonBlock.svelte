@@ -8,7 +8,6 @@
 	import { cycleAbilities } from './abilityCycle';
 
 	type Member = (typeof party)[number];
-	let { class: className = '' }: { class?: string } = $props();
 	let selected = $state.raw<Member>(party[0]);
 	let ability = $derived<string>(selected.abilities[0]);
 	let activeCry: HTMLAudioElement | undefined;
@@ -58,7 +57,7 @@
 	onDestroy(() => activeCry?.pause());
 </script>
 
-<div class={['pokemon-block', className]} role="group" aria-label="Pokémon team block">
+<div class="pokemon-block" role="group" aria-label="Pokémon team block">
 	<div class="pokemon-block__title">
 		<span class="pokemon-block__ball" aria-hidden="true"></span>
 		<p>The Emma Dex</p>
@@ -177,6 +176,7 @@
 	}
 
 	.pokemon-block {
+		height: 100%;
 		--case: #e94047;
 		--rim: #862535;
 		--edge: #24313e;

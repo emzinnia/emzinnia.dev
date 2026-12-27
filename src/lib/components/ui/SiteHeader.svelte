@@ -5,35 +5,23 @@
 	import ThemeToggle from './ThemeToggle.svelte';
 </script>
 
-<header class="sticky top-0 z-50 bg-(--header-bg) backdrop-blur-sm transition-colors duration-300">
+<header>
 	<div class="site-bar">
 		<a class="brand style-none" href={resolve('/')} aria-label="EMZINNIA home">
-			<img
-				src={logo}
-				class="size-9"
-				width="144"
-				height="144"
-				alt=""
-				decoding="async"
-				draggable="false"
-			/>
+			<img src={logo} width="144" height="144" alt="" decoding="async" draggable="false" />
 			<span class="wordmark">emzinnia</span>
 			<span class="tooltip" role="tooltip">emzinnia.dev</span>
 		</a>
-		<nav class="flex items-center gap-1 sm:gap-3">
+		<nav>
 			{#if page.url.pathname !== '/'}
-				<a
-					href={resolve('/')}
-					class="style-none inline-flex min-h-11 items-center rounded px-1 text-sm font-medium text-(--text-secondary) underline-offset-4 transition-colors hover:text-(--text-primary) hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2"
-					>Home</a
-				>
+				<a href={resolve('/')} class="home style-none">Home</a>
 			{/if}
 			<a
 				href="https://github.com/emzinnia"
 				target="_blank"
 				rel="me noopener noreferrer"
 				aria-label="Emma’s GitHub profile (opens in a new tab)"
-				class="style-none relative inline-flex size-11 shrink-0 items-center justify-center rounded-full text-(--text-primary) transition-colors hover:bg-(--page-bg-subtle) focus-visible:outline-2 focus-visible:-outline-offset-2"
+				class="github style-none"
 			>
 				<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
 					<path
@@ -48,6 +36,15 @@
 </header>
 
 <style>
+	header {
+		position: sticky;
+		z-index: 50;
+		top: 0;
+		background: var(--header-bg);
+		backdrop-filter: blur(8px);
+		transition: background-color 300ms cubic-bezier(0.4, 0, 0.2, 1);
+	}
+
 	.site-bar {
 		display: flex;
 		align-items: center;
@@ -63,6 +60,70 @@
 		align-items: center;
 		gap: 0.5rem;
 		color: var(--text-primary);
+	}
+
+	.brand img {
+		width: 2.25rem;
+		height: 2.25rem;
+	}
+
+	nav {
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+	}
+
+	.home,
+	.github {
+		display: inline-flex;
+		align-items: center;
+		transition:
+			color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+			background-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+	}
+
+	.home {
+		min-height: 2.75rem;
+		border-radius: 0.25rem;
+		padding-inline: 0.25rem;
+		color: var(--text-secondary);
+		font-size: 0.875rem;
+		font-weight: 500;
+		line-height: 1.25rem;
+		text-underline-offset: 4px;
+	}
+
+	.github {
+		position: relative;
+		flex-shrink: 0;
+		justify-content: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: 50%;
+		color: var(--text-primary);
+	}
+
+	:is(.home, .github):focus-visible {
+		outline-width: 2px;
+		outline-style: solid;
+		outline-offset: -2px;
+	}
+
+	@media (hover: hover) {
+		.home:hover {
+			color: var(--text-primary);
+			text-decoration-line: underline;
+		}
+
+		.github:hover {
+			background-color: var(--page-bg-subtle);
+		}
+	}
+
+	@media (width >= 40rem) {
+		nav {
+			gap: 0.75rem;
+		}
 	}
 
 	.wordmark {

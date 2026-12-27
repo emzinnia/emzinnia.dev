@@ -1,4 +1,6 @@
-@import 'tailwindcss';
+@layer theme, base, components, utilities;
+/* Tailwind's utilities load only in the editor. Public pages need just its reset. */
+@import 'tailwindcss/preflight.css' layer(base);
 @import './fonts.css';
 
 @font-face {
@@ -48,7 +50,7 @@
 	::before,
 	::backdrop,
 	::file-selector-button {
-		border-color: var(--color-gray-200, currentcolor);
+		border-color: oklch(92.8% 0.006 264.531);
 	}
 
 	:root {
@@ -112,6 +114,18 @@
 
 		--tooltip-bg: var(--card-bg);
 		--tooltip-fg: var(--text-primary);
+	}
+
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+		border-width: 0;
 	}
 }
 

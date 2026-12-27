@@ -4,13 +4,8 @@
 	import AchievementBadge from './AchievementBadge.svelte';
 	import { ACHIEVEMENT_IDS } from '$lib/types/achievements';
 
-	type Props = {
-		class?: string;
-	};
-
 	const achievementUnlockerId = 'achievement-unlocker' as const;
 
-	let { class: className = '' }: Props = $props();
 	let achievementsDialog: HTMLDialogElement;
 	let isClaimInProgress = $state(false);
 	let highlightClaim = $state(false);
@@ -44,7 +39,7 @@
 	}
 </script>
 
-<div class={['achievement-block', className]}>
+<div class="achievement-block">
 	<div class="badge"><AchievementBadge /></div>
 	<h2>{hasClaimedAchievement ? 'My Achievements' : 'Achievement Unlocked'}</h2>
 	<button
@@ -114,6 +109,7 @@
 	}
 
 	.achievement-block {
+		height: 100%;
 		display: grid;
 		place-content: center;
 		justify-items: center;

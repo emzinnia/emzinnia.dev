@@ -95,17 +95,17 @@
 				aria-labelledby={block.settings?.labelledBy}
 			>
 				{#if block.kind === 'welcome-internet'}
-					<WelcomeInternetBlock class="h-full w-full" />
+					<WelcomeInternetBlock />
 				{:else if block.kind === 'home'}
 					<HomeBlock expanded={seattleExpanded} onexpand={(value) => (seattleExpanded = value)} />
 				{:else if block.kind === 'disco'}
-					<DiscoBlock class="h-full w-full" />
+					<DiscoBlock />
 				{:else if block.kind === 'pokemon'}
-					<PokemonBlock class="h-full w-full" />
+					<PokemonBlock />
 				{:else if block.kind === 'doodle'}
-					<DoodleBlock class="h-full w-full" />
+					<DoodleBlock />
 				{:else if block.kind === 'achievement'}
-					<AchievementBlock class="h-full w-full" />
+					<AchievementBlock />
 				{:else if block.kind === 'fear-and-respect'}
 					<FearAndRespectTile />
 				{:else if block.kind === 'visitor-counter'}
@@ -116,14 +116,13 @@
 					{/if}
 				{:else if block.kind === 'artwork'}
 					<ArtworkBlock
-						class="h-full w-full"
 						image={block.settings.image}
 						alt={block.settings.alt}
 						previewSrcset={block.settings.previewSrcset}
 						title={block.settings.title}
 					/>
 				{:else}
-					<DeferredHomepageBlock kind={block.kind} class="h-full w-full" />
+					<DeferredHomepageBlock kind={block.kind} />
 				{/if}
 			</article>
 		{/if}

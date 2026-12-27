@@ -10,10 +10,6 @@
 		y: number;
 	};
 
-	type Props = {
-		class?: string;
-	};
-
 	const colors = [
 		{ name: 'black', value: '#000000' },
 		{ name: 'silver', value: '#c0c0c0' },
@@ -33,7 +29,6 @@
 		{ name: 'aqua', value: '#00ffff' }
 	];
 
-	let { class: className = '' }: Props = $props();
 	let selectedColor = $state(colors[0].value);
 	let selectedTool = $state<DrawingTool>('pencil');
 	let hasDrawing = $state(false);
@@ -138,7 +133,7 @@
 	}
 </script>
 
-<div class={['doodle-block', className]}>
+<div class="doodle-block">
 	<div class="doodle-block__header">
 		<h2>Doodle pad</h2>
 		{#if hasDrawing}
@@ -238,6 +233,7 @@
 
 <style>
 	.doodle-block {
+		height: 100%;
 		display: grid;
 		grid-template-rows: auto minmax(0, 1fr) auto;
 		gap: 0.8rem;

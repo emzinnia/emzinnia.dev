@@ -2,17 +2,14 @@
 	import type { Component } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 
-	type DeferredBlockProps = { class?: string };
-
 	const blockLoaders = {
 		changelog: () => import('./ChangelogBlock.svelte'),
 		houston: () => import('./HoustonBlock.svelte'),
 		sticker: () => import('./StickerBlock.svelte')
 	};
 
-	let { kind, class: className = '' }: DeferredBlockProps & { kind: keyof typeof blockLoaders } =
-		$props();
-	let LoadedBlock = $state.raw<Component<DeferredBlockProps>>();
+	let { kind }: { kind: keyof typeof blockLoaders } = $props();
+	let LoadedBlock = $state.raw<Component>();
 
 	const loadNearViewport: Attachment<HTMLDivElement> = (element) => {
 		const observer = new IntersectionObserver(
@@ -35,7 +32,7 @@
 	aria-busy={LoadedBlock ? undefined : 'true'}
 >
 	{#if LoadedBlock}
-		<LoadedBlock class={className} />
+		<LoadedBlock />
 	{:else}
 		<div class="deferred-homepage-block__placeholder" aria-hidden="true"></div>
 	{/if}

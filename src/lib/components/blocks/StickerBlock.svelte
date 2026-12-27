@@ -2,15 +2,10 @@
 	import StickerButton from '$lib/components/stickers/StickerButton.svelte';
 	import { stickerBoard } from '$lib/stores/stickers.svelte';
 
-	interface Props {
-		class?: string;
-	}
-
-	let { class: className = '' }: Props = $props();
 	let trayStickers = $derived(stickerBoard.getTrayStickers());
 </script>
 
-<div class={['sticker-block', className]}>
+<div class="sticker-block">
 	<h2>Drag a sticker</h2>
 	<div class="sticker-block__tray" role="group" aria-label="Sticker tray">
 		{#each trayStickers as sticker (sticker.id)}
@@ -21,6 +16,7 @@
 
 <style>
 	.sticker-block {
+		height: 100%;
 		container-type: inline-size;
 		display: grid;
 		grid-template-rows: auto 1fr;

@@ -34,8 +34,6 @@
 	const clickBeams = 180;
 	const cursorSamples = 12;
 
-	let { class: className = '' }: { class?: string } = $props();
-
 	let mounted = $state(false);
 	let clicks = 0;
 	onMount(() => {
@@ -369,7 +367,7 @@
 	type="button"
 	disabled={!mounted}
 	onclick={countClick}
-	class={['disco-block', className]}
+	class="disco-block"
 	aria-label="Light up the disco ball"
 	{@attach setupDisco}
 >
@@ -400,6 +398,7 @@
 	}
 
 	.disco-block {
+		height: 100%;
 		position: relative;
 		isolation: isolate;
 		display: block;
